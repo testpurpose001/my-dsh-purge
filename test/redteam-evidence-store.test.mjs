@@ -1,4 +1,4 @@
-// 证据账本必须能挂在真实红队库上，路径导入必须挡住越界源文件。
+// The evidence ledger must attach to a real red-team database, and path import must block out-of-bounds source files.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -13,8 +13,8 @@ const withStore = (fn) => {
   try {
     return fn(store, root);
   } finally {
-    // Windows 上 SQLite 句柄没关时删目录会 EBUSY；先关库再清临时目录。
-    try { store.close?.(); } catch { /* 已关闭 */ }
+    // On Windows, deleting the directory while the SQLite handle is open gives EBUSY; close the database before clearing the temp directory.
+    try { store.close?.(); } catch { /* already closed */ }
     fs.rmSync(root, { recursive: true, force: true });
   }
 };

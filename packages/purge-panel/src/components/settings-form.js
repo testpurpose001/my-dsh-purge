@@ -108,7 +108,7 @@ export function PurgifySection({
 
   const updateErrorText = (tr, e) => {
     const msg = String((e && e.message) || e || "");
-    if (msg === "timeout" || /aborted|abort|超时/i.test(msg))
+    if (msg === "timeout" || /aborted|abort|timed out|超时/i.test(msg))
       return tr("update.timeout");
     if (/\b404\b/.test(msg) || /non-json/.test(msg))
       return tr("update.needRestart");
@@ -480,7 +480,7 @@ export function PurgifySection({
               if (d.manualQuit) {
                 setNotice({
                   kind: "ok",
-                  text: "补丁已写入磁盘，当前进程尚未加载。换包助手等待你完整退出（macOS 用 ⌘Q，Windows 从系统托盘退出）。确认换包完成后再手动打开 DSH，不会自动重启。",
+                  text: "Patches are written to disk; the current process has not loaded them yet. The repack helper is waiting for you to quit completely (⌘Q on macOS, quit from the system tray on Windows). Reopen DSH manually once the repack is finished — it will not restart automatically.",
                 });
                 setAskRestart(false);
                 refreshStatus();
@@ -537,7 +537,7 @@ export function PurgifySection({
         rejectNeedPrompt(t);
         return;
       }
-      if (!d || !d.ok) throw new Error((d && d.error) || "保存失败");
+      if (!d || !d.ok) throw new Error((d && d.error) || "Save failed");
       const unchanged = readPromptBox() === content;
       if (unchanged && typeof d.content === "string") {
         overrideRef.current = d.content;
@@ -547,7 +547,7 @@ export function PurgifySection({
         kind: "ok",
         text: unchanged
           ? t("saved.override")
-          : "已保存提交的版本；当前修改尚未保存。",
+          : "Saved the submitted version; the current edits are not saved yet.",
       });
     } catch (e) {
       if (ticket === actionTicket.current)
@@ -569,7 +569,7 @@ export function PurgifySection({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ content }),
       });
-      if (!d || !d.ok) throw new Error((d && d.error) || "保存失败");
+      if (!d || !d.ok) throw new Error((d && d.error) || "Save failed");
       const unchanged = ownRef.current === content;
       if (unchanged && typeof d.content === "string") {
         ownRef.current = d.content;
@@ -578,7 +578,7 @@ export function PurgifySection({
       setNotice({
         kind: "ok",
         text: !unchanged
-          ? "已保存提交的版本；当前修改尚未保存。"
+          ? "Saved the submitted version; the current edits are not saved yet."
           : d.dropped > 0
             ? t("saved.own.dropped", { n: d.dropped })
             : t("saved.own"),
@@ -622,7 +622,7 @@ export function PurgifySection({
           kind: "ok",
           text: unchanged
             ? tr("saved.restoreInject")
-            : "已恢复默认值；当前修改尚未保存。",
+            : "Restored the defaults; the current edits are not saved yet.",
         });
       })
       .catch((e) => {
@@ -840,7 +840,7 @@ export function PurgifySection({
     h(
       "div",
       { hidden: page !== "status" },
-      // 标题行：左侧页面名，右侧操作组 + 扫描时间（对齐样稿，不再用 hero 卡包一层）
+      // Title row: page name on the left, action group + scan time on the right (matches the mock, no extra hero-card wrapper)
       h(
         "div",
         { className: "dshpp-status-head" },
@@ -895,7 +895,7 @@ export function PurgifySection({
         ? h(
             "p",
             { className: "dshpp-status-note" },
-            sealedReady ? "宿主还没解开：点「应用」" : t("metric.unlocated"),
+            sealedReady ? "Host not unpacked yet: click Apply" : t("metric.unlocated"),
           )
         : null,
       noticeNode(notice),
@@ -928,7 +928,7 @@ export function PurgifySection({
       h(
         "details",
         null,
-        h("summary", null, "高级选项"),
+        h("summary", null, "Advanced options"),
         h(HooksDenySection, { onSaved: refreshStatus }),
       ),
       askUninstall
@@ -1063,7 +1063,7 @@ export function PurgifySection({
       h("textarea", {
         className: "dshpp-area",
         ref: promptAreaRef,
-        "aria-label": "提示词内容",
+        "aria-label": "Prompt content",
         disabled: !overrideLoaded,
         value: override,
         onChange: (e) => {
@@ -1113,7 +1113,7 @@ export function PurgifySection({
       ),
       h("textarea", {
         className: "dshpp-area",
-        "aria-label": "服务器名单",
+        "aria-label": "Server list",
         disabled: !ownLoaded,
         value: ownServers,
         onChange: (e) => {

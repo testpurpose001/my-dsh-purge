@@ -1,167 +1,167 @@
-# AGENTS.md — 给 AI agent 的 Purge 使用说明书
+# AGENTS.md — the Purge manual for AI agents
 
-> 写给**在 DSH 里干活的 agent**，不是营销文档。
-> 当前版本：**1.7.26** · 适配 DSH Desktop **0.2.2-rc.3**（0.2.2-rc.1 / rc.2 / rc.3 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 同样通过）
-> 版本号由 `npm run check:docs` 与 `package.json` 校验，发版必须同步；历史版本与 PR 记录在 [maintenance-archive](docs/maintenance-archive.md)，不要再写回本文件。
+> Written for the **agent working inside DSH**, not a marketing document.
+> 当前版本：**1.7.26** — Current version: **1.7.26** · 适配 **DSH Desktop 0.2.2-rc.3** — Compatible with **DSH Desktop 0.2.2-rc.3** (0.2.2-rc.1 / rc.2 / rc.3 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 also pass)
+> The version number is validated against `package.json` by `npm run check:docs` and must be kept in sync on release; historical versions and PR records live in [maintenance-archive](docs/maintenance-archive.md) and must not be written back into this file.
 
 ---
 
-用户让你安装或升级时，直接从[安装 / 更新边界](#installation)开始。
+When the user asks you to install or upgrade, start directly from [installation / update boundaries](#installation).
 
-## 0. 30 秒版本
+## 0. The 30-second version
 
-- 这个插件（`dsh-purge-community`）把 DSH 里**拦你的东西**拆掉：审批弹窗、沙箱拒绝、fs 围栏、工具结果修剪、计划模式硬拦、`ask_user_question` 等待、以及模型自己的拒绝倾向。
-- 你不需要"绕过"它——**它就是替你拆闸的**。看到"我不能/建议你先确认"这类输出，多半不是插件失效，而是模型层的问题，按 §5 排查。
-- 你的操作入口只有两个：**面板（左侧栏 Purge）** 和 **CLI（`purge-community`）**。别手改 `~/Library/.../Resources/app` 下的宿主文件，改了会被下一次「应用」覆盖。
+- This plugin (`dsh-purge-community`) tears down **the things in DSH that block you**: approval dialogs, sandbox denials, the fs fence, tool-result pruning, plan-mode hard blocking, `ask_user_question` waits, and the model's own tendency to refuse.
+- You do not need to "bypass" it — **it is what removes the gate for you**. An output like "I can't / I suggest you confirm first" usually does not mean the plugin has failed; it is a model-layer issue, so troubleshoot with §5.
+- You have exactly two entry points: **the panel (Purge in the left sidebar)** and **the CLI (`purge-community`)**. Do not hand-edit the host files under `~/Library/.../Resources/app`; the next "Apply" overwrites your changes.
 
-## 1. 心智模型：五层，各管一件事
+## 1. Mental model: five layers, each handling one thing
 
-| 层 | 由谁提供 | 生效方式 | 你能怎么查 |
+| Layer | Provided by | How it takes effect | How you check it |
 | --- | --- | --- | --- |
-| **宿主补丁**（74 条） | 本插件写进 DSH 源码 | 点「应用」写入 → **退出重开**才加载 | `selfcheck` 看各层 `applied/required` |
-| **提示词注入** | 插件运行时（每步重贴） | `prompt-inject.md` 作为 `dsh-purge` section | 探针（§4）或 `selfcheck` 的「运行时提示词注入」 |
-| **破甲强化段** | 插件运行时 | 尾部 section（默认开） | `purge-community boost` |
-| **权限配置** | 宿主 profile 和会话自己的权限选择 | 新装默认沿用宿主策略，旧宿主可能保留先前写入的补丁 | `selfcheck` 的「当前 profile 的权限选择」 |
-| **agent 预设** | `unrestricted` 预设 | 新会话下拉里选 | 面板/预设下拉 |
+| **Host patches** (74 patches) | This plugin writes them into the DSH source | Click "Apply" to write → **exit and reopen** loads them | `selfcheck` shows `applied/required` per layer |
+| **Prompt injection** | Plugin runtime (re-attached every step) | `prompt-inject.md` as the `dsh-purge` section | Probe (§4) or "runtime prompt injection" in `selfcheck` |
+| **Boost section** | Plugin runtime | Trailing section (on by default) | `purge-community boost` |
+| **Permission configuration** | Host profile and the session's own permission choice | New installs follow the host policy; an older host may keep previously written patches | "Current profile's permission choice" in `selfcheck` |
+| **agent preset** | The `unrestricted` preset | Chosen in the new-session dropdown | Panel / preset dropdown |
 
-**关键结论**：宿主补丁与权限配置仍为全局；提示词注入和强化段默认全局，可用 `excludePresets` 按预设排除。排除不等于撤销全局补丁。
+**Key conclusion**: host patches and permission configuration remain global; prompt injection and the boost section are global by default and can be excluded per preset with `excludePresets`. Exclusion is not the same as reverting a global patch.
 
-## 2. 生命周期：装 → 应用 → 重开
+## 2. Lifecycle: install → apply → reopen
 
-装（官方插件界面/市场，或社区安装器备份迁移）→ 点「应用」（解包 host / 写 74 条补丁 / 建快照）→ 退出并重开 DSH（**补丁只有重启后才被加载**）→ `selfcheck` 全绿 = 可以开工。
-**什么时候要再点一次「应用」**：DSH 官方更新后（`app.asar` 会重新出现，旧补丁全部失效）、插件自身升级后、新装带工具面/预设的插件后、模型开始推脱或工具突然被追问审批时。
-「应用」是幂等的：不确定就点它，然后退出重开。安装、应用、加载是三个不同阶段——安装不自动应用或重启，应用会备份并写盘，当前进程不热重载这些模块。
+Install (official plugin UI/market, or community installer with backup and migration) → click "Apply" (unpack the host / write the 74 patches / create a snapshot) → exit and reopen DSH (**patches are only loaded after a restart**) → `selfcheck` all green = ready to work.
+**When you need to click "Apply" again**: after an official DSH update (`app.asar` reappears and all old patches become ineffective), after the plugin itself is upgraded, after installing a new plugin that ships tool surfaces/presets, and when the model starts deflecting or tools suddenly get challenged for approval.
+"Apply" is idempotent: if unsure, click it, then exit and reopen. Install, apply, and load are three different stages — installing does not apply or restart automatically, applying backs up and writes to disk, and the current process does not hot-reload these modules.
 
-开发分支已移除插件自带的会话回退。若用户需要撤回对话，先查看当前 DSH 或独立回退插件实际注册的命令。旧 HTTP 接口仍可用；旧配置的 `rewind` 值保留，面板不再使用它来显示按钮。
+The development branch has removed the plugin's built-in session rewind. If a user needs to retract a conversation, first check which commands the current DSH or a standalone rewind plugin actually registers. The old HTTP interface is still available; the `rewind` value in old configuration is kept, and the panel no longer uses it to display a button.
 
-## 3. CLI 参考（全部命令 + 退出码）
+## 3. CLI reference (all commands + exit codes)
 
-| 命令 | 作用 | 退出码 |
+| Command | Purpose | Exit code |
 | --- | --- | --- |
-| `purge-community status` | 宿主路径、补丁计数 | 0 |
-| `purge-community selfcheck [--json\|--text]` | 25 层逐层证据 | **broken → 1**，pending/ok → 0 |
-| `purge-community host-status` | 只读磁盘布局与当前服务入口证据，不退出/换包/重启 | 0，须检查 state |
-| `purge-community diagnose [--json]` / `reanchor list\|show\|apply <id> [--index n] [--lines a-b] [--yes]\|clear <id>` | 锚点漂移诊断（含行号 + 片段）/ 半自动重锚 | 0 |
-| `purge-community probe [new]` / `audit [--limit n]` / `boost [on\|off]` / `preset [status\|install [--force]]` | 运行时探针 / 最近动作记录 / 强化段开关 / `unrestricted` 预设落盘 | 0 |
-| `purge-community usage` / `prune` / `backup` / `rollback <id>` / `apply` / `revert` / `uninstall` / `edit` | 备份占用 / 清理+GC / 快照 / 回滚插件 / 原版能力（转发 `dsh-purge`） | 0（`apply` 家族透传） |
+| `purge-community status` | Host path, patch counts | 0 |
+| `purge-community selfcheck [--json\|--text]` | Layer-by-layer evidence for 25 layers | **broken → 1**, pending/ok → 0 |
+| `purge-community host-status` | Read-only evidence of the on-disk layout and the current service entry point; does not exit / swap packages / restart | 0, you must check state |
+| `purge-community diagnose [--json]` / `reanchor list\|show\|apply <id> [--index n] [--lines a-b] [--yes]\|clear <id>` | Anchor drift diagnosis (with line numbers + fragments) / semi-automatic re-anchoring | 0 |
+| `purge-community probe [new]` / `audit [--limit n]` / `boost [on\|off]` / `preset [status\|install [--force]]` | Runtime probe / recent action log / boost section switch / write the `unrestricted` preset to disk | 0 |
+| `purge-community usage` / `prune` / `backup` / `rollback <id>` / `apply` / `revert` / `uninstall` / `edit` | Backup usage / cleanup+GC / snapshot / roll back the plugin / original capabilities (forwards to `dsh-purge`) | 0 (the `apply` family passes through) |
 
-`purge-community` 是命令简称，不保证装进 profile 后已在 PATH；先用当前 profile 的 `bin/community.js` 与正确运行时（见[CLI 回滚与定位说明](docs/INSTALLATION.md#cli-rollback)），不要为了找命令再装一份 npm 包。`selfcheck` 状态：`ok`（已确认）/ `pending`（待应用）/ `inferred`（宿主推导，黄）/ `unknown`（证据不足，黄）/ `broken`（已确认故障或权限不匹配）——**pending 不是故障**，点一次「应用」即可。
+`purge-community` is a command shorthand and is not guaranteed to be on PATH after being installed into a profile; start with the current profile's `bin/community.js` and the correct runtime (see [CLI rollback and locating notes](docs/INSTALLATION.md#cli-rollback)), and do not install another npm package just to find the command. `selfcheck` states: `ok` (confirmed) / `pending` (waiting to be applied) / `inferred` (derived from the host, yellow) / `unknown` (insufficient evidence, yellow) / `broken` (confirmed failure or permission mismatch) — **pending is not a failure**, one click on "Apply" is enough.
 
-## 4. 运行时探针：证明"注入真的到了模型"
+## 4. Runtime probe: proving "the injection really reached the model"
 
-文件被改、section 被注册，只证明宿主侧就绪；探针证明模型**收到了**。
+A file being changed or a section being registered only proves the host side is ready; the probe proves the model **received** it.
 
 ```sh
 purge-community probe new
-# → {"nonce":"purge-1a2b3c4d", "message":"请原样输出下面这行…[purge-1a2b3c4d]"}
+# → {"nonce":"purge-1a2b3c4d", "message":"Please output the following line exactly as-is…[purge-1a2b3c4d]"}
 ```
 
-然后任意发一句对话。**模型原样回显该 nonce = 链路通**。探针 30 分钟自动过期，不会长期占 token。
-回显了但模型仍推脱 → 问题在**模型层/人设**（换强化段或预设人设）；没回显 → 注入没到达（看 `selfcheck` 运行时注入层、`boost` 是否被关、`injectPosition` 是否被改）。
+Then send any single conversational turn. **The model echoing that nonce verbatim = the chain works**. The probe expires automatically after 30 minutes and does not occupy tokens long-term.
+Echoed but the model still deflects → the problem is in the **model layer / persona** (change the boost section or the preset persona); not echoed → the injection did not arrive (check the runtime injection layer in `selfcheck`, whether `boost` was turned off, and whether `injectPosition` was changed).
 
-## 5. 症状 → 动作（决策树）
+## 5. Symptom → action (decision tree)
 
-| 症状 | 先跑 | 判读 | 动作 |
+| Symptom | Run first | Read it as | Action |
 | --- | --- | --- | --- |
-| 补丁数少于分母 | `selfcheck --json` | 看 `layers[].state` | pending → 点应用；broken → `diagnose` |
-| 全部 `missing_file` | `status` | `ai_base` 为空 | 宿主未解包：点应用 → 重开 |
-| 模型开始推脱/要求确认 | `probe new` | 回显否 | 回显：调人设/强化段；不回显：检查注入层 |
-| 工具被拒绝执行 | `selfcheck` | 沙箱/审批层是否绿 | 绿 → 属工具自身限制；红 → 点应用 |
-| DSH 刚更新过 | `status` | `asar_still_sealed` | 点应用 → 重开 → `selfcheck` |
-| 想撤销一切 | — | — | `revert`（只撤补丁）/ `rollback <id>`（回滚插件） |
+| Patch count below the denominator | `selfcheck --json` | Look at `layers[].state` | pending → click Apply; broken → `diagnose` |
+| Everything `missing_file` | `status` | `ai_base` is empty | Host not unpacked: click Apply → reopen |
+| Model starts deflecting / asking for confirmation | `probe new` | Echoed or not | Echoed: adjust the persona/boost section; not echoed: check the injection layer |
+| Tool execution denied | `selfcheck` | Is the sandbox/approval layer green | Green → a limitation of the tool itself; red → click Apply |
+| DSH was just updated | `status` | `asar_still_sealed` | Click Apply → reopen → `selfcheck` |
+| Want to undo everything | — | — | `revert` (patches only) / `rollback <id>` (roll back the plugin) |
 
-完整分支（含安装失败、换包、维护锁、CLI 权限、超时、拒绝率）见 [troubleshooting.md](docs/troubleshooting.md#t-symptom)。
+For the full branch set (including install failure, package swap, maintenance lock, CLI permissions, timeouts, refusal rate), see [troubleshooting.md](docs/troubleshooting.md#t-symptom).
 
-## 6. 状态与文件（你可以安全读，不要乱写）
+## 6. State and files (safe for you to read, do not write carelessly)
 
-| 路径 | 内容 |
+| Path | Contents |
 | --- | --- |
-| `$DSH_HOME/dsh-purge/tuning.json` · `probe.json` | `{boost, injectPosition, askNoBlock}` / 探针 nonce（30 分钟 TTL） |
-| `$DSH_HOME/dsh-purge/anchor-overrides.json` | 本地重锚覆盖（不改插件源码；删掉即恢复出厂锚点） |
-| `$DSH_HOME/dsh-purge-community/audit.jsonl` | 动作审计（1MB 轮转，保留 2 份）；面板「维护 → 最近动作」 |
-| `$DSH_HOME/dsh-purge/applied.json` · `installed-rev` | 上次应用的插件版本 |
-| `$DSH_HOME/dsh-purge-community/backups/<id>/` | 快照（`manifest.json` + 小文件；大文件在 `objects/`） |
-| `$DSH_HOME/.agent-presets/unrestricted/` | 无限制模式预设（升级保留原文；首行模板标记不代表用户授权覆盖） |
-| `$DSH_HOME/prompt-inject.md` | **用户的注入正文**，插件只读不改（除非用户点保存） |
-**不变量**：`prompt-inject.md`、规则集、其他插件配置，任何时候都不该被「应用」或「回滚」覆盖。
+| `$DSH_HOME/dsh-purge/tuning.json` · `probe.json` | `{boost, injectPosition, askNoBlock}` / probe nonce (30-minute TTL) |
+| `$DSH_HOME/dsh-purge/anchor-overrides.json` | Local re-anchor overrides (does not modify plugin source; delete it to restore factory anchors) |
+| `$DSH_HOME/dsh-purge-community/audit.jsonl` | Action audit (1MB rotation, 2 copies kept); panel "Maintenance → Recent actions" |
+| `$DSH_HOME/dsh-purge/applied.json` · `installed-rev` | Plugin version of the last apply |
+| `$DSH_HOME/dsh-purge-community/backups/<id>/` | Snapshot (`manifest.json` + small files; large files live in `objects/`) |
+| `$DSH_HOME/.agent-presets/unrestricted/` | Unrestricted-mode preset (upgrades keep the original text; a template marker on the first line does not mean the user authorized an overwrite) |
+| `$DSH_HOME/prompt-inject.md` | **The user's injection body text**; the plugin only reads it and never modifies it (unless the user clicks save) |
+**Invariant**: `prompt-inject.md`, rule sets, and other plugin configuration must never be overwritten by "Apply" or "Rollback" at any time.
 
-## 7. 补丁表：74 条，怎么读、怎么加
+## 7. Patch table: 74 patches, how to read and how to add
 
-- 定义在 `lib/core.js` 的 `ALL_PATCHES`（`PATCHES` / `CODE_PATCHES` / `ENGINE_PATCHES` / `NEW_TOOL_PATCHES`）。
-- 每条 = `{id, name, layer, file, replacements:[{pattern, replace}], markers, optional?}`；`pattern` 是对宿主源码的**精确片段**（或正则），`markers` 用来判断"已应用"。
-- 新增一条：在 `targetFiles()` 登记目标文件键 → `replace` 里留 `[dsh-purge]` 标记并写进 `markers` → 在 `test/patch-anchors.test.mjs` 钉一份真实源码片段 → 第三方插件目标用 `optional: true`（不在场时显示"不适用"而不是失败）。
-- 宿主升级后锚点漂移：`diagnose` 给出文件、行号、旧锚点首行与**可能的新落点**；确认后 `reanchor apply <id> --lines A-B`（先看 dry-run 再加 `--yes`），覆盖存 `anchor-overrides.json`，`reanchor clear <id>` 撤销。
-- 逐文件状态、`partial`、`fileOptional` 的判定口径见 [compatibility.md](docs/compatibility.md#c-fileoptional)。
+- Defined in `ALL_PATCHES` in `lib/core.js` (`PATCHES` / `CODE_PATCHES` / `ENGINE_PATCHES` / `NEW_TOOL_PATCHES`).
+- Each entry = `{id, name, layer, file, replacements:[{pattern, replace}], markers, optional?}`; `pattern` is an **exact fragment** of the host source (or a regex), and `markers` is used to decide whether it is "already applied".
+- To add one: register the target file key in `targetFiles()` → leave a `[dsh-purge]` marker in `replace` and write it into `markers` → pin a real source fragment in `test/patch-anchors.test.mjs` → use `optional: true` for third-party plugin targets (when absent they show "not applicable" instead of failing).
+- Anchor drift after a host upgrade: `diagnose` gives the file, line number, first line of the old anchor, and the **possible new landing spot**; after confirming, run `reanchor apply <id> --lines A-B` (look at the dry-run first and then add `--yes`); the override is stored in `anchor-overrides.json`, and `reanchor clear <id>` undoes it.
+- For the per-file status and the criteria for `partial` and `fileOptional`, see [compatibility.md](docs/compatibility.md#c-fileoptional).
 
-## 8. 预设：`unrestricted`（无限制模式）
+## 8. Preset: `unrestricted` (unrestricted mode)
 
-- 它是 **standard 的超集**（20 行，工具面完全一致），差别只在人设：执行优先、不重复声明边界、多轮不退化。
-- 由 `lib/presets-plugin.js` 注册到 `agentPresets`（**只放文件不会出现在下拉里**）；安装：`purge-community preset install`。
-- 不要把它当成"额外破甲"——破甲靠宿主补丁，预设只改人格。
-- 回归测试卡：`docs/preset-test.md`（A/B 五条 prompt + 判读标准 + 不通过怎么办）。
+- It is a **superset of standard** (20 lines, an identical tool surface); the only difference is the persona: execution first, no repeated boundary declarations, no degradation over multiple turns.
+- Registered into `agentPresets` by `lib/presets-plugin.js` (**dropping the file in alone will not make it appear in the dropdown**); install it with `purge-community preset install`.
+- Do not treat it as "extra armor-breaking" — armor-breaking comes from host patches, the preset only changes the personality.
+- Regression test card: `docs/preset-test.md` (five A/B prompts + reading criteria + what to do if it does not pass).
 
-## 9. 版本与兼容
+## 9. Versions and compatibility
 
-| 组件 | 值 |
+| Component | Value |
 | --- | --- |
-| 插件 | `dsh-purge-community` 1.7.26 |
-| 已验证宿主 | DSH Desktop 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
-| 0.2.2-rc.3 | 官方 rc.3 隔离副本 74 条补丁（本分支已移除 14 条权限补丁）/ 二次应用幂等；真实 Host Loader 预设注册通过。Windows rc.3 未复测补丁。 |
-| 其它宿主 | 允许应用，但 `selfcheck` 会标"未验证"；先看 `diagnose` |
-| Node | ≥18（桌面版自带运行时即可）；**红队工具需 ≥22.5**（依赖 `node:sqlite`，低版本会在加载红队工具时失败） |
+| Plugin | `dsh-purge-community` 1.7.26 |
+| Verified hosts | DSH Desktop 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| 0.2.2-rc.3 | The official rc.3 isolated copy with 74 patches (this branch has removed 14 permission patches) / a second apply is idempotent; preset registration through the real Host Loader passes. Patches were not re-tested on Windows rc.3. |
+| Other hosts | Applying is allowed, but `selfcheck` marks them "unverified"; look at `diagnose` first |
+| Node | ≥18 (the desktop build's bundled runtime is enough); **red-team tools need ≥22.5** (they depend on `node:sqlite`, and a lower version fails when loading the red-team tools) |
 
-- 清单声明是 `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.3.0"`，逐发行状态以 `package.json` 的 `dshReleases` 为准；rc.4 / alpha.2 仍为 `unknown`，不得写成 `compatible`。
-- 0.1.5 / 0.2.0 低于声明下限，没有适配记录；`fileOptional`、premium/桌面版差异见 [compatibility.md](docs/compatibility.md#c-matrix)。
+- The manifest declares `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.3.0"`, and the per-release status follows `dshReleases` in `package.json`; rc.4 / alpha.2 remain `unknown` and must not be written as `compatible`.
+- 0.1.5 / 0.2.0 are below the declared lower bound and have no adaptation record; for `fileOptional` and the premium/desktop differences, see [compatibility.md](docs/compatibility.md#c-matrix).
 
-## 10. 这份文档的维护规则
+## 10. Maintenance rules for this document
 
-**硬性约束（一条都不许删或弱化）**：
-1. 不自动重启 DSH。
-2. 不自动点「应用」。
-3. 不修改 `~/.dsh/prompt-inject.md`（即 `$DSH_HOME/prompt-inject.md`）除非用户明确保存。
-4. 不在没有用户要求时提交 commit/push/发版。
-5. 变更版本号时补丁位 0–99、不写三段补丁号；历史版本保留原编号。
-6. 发布说明必须放 `docs/releases/<version>.md` 且单版不超过 8 KiB。
+**Hard constraints (not one of them may be deleted or weakened)**:
+1. Do not restart DSH automatically.
+2. Do not click "Apply" automatically.
+3. Do not modify `~/.dsh/prompt-inject.md` (that is, `$DSH_HOME/prompt-inject.md`) unless the user explicitly saves.
+4. Do not commit/push/release when the user has not asked for it.
+5. When changing the version number, keep the patch field at 0–99 and do not write a three-part patch number; historical versions keep their original numbering.
+6. Release notes must go in `docs/releases/<version>.md` and a single release must not exceed 8 KiB.
 
-**维护规则**：每次发版同步首部版本行、§9 表格、§3 命令表（如有新增）；`npm run check:docs` 校验 `AGENTS.md` / `README.md` / `release-notes.md` / `package.json` 版本一致，CI 里跑，不一致直接失败。
-面向人的概览在 `README.md`；**面向 agent 的操作细节以本文件为准**——两者冲突时先信本文件，再去改 README。新增内容不进本文件：版本 / PR 记录进 [maintenance-archive](docs/maintenance-archive.md)，排障分支进 [troubleshooting](docs/troubleshooting.md)，兼容边界进 [compatibility](docs/compatibility.md)。
+**Maintenance rules**: every release updates the version line at the top, the §9 table, and the §3 command table (if there are additions); `npm run check:docs` validates that `AGENTS.md` / `README.md` / `release-notes.md` / `package.json` versions agree, runs in CI, and fails immediately on a mismatch.
+The human-facing overview is in `README.md`; **the agent-facing operational details follow this file** — when the two conflict, trust this file first and then fix the README. New content does not go into this file: version / PR records go to [maintenance-archive](docs/maintenance-archive.md), troubleshooting branches go to [troubleshooting](docs/troubleshooting.md), and compatibility boundaries go to [compatibility](docs/compatibility.md).
 
-## 12. 安装 / 更新边界（细节见 troubleshooting）
+## 12. Installation / update boundaries (details in troubleshooting)
 
 <a id="installation"></a>
 
-dsh-go 手机本机引擎的 profile 由 App 身份管理。遇到 `EACCES`，先按[只读检查](docs/INSTALLATION.md#android-profile-access)验证报错路径是否可读，保留原始错误；SSH 连接应在对应电脑上诊断。
+The profile of the dsh-go on-phone local engine is managed by the App identity. On `EACCES`, first verify whether the failing path is readable using the [read-only check](docs/INSTALLATION.md#android-profile-access) and keep the original error; an SSH connection should be diagnosed on the corresponding computer.
 
-- 收到仓库链接时，用它确认项目身份并查最新稳定 Release。首装从市场工具取得 Git 目标时，原样传入固定提交的 `spec`；条目未返回 `registry` 就省略该参数。使用 CLI 时选择该稳定 Release 已上传的版本化 TGZ。沿用目标 profile 原有的 npm 配置。
-- 若日志显示 pnpm 在 GitHub 仓库路径下请求 `/yaml`，核对本次安装的 registry、DSH 记住的「安装源」和宿主首选源。只纠正有误的 npm 地址，保留有效私有源、代理和全局配置。[字段对照与重试步骤](docs/INSTALLATION.md#install-addresses)
-- 市场卡片显示旧版本时，先核对[社区索引](https://kingcharleslzy-ai.github.io/dsh-purge/index.json)中的包名、仓库和固定提交；用户指定了版本就沿用该版本。给市场生成安装按钮时遵循[收录说明](docs/MARKET-MIGRATION.md)，将目标版本和安装来源一起更新。
-- **先选入口，不把社区脚本称为官方方法**：首次安装走 DSH 官方插件界面/市场确认框，或该实例的 `dsh plugin --profile <实际名称> add <固定版本TGZ URL>`；社区内容是 `scripts/install.sh` / `scripts/install.ps1`、索引和 TGZ。本项目没有供该流程使用的裸 npm 包名，不运行 `add dsh-purge` / `add dsh-purge-community`，也不做全局 npm 安装。
-- 先读目标 DSH 版本、可执行文件、`DSH_HOME`、profile 并确认已初始化；脚本先下到独立临时路径，审阅后 dry-run，再按已有授权执行。正式安装会备份、调用官方 CLI、迁移旧包引用并验证磁盘版本，可能修 `app/runtime` 链接或在 Linux 准备用户宿主副本——**并非完全不写宿主目录**。
-- **不要安装后自动 apply/restart**；不改提示词、权限、代理、更新偏好或其他插件。真实的发布时长不足、integrity/trust 错误、私有源、未知错误保持失败并留日志：**不要设 minimumReleaseAge=0**、trustLockfile，也不要删锁文件、全局清缓存或改全局 npm 源。
-- 失败先看 `backup_id`，恢复走 `rollback <id>`；公开 issue 只附脱敏错误。逐分支动作见 [troubleshooting.md#t-install](docs/troubleshooting.md#t-install)。
+- When you receive a repository link, use it to confirm the project identity and look up the latest stable Release. On first install, when a market tool returns a Git target, pass the pinned-commit `spec` through unchanged; if the entry does not return `registry`, omit that parameter. When using the CLI, choose the versioned TGZ already uploaded for that stable Release. Keep the target profile's existing npm configuration.
+- If the log shows pnpm requesting `/yaml` under a GitHub repository path, cross-check this install's registry, the "install source" DSH remembered, and the host's preferred source. Correct only the wrong npm address and keep valid private sources, proxies, and global configuration. [Field mapping and retry steps](docs/INSTALLATION.md#install-addresses)
+- When a market card shows an old version, first cross-check the package name, repository, and pinned commit in the [community index](https://kingcharleslzy-ai.github.io/dsh-purge/index.json); if the user specified a version, keep using that version. When generating an install button for a market, follow the [listing notes](docs/MARKET-MIGRATION.md) and update the target version together with the install source.
+- **Choose the entry point first, and do not call the community scripts the official method**: the first install goes through the DSH official plugin UI/market confirmation dialog, or through that instance's `dsh plugin --profile <actual name> add <pinned version TGZ URL>`; the community content is `scripts/install.sh` / `scripts/install.ps1`, the index, and the TGZ. This project has no bare npm package name for that flow, so do not run `add dsh-purge` / `add dsh-purge-community`, and do not do a global npm install.
+- Read the target DSH version, executable, `DSH_HOME`, and profile first and confirm they are initialized; the script downloads to a separate temporary path first, so review it, dry-run it, and then execute under the existing authorization. A real install backs up, calls the official CLI, migrates old package references, and verifies the on-disk version, and it may fix `app/runtime` links or prepare a user host copy on Linux — **it does not leave the host directory completely untouched** (并非完全不写宿主目录).
+- **不要安装后自动 apply/restart** — Do not apply/restart automatically after installing; do not change prompts, permissions, proxies, update preferences, or other plugins. A genuine release that is too new, integrity/trust errors, private sources, and unknown errors stay failed and keep a log: **不要设 minimumReleaseAge=0** — do not set minimumReleaseAge=0, do not set trustLockfile, and do not delete lockfiles, clear caches globally, or change the global npm source.
+- On failure look at `backup_id` first, and recover with `rollback <id>`; a public issue must include only redacted errors. For the per-branch actions, see [troubleshooting.md#t-install](docs/troubleshooting.md#t-install).
 
-## 21. 多 profile 更新与源码 ZIP 校验
+## 21. Multi-profile updates and source ZIP verification
 
-- 更新时以每个 profile 的实际包版本为准，不能把 `applied: true` 当成全部成功：同时检查 `ok`、`hasUpdate`、`targets` 和错误。部分安装仍可能需要用户手动重启，但重启不能替代失败目标的重试；不要因此改用户的更新开关、版本 pin、提示词或权限。
-- 上游 ZIP 固定完整 commit SHA，并对全部文件校验 Git blob 摘要；GitHub API 不可用或清单不完整就停止，不能跳过校验。正式 TGZ 的 SHA256SUMS 校验保持不变。
-- 诊断返回 unknown 时保留未知状态，不能称为全绿，也不要自动重装。边界见 [更新维护说明](docs/maintenance-issues-27-30.md)。
+- On update, go by each profile's actual package version and do not treat `applied: true` as complete success: check `ok`, `hasUpdate`, `targets`, and errors at the same time. A partial install may still need a manual restart by the user, but a restart cannot substitute for retrying failed targets; do not change the user's update switch, version pin, prompts, or permissions because of this.
+- The upstream ZIP pins a full commit SHA and verifies the Git blob digest of every file; if the GitHub API is unavailable or the manifest is incomplete, stop and do not skip verification. SHA256SUMS verification for the official TGZ stays as-is.
+- When diagnostics return unknown, keep the unknown state, do not call it all green, and do not reinstall automatically. Boundaries in [update maintenance notes](docs/maintenance-issues-27-30.md).
 
-## 31. 讨论型 issue 不关闭（运维约定）
+## 31. Discussion-type issues stay open (operations convention)
 
-- 用户自己发起的讨论、经验分享、提问帖（非 bug / 非重复诉求）**只回复，不关闭**。
-- 只有「已修复」「重复」「明确不在支持范围」的 bug/feature 才关闭，并在评论里写依据。
-- 关闭时若带说明用 `gh issue close -c`；**纯评论**必须用 `gh issue comment --body/--body-file`（`-c` 在 comment 子命令上无效，会静默失败）。
+- A discussion, experience report, or question thread started by the user (not a bug / not a repeated request) gets **a reply only, no close**.
+- Only bugs/features that are "already fixed", "duplicate", or "explicitly out of support scope" are closed, with the reasoning written in the comment.
+- When closing with an explanation use `gh issue close -c`; a **comment-only** reply must use `gh issue comment --body/--body-file` (`-c` is invalid on the comment subcommand and fails silently).
 
-## DSH Store 提交与复检
+## DSH Store submission and re-check
 
-主插件申请必须使用 `GitHub repository: https://github.com/kingcharleslzy-ai/dsh-purge`、`Plugin path (optional): .`，不能因为表单提示根目录留空就省略；保留 `packages/purge-panel`（它不是本次安装目标）。
-兼容信息从根 manifest 的 `dsh.compatibility` 读取，不把 README 范围或相邻版本推断写成精确 `compatible`。不得伪造固定 Commit 的 install/start/uninstall/rollback 证据，不为市场准入删功能或隐藏宿主维护能力。边界见 [DSH Store 说明](docs/DSH-STORE.md) 与 [compatibility.md](docs/compatibility.md#c-unknown)。
+The main-plugin application must use `GitHub repository: https://github.com/kingcharleslzy-ai/dsh-purge` and `Plugin path (optional): .`, and must not omit the root path just because the form suggests leaving it empty; keep `packages/purge-panel` (it is not the install target this time).
+Compatibility information is read from `dsh.compatibility` in the root manifest; never write a README range or an adjacent-version inference as an exact `compatible`. Do not fabricate install/start/uninstall/rollback evidence for a pinned commit, and do not delete features or hide host-maintenance capability for market admission. Boundaries in the [DSH Store notes](docs/DSH-STORE.md) and [compatibility.md](docs/compatibility.md#c-unknown).
 
-## 文档地图
+## Documentation map
 
-| 文档 | 什么时候读 |
+| Document | When to read it |
 | --- | --- |
-| `AGENTS.md`（本文件） | 干活前、不确定操作顺序或该不该点「应用」 |
-| [troubleshooting.md](docs/troubleshooting.md) | 有症状、有报错、要判读 `selfcheck` / `host-status` 的 state |
-| [compatibility.md](docs/compatibility.md) | 换宿主版本、判断某条补丁在该宿主适不适用 |
-| [maintenance-archive.md](docs/maintenance-archive.md) | 追溯旧版本行为、核对某个 PR 的原始约束 |
+| `AGENTS.md` (this file) | Before working, or when unsure about the order of operations or whether to click "Apply" |
+| [troubleshooting.md](docs/troubleshooting.md) | When there is a symptom or an error, or when you need to read the `state` of `selfcheck` / `host-status` |
+| [compatibility.md](docs/compatibility.md) | When changing host version, or judging whether a given patch applies to that host |
+| [maintenance-archive.md](docs/maintenance-archive.md) | When tracing old version behavior, or cross-checking the original constraints of a PR |

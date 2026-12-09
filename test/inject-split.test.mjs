@@ -1,5 +1,5 @@
-// 注入正文的标题是 "CTF Core Contract"，常量是全大写。
-// 只按整行、忽略大小写比较：既不能因大小写而失效，也不能误伤正文里的同名词。
+// The injection body's heading is "CTF Core Contract"; the constant is all uppercase.
+// Compare whole lines case-insensitively: it must not fail on case alone, and must not damage the same-named term in the body.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { splitRedteamInject, withoutCtfContract } from "../lib/identity.js";

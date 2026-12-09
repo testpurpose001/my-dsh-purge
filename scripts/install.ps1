@@ -1,10 +1,17 @@
 # Windows PowerShell 5.1+ / PowerShell 7. No admin, global PATH edits, or restart.
+# Usage: powershell -File scripts\install.ps1 [-Profile NAME] [-Version X.Y.Z] [-DryRun]
+#        powershell -File scripts\install.ps1 -Archive <path.tgz> -Sha256 <64 hex> [-Profile NAME] [-DryRun]
+# The -Archive form installs a local .tgz and fetches nothing from GitHub (same as install.sh).
 [CmdletBinding()]
 param(
     [string]$DshExe = $env:DSH_EXE,
     [string]$DshHome = $env:DSH_HOME,
     [string]$Profile = $env:DSH_PROFILE,
     [string]$Version = $env:PURGE_VERSION,
+    # Install from a local .tgz instead of downloading a release. Requires -Sha256 so the
+    # archive is still verified; nothing is fetched from GitHub in this mode.
+    [string]$Archive = $env:PURGE_ARCHIVE,
+    [string]$Sha256 = $env:PURGE_SHA256,
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
@@ -46,11 +53,32 @@ foreach ($name in $names) { $previous[$name] = [Environment]::GetEnvironmentVari
 try {
     [void](New-Item -ItemType Directory -Path $temporary)
     $bootstrap = Join-Path $temporary 'bootstrap-install.mjs'
-    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri 'https://raw.githubusercontent.com/kingcharleslzy-ai/dsh-purge/master/scripts/bootstrap-install.mjs' -OutFile $bootstrap
+    # A checkout carries the reviewed bootstrap next to this script: use that copy, so an
+    # offline machine never has to fetch the installer itself (same rule as install.sh).
+    # Only a script that was downloaded on its own falls back to GitHub.
+    $siblingBootstrap = Join-Path $PSScriptRoot 'bootstrap-install.mjs'
+    if (Test-Path -LiteralPath $siblingBootstrap -PathType Leaf) {
+        Copy-Item -LiteralPath $siblingBootstrap -Destination $bootstrap -Force
+        Write-Output "Using the reviewed bootstrap next to this script: $siblingBootstrap"
+    } else {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri 'https://raw.githubusercontent.com/kingcharleslzy-ai/dsh-purge/master/scripts/bootstrap-install.mjs' -OutFile $bootstrap
+    }
     $env:ELECTRON_RUN_AS_NODE = '1'
     if ($DshHome) { $env:DSH_HOME = $DshHome }
     $arguments = @($bootstrap)
+    if ($Archive -or $Sha256) {
+        if (-not $Archive -or $Sha256 -notmatch '^[a-fA-F0-9]{64}$') {
+            throw 'Pass -Archive with the .tgz path and -Sha256 with its 64-character SHA-256.'
+        }
+        if (-not (Test-Path -LiteralPath $Archive -PathType Leaf)) { throw 'Archive does not exist.' }
+        $resolvedArchive = (Resolve-Path -LiteralPath $Archive).Path
+        $actual = (Get-FileHash -LiteralPath $resolvedArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($actual -cne $Sha256.ToLowerInvariant()) { throw "Archive SHA256 does not match. Expected $($Sha256.ToLowerInvariant()), got $actual." }
+        $arguments += "--archive=$resolvedArchive"
+        $arguments += "--sha256=$actual"
+        Write-Output ("Local archive verified: {0} (sha256 {1})" -f $resolvedArchive, $actual)
+    }
     if ($Profile) { $arguments += "--profile=$Profile" }
     if ($Version) { $arguments += "--version=$Version" }
     if ($DryRun) { $arguments += '--dry-run' }

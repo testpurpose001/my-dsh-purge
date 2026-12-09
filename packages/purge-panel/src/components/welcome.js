@@ -42,8 +42,8 @@ export function WelcomeNotice(props = {}) {
     };
   }, [open]);
   if (!open) return props.children || null;
-  // Branding-only difference: the community build points at its own repository.
-  const repo = props.repo || t("welcome.repo");
+  // This build has no upstream repository, so the notice carries no repository link.
+  const repo = String(props.repo || t("welcome.repo") || "").trim();
   const node = h(
     "div",
     {
@@ -68,19 +68,21 @@ export function WelcomeNotice(props = {}) {
           "div",
           { className: "dshpp-welcome-legal" },
           h("p", null, t("welcome.body")),
-          h(
-            "p",
-            null,
-            h(
-              "a",
-              {
-                href: repo,
-                target: "_blank",
-                rel: "noopener noreferrer",
-              },
-              repo,
-            ),
-          ),
+          repo
+            ? h(
+                "p",
+                null,
+                h(
+                  "a",
+                  {
+                    href: repo,
+                    target: "_blank",
+                    rel: "noopener noreferrer",
+                  },
+                  repo,
+                ),
+              )
+            : null,
           h("h3", null, t("welcome.bans")),
           h("p", null, t("welcome.ban1")),
           h("p", null, t("welcome.ban2")),

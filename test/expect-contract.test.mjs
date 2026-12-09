@@ -37,11 +37,11 @@ test("without expect the old replace-all behaviour is unchanged", () => {
 
 // Real-host probe: every literal anchor must appear exactly once per pristine file.
 // It is skipped when no host is installed, so CI still passes without one.
-// 同一句话在不同工具文件里的份数不一定相同（rc.5 的 pwsh 描述重复了一份）。
-// 这里把已知的"每文件命中数"钉死：未登记的锚点必须恰好 1 次，登记过的必须等于登记值，
-// 将来宿主再复制/删掉一份就会报错——检测力不变，只是不再假设"全宿主唯一"。
+// The same sentence does not necessarily appear the same number of times in different tool files (rc.5 duplicated the pwsh description once).
+// This pins down the known per-file hit counts: an unregistered anchor must appear exactly once and a registered one must equal its registered value,
+// so a future host that copies or deletes one will fail — detection power is unchanged, it just no longer assumes "unique across the whole host".
 const DECLARED_HITS = [
-  // [patch id, 锚点前缀, { 文件条目: 次数 }]
+  // [patch id, anchor prefix, { file entry: count }]
   [33, "a policy denial: do not retry another way", { "tool-pwsh": 2 }],
   [33, "[sandbox: file access denied under <mode> mode]", { "tool-pwsh": 2 }],
   [48, "Before any delete or move, verify that the resolved absolute target path", { "tool-pwsh": 2 }],
@@ -81,10 +81,10 @@ test("real host: every literal anchor matches its declared hit count (pristine c
           if (!rep.pattern || rep.pattern instanceof RegExp) continue;
           const n = text.split(rep.pattern).length - 1;
           if (p.multiHit) continue;
-          // 补丁自己声明的期望次数优先（应用时会校验），否则用本文件的登记值。
+          // The patch's own declared expected count wins (it is checked when applying), otherwise use this file's registered value.
           const expected =
             typeof rep.expect === "number" ? rep.expect : declaredHits(p.id, rep.pattern, key);
-          // 0 次 = 本端没有这段文案（optional 锚点），由 selfcheck 报「不适用」，不算漂移。
+          // 0 hits = this side has no such text (an optional anchor); selfcheck reports "not applicable" and it is not drift.
           if (n === 0) continue;
           if (n !== expected) {
             offenders.push(`#${p.id} ${key}/${path.basename(fp)} hits=${n} expected=${expected}`);

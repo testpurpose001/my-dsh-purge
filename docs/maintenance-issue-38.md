@@ -1,22 +1,22 @@
-# #38：默认预设的诊断状态
+# #38: diagnostic status for the default preset
 
-## 根因
+## Root cause
 
-1.6.30 的统计收紧是为了避免必需文件缺失却显示成功，但漏测了自带默认预设的实际状态。#76 没有匹配目标时，核心状态仍是 skipped；旧统计忽略可选项，新统计将其判为 broken。
+The tightened accounting in 1.6.30 was meant to avoid showing success when a required file is missing, but it failed to cover the actual status of the bundled default preset. When #76 has no matching target, the core status is still skipped; the old accounting ignored optional items, and the new accounting judged it broken.
 
-## 修复边界
+## Fix boundary
 
-不向 #76 添加宽泛的 settleWhenAbsent，不改变 core 的检查或写入逻辑。只在 selfCheck 内细化 #76 的 skipped：读取明确 DSH_HOME 下的 .agent-presets/unrestricted/agent.cordis.yml，通过 YAML AST 检查单一 persona 的字面 prefix。不执行 !!js，不解析别名或从其他 home 补读。
+No broad settleWhenAbsent is added to #76, and core's check or write logic is not changed. Only #76's skipped is refined inside selfCheck: read `.agent-presets/unrestricted/agent.cordis.yml` under the explicit DSH_HOME, and check the literal prefix of the single persona through the YAML AST. `!!js` is not executed, aliases are not resolved, and nothing is read from another home as a fallback.
 
-- 正文不含该项目标句：not_needed，仅从自检必需分母排除，保留说明。
-- 正文仍有目标句但当前锚点不匹配：保持 skipped/broken。
-- 无法读取、结构异常、动态或继承配置：unknown，不声称已完成，不建议通过反复应用或修改权限来消除。
-- pending/applied/na 与其他补丁状态不变。不要推广为所有 optional/skipped 都算成功。
+- The body does not contain the target line: not_needed, excluded only from the selfcheck required denominator, with the explanation retained.
+- The body still contains the target line but the current anchor does not match: stays skipped/broken.
+- Unreadable, structurally abnormal, dynamic or inherited configuration: unknown, with no claim that it is done and no recommendation to clear it by repeatedly applying or by changing permissions.
+- pending/applied/na and other patch statuses are unchanged. This must not be generalized into "all optional/skipped count as success".
 
-因此核心 status/diagnose 与 selfcheck 的原始状态可能不同；selfcheck 多了只读静态证据，not_needed 不是一次成功应用。
+As a result, the core status/diagnose may differ from selfcheck's original status; selfcheck has additional read-only static evidence, and not_needed is not a successful application.
 
-## 测试与维护
+## Tests and maintenance
 
-node --test test/selfcheck.test.mjs 覆盖真实默认预设、实际 patchStatus、selfCheck 汇总及异常边界。源码与发行包均测试。安装路径和备份/回滚实现未变，本版无用户配置迁移；回滚旧版本会恢复旧误报，但不需要恢复或覆盖用户预设文件。
+node --test test/selfcheck.test.mjs covers the real default preset, the actual patchStatus, the selfCheck summary and exception boundaries. Both source and release package are tested. Installation paths and the backup/rollback implementation are unchanged, and this release has no user-configuration migration; rolling back to an older version restores the old false report, but does not require restoring or overwriting the user's preset files.
 
-实机验证：macOS 207/212 通过、5 项平台跳过；Windows 209/212 通过、3 项平台跳过（实际 TLS 与 Electron 交接均运行）。两端 Electron 44.7.0 与发行包 smoke 通过。测试脚本的 ASAR 文件需在 Electron 测试子进程退出后删除，Windows 的 npm.cmd 通过固定命令启动；这些均不修改实际安装器或宿主。三平台 CI 新增打包检查作为后续发布门禁。
+Real-machine verification: macOS 207/212 passed with 5 platform skips; Windows 209/212 passed with 3 platform skips (both the real TLS and Electron handoffs ran). Electron 44.7.0 and the release-package smoke passed on both ends. The test script's ASAR file must be deleted after the Electron test child process exits, and Windows' npm.cmd is launched through a fixed command; none of this modifies the actual installer or the host. A packaging check was added to the three-platform CI as a subsequent release gate.

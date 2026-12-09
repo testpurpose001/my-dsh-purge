@@ -18,12 +18,12 @@ test("audit appends, rotates and reads newest first", () => {
     assert.equal(rows[0].nonce, "purge-deadbeef");
     assert(rows[0].at && rows[0].pid);
 
-    // 半行/坏行不会让读取崩
+    // a half-written / corrupt line must not break reading
     const file = path.join(home, "dsh-purge-community", "audit.jsonl");
     fs.appendFileSync(file, '{"broken\n');
     assert.equal(readAudit({ home }).length, 2);
 
-    // 超过上限会轮转，旧的进 .1
+    // exceeding the cap rotates, and the old copy lands in .1
     fs.writeFileSync(file, "x".repeat(AUDIT_MAX_BYTES + 10));
     logAudit("revert", { reverted: 3 }, home);
     assert(fs.existsSync(file + ".1"), "rotated copy exists");

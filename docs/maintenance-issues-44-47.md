@@ -1,41 +1,41 @@
-# 慢网更新、配置合成与审计权限（#44 / PR #45–47）
+# Slow-network updates, configuration composition and audit permissions (#44 / PR #45–47)
 
-## 更新 Agent 的操作顺序
+## Order of operations for the update Agent
 
-先确认失败发生在查版本、下载、校验还是安装阶段。官方 API 能访问不代表 release-assets 域名也能访问。正式 TGZ 原来使用 30 秒下载预算，不能把所有失败都归因于另一路默认 12 秒。
+First establish whether the failure is at the version-lookup, download, verification or installation stage. Being able to reach the official API does not mean the release-assets domain is also reachable. The official TGZ previously used a 30-second download budget, and not every failure can be attributed to the other path's 12-second default.
 
-1. 默认无需配置：正式归档下载总预算 180 秒，包含重定向与响应体；元数据仍沿用原请求预算。
-2. 慢网可设置 `PURGE_DOWNLOAD_TIMEOUT_MS=300000`（毫秒，范围 30000–900000），只影响正式发行归档。
-3. 没有 CONNECT 代理而有可信的 URL 前缀服务时，可以由用户明确设置 `PURGE_GH_MIRROR=https://mirror.example/`。此处是示例地址，项目不内置或自动选择公共镜像。仅允许 HTTPS 默认端口、无账号密码、查询串或片段的前缀；也支持带路径的前缀。
-4. 该镜像仅承载社区正式 TGZ。API、校验清单、README、分支与源码 ZIP 不经此入口改写；源码通道沿用 1.6.37 指向本仓库的修复。镜像模式从官方 GitHub API 重新获取该 release asset 的 SHA256；老发行没有 digest 时从官方原地址获取 SHA256SUMS。官方摘要无法获取、版本/资产不匹配或字节校验失败时停止，不能让镜像同时提供包和信任依据。
-5. 变量应由启动 DSH 的进程继承，容器在自己的服务配置中设置。不要把 URL 前缀镜像填入 `HTTPS_PROXY`：后者需要 HTTP CONNECT。不要自动改用户代理、关闭 TLS 校验或重启 DSH。现有进程未继承新环境时，等用户方便时自行重新启动。
-6. 下载、摘要及归档身份检查完成后，才进入备份与安装；网络失败不会执行安装回滚。安装阶段失败仍使用原有备份/恢复流程，不能因此关闭回滚功能。缓存文件不等于已安装。
+1. No configuration is needed by default: the official archive download has a total budget of 180 seconds, including redirects and the response body; metadata still uses the original request budget.
+2. On a slow network you may set `PURGE_DOWNLOAD_TIMEOUT_MS=300000` (milliseconds, range 30000–900000), which affects only the official release archive.
+3. Without a CONNECT proxy but with a trusted URL-prefix service, the user may explicitly set `PURGE_GH_MIRROR=https://mirror.example/`. This is an example address; the project does not bundle or automatically choose a public mirror. Only an HTTPS default-port prefix with no username/password, query string or fragment is allowed; a prefix with a path is also supported.
+4. That mirror carries only the community official TGZ. The API, verification manifest, README, branches and source ZIP are not rewritten through this entry point; the source channel keeps the 1.6.37 fix pointing at this repository. In mirror mode the SHA256 of that release asset is re-fetched from the official GitHub API; for old releases without a digest, SHA256SUMS is fetched from the official original address. If the official digest cannot be obtained, or the version/asset does not match, or byte verification fails, it stops — the mirror must not supply both the package and the basis for trusting it.
+5. The variable should be inherited by the process that starts DSH; a container sets it in its own service configuration. Do not put a URL-prefix mirror into `HTTPS_PROXY`: the latter needs HTTP CONNECT. Do not automatically change the user's proxy, disable TLS verification or restart DSH. If the existing process has not inherited the new environment, let the user restart at their convenience.
+6. Only after the download, digest and archive identity checks complete does it enter backup and installation; a network failure does not perform an installation rollback. A failure at the installation stage still uses the original backup/recovery flow, and the rollback capability must not be turned off because of it. A cached file is not the same as installed.
 
-暂不支持断点续传。无进展的连接仍受总时限约束。镜像失效要明确报错，不自动试一串第三方站点。GitHub Token 仅发往 api.github.com，不发给镜像。
+Resumable downloads are not supported yet. A connection making no progress is still bounded by the overall time limit. An invalid mirror must report an explicit error rather than automatically trying a string of third-party sites. The GitHub Token is sent only to api.github.com, not to a mirror.
 
-## 配置合成
+## Configuration composition
 
-删除 insert 前的同名 `dsh-purge` inject 修改，保留 insert 内完整定义。新安装不再产生该条找不到目标的告警；已有自定义项不被此冗余段覆盖。用户后置 override 仍优先；不删除红队旧包迁移段或屏蔽其他告警。测试使用真实宿主 `composeEntries`，不只对 YAML 做字符串断言。
+Remove the same-named `dsh-purge` inject modification that precedes insert, keeping the complete definition inside insert. New installations no longer produce that warning about an entry whose target cannot be found; existing custom entries are not overwritten by this redundant segment. A user's later override still takes precedence; the red-team legacy package migration segment is not deleted and other warnings are not suppressed. The test uses the real host `composeEntries`, rather than only asserting strings against the YAML.
 
-## 审计目录与运行用户
+## Audit directory and running user
 
-不迁移日志路径，不递归 chown，不把私密目录放宽成 755。新目录保持 700，新日志保持 600，已有权限保持。仅在 root 调用时处理已知审计目录和 `audit.jsonl`、`.1`、`.2` 的 root 所有权；文件必须是无硬链接的普通文件，符号链接拒绝处理。Linux 使用打开的目录和文件描述符约束修改目标，轮转后创建的日志也交还给目标用户。
+Log paths are not migrated, chown is not applied recursively, and a private directory is not widened to 755. New directories stay at 700, new logs stay at 600, and existing permissions are kept. Root ownership of the known audit directory and of `audit.jsonl`, `.1`, `.2` is handled only when called as root; the file must be a regular file with no hard links, and symlinks are refused. On Linux, the open directory and file descriptors are used to constrain the modification target, and logs created after rotation are also handed back to the target user.
 
-- DSH_HOME 属于普通用户：以该 UID/GID 作为审计运行用户。
-- 容器的 DSH_HOME 本身属于 root：无法自动知道 `gosu` 后的用户。先用只读方式确认服务的数字 UID/GID，再由用户明确提供 `PURGE_AUDIT_UID` 与 `PURGE_AUDIT_GID`。必须成对提供；非 root home 与指定 UID 冲突时停止修复。不要猜用户名或递归修改整个数据目录。
-- 普通用户没有 chown 权限：插件不会尝试提权；旧 root 文件需要管理员按上述明确用户上下文执行操作。Windows 无 POSIX 所有权修复；macOS 跨用户目录修复不会自动执行。
-- 审计写入失败仍返回 false 并告警，不阻断主任务；读取遇到权限错误明确失败，不再伪装成空记录。
+- When DSH_HOME belongs to an ordinary user: use that UID/GID as the audit running user.
+- When the container's DSH_HOME itself belongs to root: the post-`gosu` user cannot be determined automatically. First confirm the service's numeric UID/GID read-only, then have the user explicitly provide `PURGE_AUDIT_UID` and `PURGE_AUDIT_GID`. They must be provided as a pair; if a non-root home conflicts with the specified UID, the repair stops. Do not guess the username or recursively modify the whole data directory.
+- An ordinary user has no chown permission: the plugin does not attempt privilege escalation; old root files require an administrator to act under the explicit user context described above. Windows has no POSIX ownership repair; a cross-user directory repair on macOS is not performed automatically.
+- An audit write failure still returns false and warns, without blocking the main task; a permission error on read fails explicitly and is no longer disguised as an empty record.
 
-上述修复不承诺修复其他 root 所有的备份或配置文件。那些路径需单独诊断，不能混入这次审计修复。
+The above fixes do not promise to repair other root-owned backup or configuration files. Those paths need separate diagnosis and must not be mixed into this audit fix.
 
-## 验证与回滚
+## Verification and rollback
 
-回归覆盖慢速持续传输、停滞超时、镜像跳转、官方摘要不可用、篡改包、下载失败不安装/回滚，以及安装后失败保留原恢复语义。Linux CI 以真实 root 和非特权子进程覆盖新目录、旧 root 日志、历史轮转、显式容器 UID/GID 与链接逃逸负例。
+The regression covers slow sustained transfer, stall timeout, mirror redirects, official digest unavailable, a tampered package, download failure not installing/rolling back, and a post-install failure preserving the original recovery semantics. Linux CI uses real root and an unprivileged child process to cover a new directory, a legacy root log, historical rotation, an explicit container UID/GID and a link-escape negative case.
 
-三平台官方 npm 宿主验收使用独立目录：安装 1.6.36 → 安装候选包 → 回滚 → 再升级 → 注入回滚验证失败并恢复；核对配置和提示词原字节。既有 macOS/Windows Electron 手动退出换包测试继续运行。不会启动或重启用户的 DSH，不调用模型。
+The three-platform official npm host acceptance uses an isolated directory: install 1.6.36 → install the candidate → roll back → re-upgrade → inject a rollback verification failure and recover; the configuration and prompt original bytes are checked. The existing macOS/Windows Electron manual-exit package-switch tests continue to run. The user's DSH is not started or restarted, and no model is called.
 
-Windows 官方 npm 宿主验收复现了 8.3 临时目录别名与长路径混用导致 pnpm store 索引文件名过长的 ENOENT。安装入口仅将实际存在的归档解析为 native 真实路径；不修改全局 pnpm 配置、不清缓存，也不改变备份身份。
+The Windows official npm host acceptance reproduced an ENOENT caused by mixing an 8.3 temporary directory alias with a long path, which made the pnpm store index filename too long. The installation entry point now resolves only actually existing archives to native real paths; it does not modify the global pnpm configuration, clear caches, or change backup identity.
 
-回滚安装包使用已有 Maintenance 快照。修复后的审计所有权不自动改回 root，否则会再次导致普通用户无法写入；原日志内容与权限没有被删除或放宽。
+Rollback of an installed package uses the existing Maintenance snapshot. The repaired audit ownership is not automatically changed back to root, since that would again prevent an ordinary user from writing. The original log contents and permissions were neither deleted nor widened.
 
-本版保留 1.6.37 的来源修复：beta / 源码 ZIP 通道与正式发行通道均指向本仓库，旧常量名称作为兼容别名保留。源码 ZIP 不走上述 TGZ 镜像入口。历史上游不可访问不阻断社区正式版本更新。
+This release keeps the 1.6.37 origin fix: the beta / source ZIP channel and the official release channel both point at this repository, and old constant names are kept as compatibility aliases. The source ZIP does not go through the TGZ mirror entry point above. Historical upstream inaccessibility does not block community official-version updates.

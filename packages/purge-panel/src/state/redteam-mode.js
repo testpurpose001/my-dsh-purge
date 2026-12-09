@@ -74,8 +74,8 @@ export function isRedteamModeActive() {
     /* ignore */
   }
   if (typeof document === "undefined" || !document.querySelector) return false;
-  /* 新会话：模式下拉里的「红队模式」chip（选好但还没写入 session）
-   * 优先走语义化 data-* 挂点,其次 class 子串模糊匹配 + 文本兜底。 */
+  /* New session: the "RedTeam mode" chip in the mode dropdown (picked but not yet written to the session).
+   * Prefer semantic data-* hooks, then fuzzy class substring matching, then the text fallback. */
   try {
     const semantic = document.querySelector(
       "[data-agent-preset='redteam'], [data-preset-id='redteam'], [data-mode='redteam']",
@@ -124,7 +124,7 @@ export function looksLikeSendControl(el) {
     .join(" ");
   if (/停止|Stop/i.test(label) && !/发送|Send/i.test(label)) return false;
   if (/发送|Submit|Send(?!\s*feedback)/i.test(label)) return true;
-  /* composer 主按钮：data-composer-card 内的 primary */
+  /* composer primary button: the primary one inside data-composer-card */
   try {
     const card = btn.closest("[data-composer-card], [data-composer-seat]");
     if (card) {

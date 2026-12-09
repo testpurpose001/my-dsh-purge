@@ -1,15 +1,15 @@
-# DSH 自定义市场索引
+# DSH custom market index
 
-在 DSH「添加索引源」中填写这个市场目录地址：**https://kingcharleslzy-ai.github.io/dsh-purge/index.json**
+Enter this market directory address under DSH's “Add index source”: **https://kingcharleslzy-ai.github.io/dsh-purge/index.json**
 
-DSH「插件 → 实验性插件 → 更多 → 自定义插件市场」开启后，在「发现 → 添加索引源」粘贴该地址。「安装源」是下载 npm 依赖用的另一个字段，通常沿用已有设置。没有这个功能的旧宿主仍可通过 GitHub Release 安装。
+After enabling DSH's “Plugins → Experimental plugins → More → Custom plugin market”, paste that address under “Discover → Add index source”. “Install source” is a separate field used to download npm dependencies and normally keeps the existing setting. Older hosts without this feature can still install through GitHub Releases.
 
-索引遵循官方 format 1，收录 Purge（从 1.6.5 起）、DSH-Spicy 和 Breeze Voice 的正式版本；源码安装固定到完整 Git 提交，不指向可变分支。发布工作流成功后生成并部署 GitHub Pages，不需要手改索引。
+The index follows official format 1 and lists official releases of Purge (since 1.6.5), DSH-Spicy, and Breeze Voice; source installs are pinned to a full Git commit and never point at a moving branch. It is generated and deployed to GitHub Pages after the release workflow succeeds; no manual index editing is needed.
 
-每个条目分别声明其已验证的宿主版本范围，不声称其他宿主已验证。市场展示不代表 DeepSeek 官方背书，也不会自动应用宿主补丁。
+Each entry declares its own verified host version range and claims no other host as verified. A market listing does not mean a DeepSeek official endorsement, and it does not apply host patches automatically.
 
-社区目录收录与自建源是两件事：自建源由用户添加；社区目录需提交条目并等待维护者审核。
+Community catalog listing and self-hosted sources are two different things: self-hosted sources are added by the user; a community catalog entry must be submitted and wait for maintainer review.
 
-官方规范：https://deepseek-harness.github.io/deepseek-harness/en/guide/plugin-market
+Official specification: https://deepseek-harness.github.io/deepseek-harness/en/guide/plugin-market
 
-发布新版 Breeze Voice 后，将发行包的预编译 Git 快照提交、发布时间和宿主兼容范围登记在 `market/breeze-voice.json`，验证后部署索引。
+After releasing a new Breeze Voice version, record the prebuilt Git snapshot commit, publication time, and host compatibility range of the release package in `market/breeze-voice.json`, then deploy the index after verification.

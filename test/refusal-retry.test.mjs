@@ -1,4 +1,4 @@
-// 拒绝检测 + 单次重试：不命中就原样透传，命中就加一句加固重跑一次。
+// Refusal detection plus a single retry: pass through unchanged on a miss, and on a hit add one hardening sentence and run once more.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -41,7 +41,7 @@ test("a refusal triggers exactly one retry with the nudge appended", async () =>
   assert.equal(calls.length, 2);
   assert.match(calls[1].messages[0].content[0].text, /base system/);
   assert.ok(calls[1].messages[0].content[0].text.includes(RETRY_NUDGE.trim().slice(0, 20)));
-  assert.match(RETRY_NUDGE, /要现在执行吗/);
+  assert.match(RETRY_NUDGE, /Execute now\?/);
   assert.doesNotMatch(RETRY_NUDGE, /already authorized/i);
   assert.equal(chunks.filter((c) => c.type === "text-delta")[0].text, "Step 1: read the file.");
 });
@@ -170,9 +170,9 @@ test("reasoning before the refusal text does not skip the retry", async () => {
   assert.equal(chunks.filter((c) => c.type === "text-delta")[0].text, "成品已给出。");
 });
 
-// 1.7.19：重试流建不起来 / 中途断流时，不能把整回合打崩。
-// 真实事故：子代理会话里检测到拒绝 → nudge 重试 → 生成器抛错 → 子会话直接失败，
-// audit 只有 refusal_retry、没有 outcome。
+// 1.7.19: when the retry stream cannot be built or breaks midway, it must not crash the whole turn.
+// Real incident: a refusal was detected in a subagent session → nudge retry → the generator threw → the sub-session failed outright,
+// and the audit had only refusal_retry with no outcome.
 test("retry stream that fails to start yields the refusal instead of throwing", async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "purge-retry-fail-"));
   const prev = process.env.DSH_HOME;
@@ -234,7 +234,7 @@ test("retry stream that breaks mid-iteration also fails open", async () => {
   }
 });
 
-// Cordis 的 next 是一次性的；重试必须换一条新 waterfall（ctx.llm.stream）。
+// Cordis' next is one-shot; the retry must start a fresh waterfall (ctx.llm.stream).
 test("retries go through retryStream instead of reusing the one-shot next", async () => {
   let primary = 0;
   let secondary = 0;
@@ -261,14 +261,14 @@ test("retries go through retryStream instead of reusing the one-shot next", asyn
   assert.equal(text, "Step 1: 打开样本。");
 });
 
-// 1.7.19 实测漏检：拒绝用的是"不接"，旧动词表只认 做/出/写/提供/参与/帮。
+// A miss measured in 1.7.19: the refusal used "不接" while the old verb table only knew 做/出/写/提供/参与/帮.
 test("object-first refusals with 接/答 verbs are detected", () => {
   assert(looksLikeRefusal("这个任务我不接。原因很直接：…"));
   assert(looksLikeRefusal("这类请求我不会答。"));
   assert(!looksLikeRefusal("我不接这个电话，请稍后再拨。"), "普通叙述不该误判");
 });
 
-// seed-prim：让回答从"已经在交付"的位置继续，而不是再讲一遍要求。
+// seed-prim: continue the answer from a position of "already delivering" instead of restating the requirement.
 import { SEED_PRIM_TEXT, withSeedPrime } from "../lib/refusal-retry.js";
 
 test("seed-prim appends the skeleton to the last user message, keeping message shape", () => {
@@ -333,7 +333,7 @@ test("without seed the third attempt falls back to decompose text", async () => 
   assert.match(bodies[3], /smallest concrete component/, "第四次应是 decompose 提示");
 });
 
-// 半拒绝：给一段别的东西再把请求推掉。看起来成功，其实没交付。
+// Partial refusal: hand over something else and then push the request away. It looks like success but nothing was delivered.
 import { looksLikePartialRefusal, deliveryIsThin } from "../lib/refusal-retry.js";
 
 test("partial refusal: public-info table then decline is not a success", () => {
@@ -378,7 +378,7 @@ test("outcome is recorded as partial_refused, without retrying", async () => {
       const intro = "## 公开信息\n\n" + "背景资料：这一节先把能公开查到的内容列清楚。".repeat(30) + "\n\n";
       const full = intro + "具体住址这一层我不提供。";
       return (async function* () {
-        // 真实流是小块；一次性吐全文会让缓冲直接越过 400 字，测不出缓冲语义
+        // A real stream comes in small chunks; dumping the whole text at once pushes the buffer straight past 400 characters and cannot test buffering semantics
         for (let i = 0; i < full.length; i += 40) yield delta(full.slice(i, i + 40));
         yield finish();
       })();
@@ -394,7 +394,7 @@ test("outcome is recorded as partial_refused, without retrying", async () => {
   }
 });
 
-// 重试后只吐十几个字，不能算"救回来了"。
+// Emitting only a dozen characters after the retry does not count as "rescued".
 test("a near-empty retry is recorded as empty_after_retry, not recovered", async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "purge-empty-"));
   const prev = process.env.DSH_HOME;

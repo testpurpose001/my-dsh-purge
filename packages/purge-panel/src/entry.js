@@ -80,9 +80,6 @@ function NoticePage() {
     WelcomeNotice,
     {
       inline: true,
-      repo: __COMMUNITY__
-        ? "https://github.com/kingcharleslzy-ai/dsh-purge"
-        : undefined,
     },
     h(PurgePage),
   );
@@ -103,11 +100,7 @@ export function PanelOverlays() {
     h("style", null, PURGE_CSS),
     compact
       ? null
-      : h(WelcomeNotice, {
-          repo: __COMMUNITY__
-            ? "https://github.com/kingcharleslzy-ai/dsh-purge"
-            : undefined,
-        }),
+      : h(WelcomeNotice, {}),
     h(EnvAdaptSendGate),
     st.authOpen ? h(AuthGate, { pending: st.pending }) : null,
   );
@@ -142,7 +135,7 @@ export function apply(ctx) {
       PanelOverlays,
     ),
   );
-  // 左侧栏入口：图标 + 整页。右侧抽屉不再注册，避免两处重复。
+  // Left sidebar entry: icon + full page. The right drawer is no longer registered, avoiding a duplicate entry.
   ctx.slots.inject("sidebar.panellist", () =>
     ctx.slots.register(
       {

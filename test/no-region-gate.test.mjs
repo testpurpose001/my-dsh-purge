@@ -1,5 +1,5 @@
-// 破甲插件不做「公网目标一律拒绝」的门禁：那是上游 1.1.7x 的靶场限制。
-// 这里钉住两件事：net-scope 不再导出安装器；index 不再安装它。
+// The armour-breaking plugin has no "reject every public target" gate: that was an upstream 1.1.7x range restriction.
+// Two things are pinned here: net-scope no longer exports the installer, and index no longer installs it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

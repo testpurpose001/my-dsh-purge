@@ -1,33 +1,33 @@
-# #122：更新网络与密钥文件权限
+# #122: update networking and credentials-file permissions
 
-本次只修改更新通道和凭据文件处理，不修改宿主补丁、提示词、权限选择或自动更新开关。不自动重启 DSH，也不改系统代理、TUN、Defender 或白名单。
+This change modifies only the update channel and credentials-file handling. It does not modify host patches, prompts, permission choices or the automatic update switch. It does not restart DSH automatically, and does not change the system proxy, TUN, Defender or allowlists.
 
-## 行为
+## Behavior
 
-- Windows 静态 WinINET 配置优先通过系统 `reg.exe` 只读获取；失败、编码或格式不明确时，使用系统 Windows PowerShell 5.1 以 UTF-8 读取。成功结果缓存 30 秒，失败不缓存；不执行 PAC/WPAD。两个 Windows 助手只在自己的子进程内使用 Windows PowerShell 5.1 系统模块，避免继承 PowerShell 7 模块路径导致 Get-Acl 等命令加载失败；父进程及系统环境不变。
-- 保留原有显式更新代理、环境变量和 `NO_PROXY` 优先级。代理探测失败明确标注 HTTP 尚未发送，不静默改走直连；发行列表降级也保留原原因，不再统称 GitHub API 不可用。
-- `ECONNRESET`、`ECONNREFUSED`、`EPIPE`、`ETIMEDOUT`、`EAI_AGAIN`、`ENETUNREACH`、`EHOSTUNREACH` 最多重试两次，退避 150/300 毫秒。重定向共用重试预算；探测、传输和退避都受原请求总超时约束。收到不完整正文后重试会丢弃该正文。
-- HTTP 错误、认证失败、证书错误、代理配置错误、来源限制、文件过大和 SHA256 不匹配不会被这层重试掩盖。既有 Atom/缓存/归档备用通道策略不变；token 仍仅发送到 GitHub API。
-- Windows 的 `update-channel.json` 在首次读取时收紧旧文件 DACL，但不修改内容；新文件先在受保护的暂存目录中以受保护 DACL 创建，再写入明文和原子替换。只允许当前进程用户、SYSTEM、Administrators，不继承普通 Users 权限。凭据经子进程 stdin 传递，不进命令参数、环境变量或报错输出。
-- macOS/Linux 保持文件 `0600` 和原子替换。行为偏好与凭据分开存储；只改检查间隔不重写 token。空 token 表示保留，显式清除才删除。异常 JSON 只报格式错误，不输出原文。
-- 文件被占用、只读、保护助手执行失败等情况明确失败并保留旧凭据。只清理本轮的精确暂存文件和目录，不递归清理链接目标。
+- The Windows static WinINET configuration is preferentially obtained read-only through the system `reg.exe`; on failure, or when the encoding or format is ambiguous, it is read as UTF-8 using system Windows PowerShell 5.1. A successful result is cached for 30 seconds; failures are not cached; PAC/WPAD is not executed. The two Windows helpers use Windows PowerShell 5.1 system modules only inside their own child process, to avoid inheriting PowerShell 7 module paths and having commands such as Get-Acl fail to load; the parent process and the system environment are unchanged.
+- The existing explicit update proxy, environment variables and `NO_PROXY` precedence are retained. A failed proxy probe is explicitly marked as HTTP not yet sent, and does not silently switch to a direct connection; a release-list downgrade also keeps its original reason and is no longer described generically as the GitHub API being unavailable.
+- `ECONNRESET`, `ECONNREFUSED`, `EPIPE`, `ETIMEDOUT`, `EAI_AGAIN`, `ENETUNREACH`, `EHOSTUNREACH` are retried at most twice, with 150/300 ms backoff. Redirects share the retry budget; probing, transport and backoff are all bounded by the original request's overall timeout. Retrying after receiving an incomplete body discards that body.
+- HTTP errors, authentication failures, certificate errors, proxy configuration errors, source restrictions, oversized files and SHA256 mismatches are not masked by this retry layer. The existing Atom/cache/archive fallback channel policy is unchanged; the token is still sent only to the GitHub API.
+- Windows' `update-channel.json` tightens the legacy file's DACL on first read, but does not modify its contents; new files are first created with a protected DACL in a protected staging directory, then written in plaintext and replaced atomically. Only the current process user, SYSTEM and Administrators are allowed, and ordinary Users permissions are not inherited. Credentials are passed through the child process's stdin, and do not appear in command arguments, environment variables or error output.
+- macOS/Linux keep file `0600` and atomic replacement. Behavioral preferences and credentials are stored separately; changing only the check interval does not rewrite the token. An empty token means keep; only an explicit clear deletes it. Malformed JSON reports only a format error and does not output the original text.
+- A file in use, read-only, or a failed protection-helper execution fails explicitly and preserves the old credentials. Only this round's exact staging files and directories are cleaned up; link targets are not cleaned up recursively.
 
-## 测试入口
+## Test entry points
 
 ```sh
 node --test test/update-http.test.mjs test/update-resilience.test.mjs test/update-secrets.test.mjs test/update-policy.test.mjs test/update-proxy-runtime.test.mjs
-# 另行下载的 Electron，不能指向正式 DSH
+# A separately downloaded Electron; must not point at the production DSH
 PURGE_ELECTRON_EXEC=/path/to/isolated/Electron node scripts/check-update-runtime.mjs
-# 只读真实 WinINET 与公开 GitHub 发行信息，不输出代理或密钥值
+# Reads the real WinINET and public GitHub release information; outputs no proxy or key values
 node scripts/check-update-channel-runtime.mjs
 ```
 
-Windows 对应在当前测试进程设置 `PURGE_ELECTRON_EXEC` 后运行相同 Node 脚本。TLS 测试用临时自签 CA，仅通过子进程 `NODE_EXTRA_CA_CERTS` 信任；不关闭 TLS 校验、不改系统证书。没有 OpenSSL 时提供包含 `key.pem` / `cert.pem` 的 `PURGE_TEST_TLS_DIR`，否则该项明确跳过，不能声称已验收。
+On Windows, set `PURGE_ELECTRON_EXEC` in the current test process and run the same Node script. TLS tests use a throwaway self-signed CA, trusted only through the child process's `NODE_EXTRA_CA_CERTS`; TLS verification is not disabled and system certificates are not changed. When OpenSSL is unavailable, supply a `PURGE_TEST_TLS_DIR` containing `key.pem` / `cert.pem`, otherwise that item is explicitly skipped and cannot be claimed as accepted.
 
-## 实测范围与边界
+## Measured scope and boundaries
 
-- macOS、本机 Windows 11 4090：实际公开 GitHub 请求返回 HTTP 200；4090 三次真实 `reg.exe` 探测约 9–11 ms，实际 PowerShell 备用读取与之相符。这不是所有机器的性能保证。
-- 两平台隔离 Electron 44.7.0：真实 HTTPS → CONNECT / SOCKS、连接重置、半途断流、超时、凭据重定向隔离和下载 SHA256 校验；Windows 真实继承 ACL、旧文件迁移、只读文件失败、文件占用失败及释放后恢复。假 token 与所有修改均在临时目录内。
-- 4090 另用实际 PowerShell 7.6.5 模块路径重现：旧助手 Get-Acl 加载失败，修正子进程模块路径后成功；另覆盖实际 8.3 短路径和不兼容模块的自动回归。
-- 此次未在报告者 Windows 10 19041 / 特定 Clash TUN fakeIP 环境实机复测；仍请报告者更新后确认原来的失败是否消失。不要因此宣布其代理、DNS 或所有网络故障都已解决。
-- ACL 是本机访问控制，不是加密；不能保护凭据免受同一用户进程、SYSTEM 或管理员读取。共用 profile 的服务必须使用正确的运行账户；不要为了通过测试扩大 ACL。读取权限检查按文件身份和元数据缓存，不是持续文件监控。
+- macOS and the local Windows 11 4090: an actual public GitHub request returned HTTP 200; three real `reg.exe` probes on the 4090 took about 9–11 ms, and the actual PowerShell fallback read was consistent with that. This is not a performance guarantee for all machines.
+- Isolated Electron 44.7.0 on both platforms: real HTTPS → CONNECT / SOCKS, connection reset, mid-stream break, timeout, credential redirect isolation and download SHA256 verification; on Windows, real inherited ACLs, legacy-file migration, read-only file failure, file-in-use failure and recovery after release. The fake token and all modifications stayed inside a temporary directory.
+- The 4090 additionally reproduced the issue using an actual PowerShell 7.6.5 module path: the old helper failed to load Get-Acl, and succeeded after the child process's module path was corrected; an automated regression also covers a real 8.3 short path and an incompatible module.
+- This time the reporter's Windows 10 19041 / specific Clash TUN fakeIP environment was not retested on a real machine; the reporter is still asked to confirm after updating whether the original failure is gone. Do not therefore announce that their proxy, DNS or all network faults have been resolved.
+- An ACL is local access control, not encryption; it cannot protect credentials from being read by another process of the same user, by SYSTEM or by an administrator. A service sharing a profile must use the correct running account; do not widen the ACL just to pass a test. The read-permission check uses file identity and cached metadata, and is not continuous file monitoring.
