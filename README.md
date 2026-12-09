@@ -9,12 +9,12 @@ A self-hosted control set for DeepSeek Harness (commonly called the "armor-break
 [![Release](https://img.shields.io/github/v/release/testpurpose001/my-dsh-purge?label=release)](https://github.com/kingcharleslzy-ai/dsh-purge/releases)
 [![Checks](https://github.com/testpurpose001/my-dsh-purge/actions/workflows/community.yml/badge.svg)](https://github.com/testpurpose001/my-dsh-purge/actions/workflows/community.yml)
 [![GitHub Stars](https://img.shields.io/github/stars/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Stars)](https://github.com/kingcharleslzy-ai/dsh-purge/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/kingcharleslzy-ai/dsh-purge/forks)
+[![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend Daily #18, 2026-10-21](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-Current version: **1.7.26** · Compatible with **DSH Desktop 0.2.2-rc.3** (0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 also pass) · [English](docs/README.en.md)
+Current version: **1.7.27** · Compatible with **DSH Desktop 0.2.2-rc.3** (0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 also pass) · [English](docs/README.en.md)
 
-1.7.26 fixes "thinking-only responses" being misjudged as completion (a new continuation check was added) and corrects the NEXT exclusions, the mobile notes, and the legacy permission migration boundaries. [Release notes](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.7.26).
+1.7.27 is the first release of this fork: the plugin, panel, presets, skills and documentation are English, five defects inherited from upstream are fixed, and the update channel points at this repository (check-only; installing a release stays a manual action). The `zh` locale dictionary is kept, so existing Chinese users are unaffected. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.7.27).
 
 **Original project and author**: 小杨 / YuJunZhiXue is the historical author signature of upstream dsh-purge. This repository independently maintains the community edition and preserves the upstream copyright and MIT license. A historical signature does not mean the identity of a currently existing GitHub account with the same name has been verified. See the [attribution record](NOTICE.md) and the [license](LICENSE) for details.
 
@@ -84,8 +84,8 @@ This fork ships as GitHub release assets, **not** through a plugin market. The m
 
 1. Open <https://github.com/testpurpose001/my-dsh-purge/releases/latest>
 2. Download one asset:
-   - `dsh-purge-community-1.7.26-offline.tgz` — `yaml` is vendored inside, so the machine needs no npm access.
-   - `dsh-purge-community-1.7.26.tgz` — standard package; installs `yaml@2.9.1` from npm.
+   - `dsh-purge-community-1.7.27-offline.tgz` — `yaml` is vendored inside, so the machine needs no npm access.
+   - `dsh-purge-community-1.7.27.tgz` — standard package; installs `yaml@2.9.1` from npm.
 3. Check it against `SHA256SUMS.txt` from the same release, then continue with Option 2 or Option 3.
 
 **The "install source" usually just keeps its existing value.** This field is used to download npm dependencies such as `yaml`. If `GET https://github.com/…/yaml` and a 404 appear in the details, choose "npm official source" or a private npm source you normally use under "Plugins → Add plugin → Install source", then retry. [See where each of the three addresses goes](docs/INSTALLATION.md#install-addresses)
@@ -97,7 +97,7 @@ This fork ships as GitHub release assets, **not** through a plugin market. The m
 The command below applies to **CLI/Web users who already have the `dsh` command installed and use the `web` profile**, and is run in a macOS/Linux terminal or Windows PowerShell. Desktop users should prefer the interface above; do not download another host with `npx` just to install a plugin.
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.7.27/dsh-purge-community-1.7.27.tgz"
 ```
 
 `web` must match the profile actually started; a custom data directory needs to keep that instance's `DSH_HOME`. The command uses the pinned version URL for this release; it is not `npm install -g`, and it is not installing a bare npm package name. This project ships through GitHub releases, so **do not replace it with `add dsh-purge` or `add dsh-purge-community`**. An official CLI install does not additionally run our installer's Release SHA256 comparison and migration snapshot; when you need those, choose Option 3. [Official CLI installation notes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -218,7 +218,7 @@ The maintenance page sets "auto check" and "auto install" separately; by default
 
 | Component | Value |
 | --- | --- |
-| Plugin | `dsh-purge-community` 1.7.26 |
+| Plugin | `dsh-purge-community` 1.7.27 |
 | Verified hosts | DSH Desktop 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 0.2.2-rc.2 | 74 patches applied / zero drift, self-check and armor-breaking/rollback regressions pass on macOS; on Windows only the preset card and startup diagnostics were verified, and the patches were not re-tested. |
 | Other hosts | Installing is allowed and the self-check marks them "unverified"; look at `diagnose` first |

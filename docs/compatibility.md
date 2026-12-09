@@ -9,7 +9,7 @@
 
 | Item | Value |
 | --- | --- |
-| Plugin version | `dsh-purge-community` 1.7.26 |
+| Plugin version | `dsh-purge-community` 1.7.27 |
 | Declared range | `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.3.0"` |
 | profile | `desktop`, `web` |
 | Per-release status field | `dsh.compatibility.dshReleases` |

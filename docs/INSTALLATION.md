@@ -1,6 +1,6 @@
 # Installation, upgrade, and troubleshooting
 
-Current version **1.7.26**. For users and for Agents assisting with installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. Full Windows host patching and UI acceptance are recorded separately from installer tests; an installer that passes does not prove every feature works.
+Current version **1.7.27**. For users and for Agents assisting with installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. Full Windows host patching and UI acceptance are recorded separately from installer tests; an installer that passes does not prove every feature works.
 
 ## Before installing
 
@@ -35,7 +35,7 @@ The numeric UID shown by proot may also be mapped; trust what the App identity a
 
 | What you are doing | DSH field | What to enter |
 | --- | --- | --- |
-| Getting the package | Download this fork's release asset | <https://github.com/testpurpose001/my-dsh-purge/releases/latest> (`dsh-purge-community-1.7.26-offline.tgz` needs no npm access) |
+| Getting the package | Download this fork's release asset | <https://github.com/testpurpose001/my-dsh-purge/releases/latest> (`dsh-purge-community-1.7.27-offline.tgz` needs no npm access) |
 | Installing directly under "Add plugin" | Package name or address | Open the [latest stable release](https://github.com/testpurpose001/my-dsh-purge/releases/latest) and copy the download link of the versioned asset `dsh-purge-community-版本号.tgz` (`版本号` = version number) from Assets |
 | Downloading plugin dependencies (such as `yaml`) | Install source (npm registry) | Usually keep the original value; the public npm source is `https://registry.npmjs.org/`, and users of a private source keep their working configuration |
 

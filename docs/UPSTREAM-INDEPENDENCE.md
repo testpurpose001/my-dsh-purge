@@ -7,7 +7,7 @@ repository, and will it stop working if upstream is deleted?
 installed plugin needs it in order to run. Only the *optional* update / reinstall paths talk to a
 GitHub repository at all, and those degrade to an error message instead of breaking the plugin.
 
-Verified on this checkout: plugin `dsh-purge-community` 1.7.26, commit `a4e6c51`.
+Verified on the upstream tip this fork was cut from (`a4e6c51`, plugin 1.7.26). Release 1.7.27 is this fork: an English translation plus the defect fixes listed in its release notes, with no change to behaviour beyond the update channel.
 
 ---
 

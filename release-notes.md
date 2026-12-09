@@ -1,3 +1,10 @@
+# 1.7.27
+
+The first release of this fork: English plugin, panel, presets, skills and docs, five upstream
+defects fixed, and the update channel pointed at this repository (check-only). Host patches are
+unchanged — all 84 keep their `pattern` / `replace` / `markers` byte-identical to upstream.
+[Details](docs/releases/1.7.27.md)
+
 # 1.7.26
 
 - A reasoning-only response is no longer treated as "task complete": the new `lib/continue-retry.js` decides from the finish reason whether another round is needed (#347).

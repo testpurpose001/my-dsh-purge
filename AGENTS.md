@@ -1,7 +1,7 @@
 # AGENTS.md — the Purge manual for AI agents
 
 > Written for the **agent working inside DSH**, not a marketing document.
-> 当前版本：**1.7.26** — Current version: **1.7.26** · 适配 **DSH Desktop 0.2.2-rc.3** — Compatible with **DSH Desktop 0.2.2-rc.3** (0.2.2-rc.1 / rc.2 / rc.3 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 also pass)
+> 当前版本：**1.7.27** — Current version: **1.7.27** · 适配 **DSH Desktop 0.2.2-rc.3** — Compatible with **DSH Desktop 0.2.2-rc.3** (0.2.2-rc.1 / rc.2 / rc.3 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 also pass)
 > The version number is validated against `package.json` by `npm run check:docs` and must be kept in sync on release; historical versions and PR records live in [maintenance-archive](docs/maintenance-archive.md) and must not be written back into this file.
 
 ---
@@ -104,7 +104,7 @@ For the full branch set (including install failure, package swap, maintenance lo
 
 | Component | Value |
 | --- | --- |
-| Plugin | `dsh-purge-community` 1.7.26 |
+| Plugin | `dsh-purge-community` 1.7.27 |
 | Verified hosts | DSH Desktop 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 0.2.2-rc.3 | The official rc.3 isolated copy with 74 patches (this branch has removed 14 permission patches) / a second apply is idempotent; preset registration through the real Host Loader passes. Patches were not re-tested on Windows rc.3. |
 | Other hosts | Applying is allowed, but `selfcheck` marks them "unverified"; look at `diagnose` first |

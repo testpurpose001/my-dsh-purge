@@ -11,7 +11,7 @@ A self-hosted add-on for DeepSeek Harness (known in the community as an "armor-b
 [![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/kingcharleslzy-ai/dsh-purge/forks)
 [![GitTrend daily rank 18 on October 21, 2026](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-Current version 1.7.26 · targets **DSH Desktop 0.2.2-rc.3** (0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 also pass)
+Current version 1.7.27 · targets **DSH Desktop 0.2.2-rc.3** (0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 also pass)
 
 **Original project and author:** independently maintained from dsh-purge by YuJunZhiXue. The original upstream repository is no longer reachable (GitHub returns 404), so this fork is its own release source. Original attribution, copyright and the MIT license are retained; this community distribution is not an official upstream release.
 
@@ -64,7 +64,7 @@ Local learning, personal projects, automation experiments and maintenance work. 
 This fork ships as GitHub release assets, not through a plugin market. The upstream index installs the upstream build, not this one.
 
 1. Open <https://github.com/testpurpose001/my-dsh-purge/releases/latest>.
-2. Download `dsh-purge-community-1.7.26-offline.tgz` (yaml is vendored, so no npm access is needed) or `dsh-purge-community-1.7.26.tgz`.
+2. Download `dsh-purge-community-1.7.27-offline.tgz` (yaml is vendored, so no npm access is needed) or `dsh-purge-community-1.7.27.tgz`.
 3. Check it against `SHA256SUMS.txt` from the same release, then install it with the CLI or the community installer.
 
 There is no published catalog index for this fork. Publish the release assets and point install buttons at the versioned TGZ URL from <https://github.com/testpurpose001/my-dsh-purge/releases/latest>.
@@ -75,7 +75,7 @@ Leave the npm registry at its working value. If pnpm requests `github.com/…/ya
 - CLI/Web users who already have `dsh` on PATH and use the `web` profile can use the official command below. Desktop users should not download another npx host to install into their existing desktop profile.
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.7.27/dsh-purge-community-1.7.27.tgz"
 ```
 
 Use the actual instance's profile and `DSH_HOME`. This project distributes via GitHub; do not substitute bare npm package names. The official command does not run our extra Release SHA256 check, migration snapshot or rollback wrapper.
@@ -98,7 +98,7 @@ A full page in the left sidebar: one line of state at the top, "Apply" as the pr
 
 On the development branch, the Purge composer undo button, setting, and slash command are retired. Legacy HTTP calls, draft restoration and existing conversation history remain supported. Use the undo entry supplied by your host or a separate plugin when available.
 
-1.7.26 stops treating reasoning-only responses as completed turns, and fixes NEXT exclusions, mobile notices and legacy permission migration boundaries. See the [release notes](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.7.26).
+1.7.27 is the first release of this fork: English plugin, panel, presets, skills and docs; five defects inherited from upstream fixed; the update channel points at this repository and stays check-only. The `zh` locale dictionary is kept. See the [release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.7.27).
 
 Two separate preferences (check / install), default check-only every six hours. Installing never restarts the app — you decide when to reopen it.
 
@@ -106,7 +106,7 @@ Two separate preferences (check / install), default check-only every six hours. 
 
 On DSH 0.2.2-rc.2 the 86 patches apply as 74 applied / 0 drift and selfcheck is ok on macOS; bypass gates and the minified rewind anchors were verified there. Windows coverage for this host build is limited to preset cards and startup diagnostics.
 
-Plugin `dsh-purge-community` 1.7.26 · verified on DSH Desktop 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
+Plugin `dsh-purge-community` 1.7.27 · verified on DSH Desktop 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
 
 ## Troubleshooting
 

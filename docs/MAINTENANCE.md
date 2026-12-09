@@ -1,6 +1,6 @@
 # Maintenance, migration, and recovery
 
-Current version **1.7.26**. Package name `dsh-purge-community`, sourced only from this repository's official GitHub Releases; the internal Cordis ID `dsh-purge`, the HTTP `/dsh-purge/*` routes, and the user data directory are kept. Main installation steps and the mirror-failure decision tree are covered in [the installation guide](INSTALLATION.md); [AGENTS.md](../AGENTS.md) is the Agent operating manual.
+Current version **1.7.27**. Package name `dsh-purge-community`, sourced only from this repository's official GitHub Releases; the internal Cordis ID `dsh-purge`, the HTTP `/dsh-purge/*` routes, and the user data directory are kept. Main installation steps and the mirror-failure decision tree are covered in [the installation guide](INSTALLATION.md); [AGENTS.md](../AGENTS.md) is the Agent operating manual.
 
 ## Release version numbers
 
