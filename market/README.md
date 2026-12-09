@@ -1,6 +1,12 @@
 # DSH custom market index
 
-Enter this market directory address under DSH's “Add index source”: **https://kingcharleslzy-ai.github.io/dsh-purge/index.json**
+Enter this market directory address under DSH's “Add index source”: **https://testpurpose001.github.io/my-dsh-purge/index.json**
+
+> This repository publishes no index by default. The address above works only after GitHub Pages is
+> enabled for this repository and the **Publish plugin market** workflow
+> (`.github/workflows/market.yml`) has been run manually for the first time. Until then, install from
+> the [release assets](https://github.com/testpurpose001/my-dsh-purge/releases/latest) instead —
+> see [docs/README.en.md](../docs/README.en.md).
 
 After enabling DSH's “Plugins → Experimental plugins → More → Custom plugin market”, paste that address under “Discover → Add index source”. “Install source” is a separate field used to download npm dependencies and normally keeps the existing setting. Older hosts without this feature can still install through GitHub Releases.
 

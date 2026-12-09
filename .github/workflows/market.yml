@@ -1,11 +1,10 @@
 name: Publish plugin market
 on:
-  workflow_run:
-    workflows: ['Community release']
-    types: [completed]
   workflow_dispatch:
-  schedule:
-    - cron: '17 * * * *'
+# Manual only: this repository publishes no catalog index by default (docs/README.en.md,
+# `market/README.md`). Enable GitHub Pages for this repository first, then dispatch this workflow.
+# The hourly cron and the post-release `workflow_run` trigger from the previous hop are gone: without
+# Pages the publish step can only fail, and a failing scheduled job is noise, not a signal.
 permissions:
   contents: read
 concurrency:
@@ -13,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.repository == 'kingcharleslzy-ai/dsh-purge' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success')
+    if: github.repository == 'testpurpose001/my-dsh-purge'
     runs-on: ubuntu-latest
     outputs:
       artifact_id: ${{ steps.upload.outputs.artifact_id }}
@@ -36,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           for file in market-dist/*; do
-            url="https://kingcharleslzy-ai.github.io/dsh-purge/$(basename "$file")"
+            url="https://testpurpose001.github.io/my-dsh-purge/$(basename "$file")"
             if ! curl -fsS --max-time 20 "$url" -o "$RUNNER_TEMP/live-file" || ! cmp -s "$file" "$RUNNER_TEMP/live-file"; then
               exit 0
             fi

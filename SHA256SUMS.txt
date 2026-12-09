@@ -1,2 +1,2 @@
 35493f4e76db3977a7f60d605a8ba93ac00dda3eb1138896a871e938fa04ffbb  dsh-purge-community-1.7.27.tgz
-3bb1231de59b487ce4fa221d16b9c73663bd5232d37679867fcbc0af48e12952  dsh-purge-community-1.7.27-offline.tgz
+486852da43831f877a74722d5a19ed1afc24fd206dbca9fc417858ce81a4f0a5  dsh-purge-community-1.7.27-offline.tgz

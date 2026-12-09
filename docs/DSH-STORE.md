@@ -10,7 +10,7 @@ This page addresses the two metadata problems in [DSH Store #1650](https://githu
 - Package name: `dsh-purge-community`
 - Bundle: `cordis.patch.yml`
 
-[Open the submission form with the main plugin directory already filled in](https://github.com/AI-Scarlett/DSH-Store/issues/new?template=plugin-submission.yml&repository=https%3A%2F%2Fgithub.com%2Fkingcharleslzy-ai%2Fdsh-purge&plugin-path=.). Before sending, confirm the path box is still `.`. The form currently says "leave the root directory empty", but its `safeRelativeDirectory()` treats an empty value as automatic discovery; in a multi-plugin repository that produces `SUBMISSION_PACKAGE_AMBIGUOUS`. Only an explicit `.` means the root directory.
+[Open the submission form with the main plugin directory already filled in](https://github.com/AI-Scarlett/DSH-Store/issues/new?template=plugin-submission.yml&repository=https%3A%2F%2Fgithub.com%2Ftestpurpose001%2Fmy-dsh-purge&plugin-path=.). Before sending, confirm the path box is still `.`. The form currently says "leave the root directory empty", but its `safeRelativeDirectory()` treats an empty value as automatic discovery; in a multi-plugin repository that produces `SUBMISSION_PACKAGE_AMBIGUOUS`. Only an explicit `.` means the root directory.
 
 `packages/purge-panel` is a standalone panel package that is kept, and is not the main-plugin installation target here. Do not delete it or change its features to remove the discovery ambiguity. Do not treat `tree/master` as a reliable root-directory choice; in the current parser it still falls back to automatic discovery.
 
