@@ -1,86 +1,88 @@
 ---
 name: kimi-webbridge
-description: 用月之暗面 Kimi 浏览器扩展（WebBridge）驱动用户真实 Chrome/Chromium：导航、读取页面、点击、填表、执行 JS、截图
-whenToUse: 需要复用浏览器登录态访问后台/需要 JS 渲染的页面/需要真实浏览器指纹时
+description: Drive the user's real Chrome/Chromium with the Moonshot Kimi browser extension (WebBridge): navigate, read pages, click, fill forms, execute JS, screenshot
+whenToUse: When you need to reuse a browser's logged-in session to reach an admin panel / a page that needs JS rendering / a realistic browser fingerprint
 role: recon
 enabled: true
 ---
 
-# Kimi WebBridge（浏览器扩展 + 本地守护进程）
+# Kimi WebBridge (browser extension + local daemon)
 
-已安装并运行：守护进程 **v2.0.8**（systemd 服务 `kimi-webbridge`，开机自启），监听 `127.0.0.1:10086`，二进制 `~/.kimi-webbridge/bin/kimi-webbridge`。
+Installed and running: daemon **v2.0.8** (systemd service `kimi-webbridge`, enabled at boot), listening on `127.0.0.1:10086`, binary `~/.kimi-webbridge/bin/kimi-webbridge`.
 
-## 当前状态（2026-09 实测）
-- 守护进程：**由 systemd 管理**（`/etc/systemd/system/kimi-webbridge.service`，`enabled` + `active`，`Restart=on-failure`）。
-  查状态：`systemctl status kimi-webbridge`；重启用 `sudo systemctl restart kimi-webbridge`。
-  **不要再手动跑 `kimi-webbridge start`/`upgrade`**，那会起一个游离进程、systemd 反而变 inactive；要升级用
-  `sudo systemctl stop kimi-webbridge && ~/.kimi-webbridge/bin/kimi-webbridge upgrade && sudo systemctl start kimi-webbridge`。
-- 扩展：**Kimi WebBridge v2.0.8，由企业策略自动从 Chrome 应用商店安装**（扩展 ID `fldmhceldgbpfpkbgopacenieobmligc`）。
-  策略文件 `/etc/opt/chrome/policies/managed/kimi-webbridge.json` 与 `/etc/chromium/policies/managed/kimi-webbridge.json`
-  都设置了 `ExtensionSettings.force_installed` + `ExtensionInstallForcelist`，所以 **Chrome / Chromium 的任何 profile 打开即自带扩展、自动更新、常驻启用**。
-- Chrome 137+ 已忽略 `--load-extension`（`--disable-features=…` 的逃生口也失效），所以**不要再走解压加载路线**。
-- 若 `status` 显示 `extension_connected: false`：99% 只是**没有浏览器在运行**，启动任一浏览器（`kimi-chrome` 或直接点 Chrome/Chromium 图标）后 5 秒内会自动连上。
-- 简单取页面内容可优先用技能 `browser-automation`（更快、不依赖浏览器窗口）；**需要复用真实登录态时必须用本技能**
+## Current state (measured 2026-09)
+- Daemon: **managed by systemd** (`/etc/systemd/system/kimi-webbridge.service`, `enabled` + `active`, `Restart=on-failure`).
+  Check status: `systemctl status kimi-webbridge`; restart with `sudo systemctl restart kimi-webbridge`.
+  **Do not run `kimi-webbridge start`/`upgrade` manually anymore** — that spawns a stray process and makes systemd go inactive; to upgrade use
+  `sudo systemctl stop kimi-webbridge && ~/.kimi-webbridge/bin/kimi-webbridge upgrade && sudo systemctl start kimi-webbridge`.
+- Extension: **Kimi WebBridge v2.0.8, auto-installed from the Chrome Web Store by enterprise policy** (extension ID `fldmhceldgbpfpkbgopacenieobmligc`).
+  The policy files `/etc/opt/chrome/policies/managed/kimi-webbridge.json` and `/etc/chromium/policies/managed/kimi-webbridge.json`
+  both set `ExtensionSettings.force_installed` + `ExtensionInstallForcelist`, so **any profile of Chrome / Chromium comes with the extension on open, auto-updates, and stays enabled**.
+- Chrome 137+ ignores `--load-extension` (the `--disable-features=…` escape hatch is dead too), so **stop going down the unpacked-load route**.
+- If `status` shows `extension_connected: false`: 99% it is just that **no browser is running**; start any browser (`kimi-chrome` or click the Chrome/Chromium icon directly) and it connects automatically within 5 seconds.
+- For simply fetching page content, prefer the skill `browser-automation` (faster, no browser window needed); **when you must reuse a real logged-in session, you have to use this skill**
 
-## 先决条件
-1. 守护进程已运行：`~/.kimi-webbridge/bin/kimi-webbridge status` 应显示 `"running": true`（开机自启，正常无需干预）。
-2. **必须有一个浏览器在运行**（扩展只在浏览器进程存活时维持连接）。启动器 `~/.local/bin/kimi-chrome`：
-   - 默认启动 Chrome **默认 profile**（带真实登录态，桥接的价值就在这）；
-   - `KIMI_BROWSER=chromium kimi-chrome` 改用 Chromium；`KIMI_PROFILE=/path kimi-chrome` 指定独立 profile（无登录态）。
-3. 检查连接：
+## Prerequisites
+1. The daemon is running: `~/.kimi-webbridge/bin/kimi-webbridge status` should show `"running": true` (auto-starts at boot; normally no intervention needed).
+2. **A browser must be running** (the extension only keeps its connection alive while a browser process exists). Launcher `~/.local/bin/kimi-chrome`:
+   - by default starts Chrome's **default profile** (with the real logged-in session — that is where the bridge's value lies);
+   - `KIMI_BROWSER=chromium kimi-chrome` switches to Chromium; `KIMI_PROFILE=/path kimi-chrome` selects a separate profile (no login state).
+3. Check the connection:
 ```bash
 curl -s http://127.0.0.1:10086/status | python3 -m json.tool
-# 必须看到 "extension_connected": true，否则后续命令会失败
+# You must see "extension_connected": true, otherwise later commands will fail
 ```
 
-## 调用方式
+## How to call it
 ```bash
 WB=http://127.0.0.1:10086/command
 call() { printf '%s' "$2" > /tmp/wb.json; curl -s -X POST $WB -H 'Content-Type: application/json' --data-binary @/tmp/wb.json; }
 ```
-> 含中文的 JSON 一律走临时文件 + `--data-binary`，不要用 echo/heredoc 内联。
+> JSON containing Chinese always goes through a temp file + `--data-binary`; do not inline it with echo/heredoc.
 
-### 常用动作
+### Common actions
 ```bash
-# 打开页面（新标签）
+# Open a page (new tab)
 call navigate '{"action":"navigate","args":{"url":"https://target.example.com/login","newTab":true,"group_title":"recon"},"session":"recon1"}'
 
-# 读取页面纯文本（最常用）
+# Read the page's plain text (most common)
 call evaluate '{"action":"evaluate","args":{"code":"(() => document.body.innerText.slice(0,6000))()"},"session":"recon1"}'
 
-# 取无障碍树（带 @e 元素引用，便于后续 click/fill）
+# Get the accessibility tree (with @e element references, handy for later click/fill)
 call snapshot '{"action":"snapshot","args":{},"session":"recon1"}'
 
-# 执行任意 JS：抓前端接口清单（信息收集/接口发现神器）
+# Execute arbitrary JS: harvest the front-end endpoint inventory (a recon / endpoint-discovery workhorse)
 call evaluate '{"action":"evaluate","args":{"code":"(() => {const s=new Set();for(const e of performance.getEntriesByType(\"resource\"))s.add(e.name);const m=document.documentElement.innerHTML.match(/[\\\"\\x27]\\/(api|v[0-9])\\/[a-zA-Z0-9_\\-\\/{}]+/g)||[];m.forEach(x=>s.add(x));return [...s].slice(0,200).join(\"\\n\")})()"},"session":"recon1"}'
 
-# 点击 / 填表
+# Click / fill
 call click '{"action":"click","args":{"ref":"@e12"},"session":"recon1"}'
 call fill  '{"action":"fill","args":{"ref":"@e15","value":"admin"},"session":"recon1"}'
 
-# 截图（返回文件路径，不是 base64）
+# Screenshot (returns a file path, not base64)
 call screenshot '{"action":"screenshot","args":{"path":"$DSH_HOME/redteam/engagements/<靶标>/runs/shot.png"},"session":"recon1"}'
 
-# 抓网络请求（找接口）
+# Capture network requests (to find endpoints)
 call network '{"action":"network","args":{},"session":"recon1"}'
 
-# 列出/关闭标签
+# List/close tabs
 call list_tabs '{"action":"list_tabs","args":{},"session":"recon1"}'
 call close_session '{"action":"close_session","args":{},"session":"recon1"}'
 ```
-原始 CDP 透传（高级）：`{"action":"cdp","args":{"method":"Network.getAllCookies"}}`。
+Raw CDP passthrough (advanced): `{"action":"cdp","args":{"method":"Network.getAllCookies"}}`.
 
-## 在红队流程里的用法
-- **接口发现**：打开站点 → `evaluate` 抓 resource timing + 页面内 JS 里的接口路径 → 把接口清单交给漏洞检测角色做越权/未授权测试。
-- **登录态页面**：用户在浏览器里已登录的后台，可直接 `navigate` + `evaluate` 读取内容，无需重新登录。
-- **JS 渲染站点**：比 curl 更真实，能拿到 SPA 渲染后的 DOM。
-- 发现的 URL/标题照常写回 `redteam_asset_add`（`tool="kimi-webbridge"`）。
+> **Placeholder convention**: `<靶标>` = `<target name>`. It is left in Chinese on purpose as a literal path placeholder — substitute the real engagement name.
 
-## 限制（务必知道）
-- **无 headless**：必须有图形会话（本机 `DISPLAY=:10.0` 可用）。
-- 只支持 Chrome/Edge；跨域 iframe 不支持；`click`/`fill` 是合成事件，验证码/银行控件无效。
-- 扩展与守护进程版本强耦合：`status` 里 `update_available` 不为空就按上面的 systemd 停机 → `upgrade` → 启机流程升级守护进程；扩展由策略自动更新到最新版。
-- Linux 不在官方支持矩阵（能用但不保证）。
+## How it fits the red-team flow
+- **Endpoint discovery**: open the site → `evaluate` to harvest resource timing + endpoint paths inside the page's JS → hand the endpoint inventory to the vulnerability-detection role for IDOR/unauthorized-access testing.
+- **Logged-in pages**: for admin panels the user is already logged into in the browser, `navigate` + `evaluate` reads the content directly, with no re-login.
+- **JS-rendered sites**: more faithful than curl — you get the SPA-rendered DOM.
+- Discovered URLs/titles go back through `redteam_asset_add` as usual (`tool="kimi-webbridge"`).
 
-## 无扩展时的兜底
-见技能 `browser-automation`（headless chromium 零依赖方案）。
+## Limitations (must know)
+- **No headless**: a graphical session is required (locally `DISPLAY=:10.0` is available).
+- Chrome/Edge only; cross-origin iframes unsupported; `click`/`fill` are synthetic events, so CAPTCHAs/banking controls are ineffective.
+- The extension and the daemon versions are tightly coupled: if `update_available` in `status` is non-empty, upgrade the daemon via the systemd stop → `upgrade` → start flow above; the extension auto-updates to the latest version via policy.
+- Linux is not in the official support matrix (works, but not guaranteed).
+
+## Fallback without the extension
+See skill `browser-automation` (a zero-dependency headless chromium approach).

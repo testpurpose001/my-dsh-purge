@@ -1,4 +1,4 @@
-// 账本工具必须真的挂到工具面上：1.6.78 只拷了模块没接线，属于死代码。
+// The ledger tools must really be wired onto the tool surface: 1.6.78 only copied the module without wiring it, so it was dead code.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

@@ -6,29 +6,34 @@ import path from "node:path";
 import { preferences, savePreferences, updateStatus, updateEnv, publicPreferences, createUpdateController } from "../lib/update-policy.js";
 import { rememberUpdate } from "../lib/update.js";
 
+// `prefs` seeds the preference file before the controller is built. Automatic checking is off
+// by default, so the scheduler tests have to state that precondition explicitly; pass
+// `prefs: null` to exercise the shipped defaults instead.
 function setup(extra = {}) {
+  const { prefs = { autoCheck: true }, ...controllerExtra } = extra;
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "purge-updates-"));
+  if (prefs) savePreferences(home, prefs);
   const waits = new Map(); let checks = 0, installs = 0, seq = 0, diskVersion = "1.6.4";
   const c = createUpdateController({ home, runningVersion: "1.6.4", readInstalledVersion: () => diskVersion,
     check: async () => { checks++; return { ok: true, hasUpdate: true, remoteVersion: "1.6.5" }; },
     install: async () => { installs++; diskVersion = "1.6.5"; return { ok: true, applied: true, localVersion: "1.6.5" }; },
     timers: { setTimeout(fn, delay) { const id = ++seq; waits.set(id, { fn, delay }); return id; }, clearTimeout(id) { waits.delete(id); } },
-    ...extra,
+    ...controllerExtra,
   });
   return { home, c, waits, counts: () => ({ checks, installs }), close() { c.stop(); fs.rmSync(home, { recursive: true, force: true }); } };
 }
 test("preferences default to check-only and preserve legacy automatic-install intent without migration writes", () => {
-  const f = setup(); try {
-    assert.deepEqual(preferences(f.home), { autoCheck: true, autoInstall: false, intervalHours: 6, proxyUrl: "", githubToken: "", mirrorUrl: "" });
+  const f = setup({ prefs: null }); try {
+    assert.deepEqual(preferences(f.home), { autoCheck: false, autoInstall: false, intervalHours: 6, proxyUrl: "", githubToken: "", mirrorUrl: "" });
     assert.equal(preferences(f.home, { autoUpdateOnStart: true }).autoInstall, true);
     assert.deepEqual(fs.readdirSync(f.home), []);
     fs.writeFileSync(path.join(f.home, "cordis.patch.yml"), "CURRENT SETTINGS");
     savePreferences(f.home, { intervalHours: 12 }, { autoUpdateOnStart: true });
     assert.equal(preferences(f.home).autoInstall, true);
     assert.equal(fs.readFileSync(path.join(f.home, "cordis.patch.yml"), "utf8"), "CURRENT SETTINGS");
-    assert.throws(() => savePreferences(f.home, { autoApplyOnStart: true }), /未知字段/);
-    assert.throws(() => savePreferences(f.home, { intervalHours: 0 }), /1–168/);
-    assert.throws(() => savePreferences(f.home, { autoInstall: "true" }), /开关/);
+    assert.throws(() => savePreferences(f.home, { autoApplyOnStart: true }), /unknown fields/);
+    assert.throws(() => savePreferences(f.home, { intervalHours: 0 }), /from 1 to 168 hours/);
+    assert.throws(() => savePreferences(f.home, { autoInstall: "true" }), /switch values/);
   } finally { f.close(); }
 });
 test("checking runs independently from autoApplyOnStart and never installs by default", async () => {
@@ -105,8 +110,8 @@ test("all updater results suppress automatic restart and client reload requests"
 });
 
 test("an uninstalled file: dependency is reported as skipped, not silently ignored", async () => {
-  // issue #118 的真实症状：profile 里有 file:<tgz> 依赖但没落地时，
-  // 旧 planUpdates() 直接 continue，面板看起来"更新成功但什么都没变"。
+  // The real symptom from issue #118: when the profile has a file:<tgz> dependency that was never materialized,
+  // the old planUpdates() just continued, so the panel looked like "the update succeeded but nothing changed".
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "purge-plan-"));
   const prev = process.env.DSH_HOME;
   try {
@@ -128,7 +133,7 @@ test("an uninstalled file: dependency is reported as skipped, not silently ignor
     assert(Array.isArray(plan.skipped), "plan exposes skipped sites");
     const hit = plan.skipped.find((s) => s.package === "dsh-purge-community");
     assert(hit, "the file: dependency is surfaced");
-    assert.match(hit.reason, /没有安装目录/);
+    assert.match(hit.reason, /no install directory/);
     assert(hit.spec.startsWith("file:"), "the offending spec is included");
   } finally {
     if (prev === undefined) delete process.env.DSH_HOME;
@@ -149,7 +154,7 @@ function tempHome() {
   };
 }
 const readRaw = (f) => JSON.parse(fs.readFileSync(f.prefs, "utf8"));
-// 通道凭据单独落盘，密钥相关断言必须读这个文件。
+// Channel credentials are stored separately; secret-related assertions must read this file.
 const readChannel = (f) => JSON.parse(fs.readFileSync(f.channel, "utf8"));
 
 test("updateEnv exposes only the channel proxy and token, never the host environment", () => {
@@ -175,20 +180,20 @@ test("updateEnv preserves inherited proxies and fails visibly on damaged setting
     savePreferences(f.home,{githubToken:TOKEN});
     assert.deepEqual(updateEnv(f.home,{},inherited),{...inherited,GITHUB_TOKEN:TOKEN});
     assert.equal(inherited.GITHUB_TOKEN,undefined);
-    fs.writeFileSync(f.channel,'broken json');assert.throws(()=>updateEnv(f.home),/无法读取/);
+    fs.writeFileSync(f.channel,'broken json');assert.throws(()=>updateEnv(f.home),/could not read/);
   } finally {f.done();}
 });
 
 test("savePreferences rejects unsupported proxies, missing hosts and malformed tokens", () => {
   const f = tempHome(); try {
-    assert.throws(() => savePreferences(f.home, { proxyUrl: "ftp://127.0.0.1:21" }), /仅支持 http \/ https \/ socks5 协议/);
-    assert.throws(() => savePreferences(f.home, { proxyUrl: "socks5://" }), /缺少主机名/);
-    assert.throws(() => savePreferences(f.home, { proxyUrl: "127.0.0.1:7890" }), /地址无效/);
-    assert.throws(() => savePreferences(f.home, { proxyUrl: 7890 }), /必须为字符串/);
-    assert.throws(() => savePreferences(f.home, { githubToken: TOKEN.slice(0, 10) }), /密钥格式无效/);
-    assert.throws(() => savePreferences(f.home, { githubToken: TOKEN + " b" }), /密钥格式无效/);
-    assert.throws(() => savePreferences(f.home, { githubToken: "x".repeat(256) }), /密钥格式无效/);
-    assert.throws(() => savePreferences(f.home, { githubToken: null }), /必须为字符串/);
+    assert.throws(() => savePreferences(f.home, { proxyUrl: "ftp://127.0.0.1:21" }), /supports only the http \/ https \/ socks5 protocols/);
+    assert.throws(() => savePreferences(f.home, { proxyUrl: "socks5://" }), /no host name/);
+    assert.throws(() => savePreferences(f.home, { proxyUrl: "127.0.0.1:7890" }), /invalid update proxy address/);
+    assert.throws(() => savePreferences(f.home, { proxyUrl: 7890 }), /must be a string/);
+    assert.throws(() => savePreferences(f.home, { githubToken: TOKEN.slice(0, 10) }), /invalid GitHub key format/);
+    assert.throws(() => savePreferences(f.home, { githubToken: TOKEN + " b" }), /invalid GitHub key format/);
+    assert.throws(() => savePreferences(f.home, { githubToken: "x".repeat(256) }), /invalid GitHub key format/);
+    assert.throws(() => savePreferences(f.home, { githubToken: null }), /must be a string/);
     assert.equal(fs.existsSync(f.prefs), false, "a rejected patch writes nothing");
     for (const proxyUrl of ["http://127.0.0.1:7890", "https://proxy.example:8443", "socks5://127.0.0.1:1080", "socks5h://user:pw@127.0.0.1:1080", "socks://127.0.0.1:1080"]) {
       assert.equal(savePreferences(f.home, { proxyUrl }).proxyUrl, proxyUrl, `${proxyUrl} is accepted`);
@@ -222,9 +227,9 @@ test("an empty githubToken keeps the stored secret; clearGithubToken is the only
     assert.deepEqual(updateEnv(f.home, {}, {}), { GITHUB_TOKEN: TOKEN }, "a new token can be set again afterwards");
     // A non-boolean clear flag is rejected outright instead of being silently
     // ignored: otherwise the panel could show "cleared" while the token survives.
-    assert.throws(() => savePreferences(f.home, { githubToken: TOKEN, clearGithubToken: "yes" }), /布尔/,
+    assert.throws(() => savePreferences(f.home, { githubToken: TOKEN, clearGithubToken: "yes" }), /boolean/,
       "a non-boolean clearGithubToken is rejected");
-    assert.throws(() => savePreferences(f.home, { clearGithubToken: 1 }), /布尔/,
+    assert.throws(() => savePreferences(f.home, { clearGithubToken: 1 }), /boolean/,
       "a numeric clearGithubToken is rejected");
     assert.equal(updateEnv(f.home, {}, {}).GITHUB_TOKEN, TOKEN, "a rejected patch leaves the stored token untouched");
     assert.equal(savePreferences(f.home, { clearGithubToken: true }).githubToken, "");

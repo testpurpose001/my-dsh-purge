@@ -51,7 +51,7 @@ for (const layout of SHELL_MAIN_CANDIDATES)
       const status = await patchStatus(f.host, patches, opts);
       assert.deepEqual(status, { 82: "applied", 83: "applied", 84: "applied" });
       const layer = rollupLayers(status, true, { patches }).find(
-        (l) => l.title === "桌面宿主启动兜底",
+        (l) => l.title === "Desktop host boot fallback",
       );
       assert.equal(layer.state, "ok");
       assert.equal(layer.applied, 3);

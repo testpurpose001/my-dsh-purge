@@ -1,39 +1,39 @@
-# PR #58–#61：可靠性修复与保留范围
+# PR #58–#61: reliability fixes and what was retained
 
-## 原 PR 保持开放
+## The original PRs remain open
 
-本版采用独立修复提交，不关闭原 PR，也不宣称四个提案已完整实现。
+This release uses independent fix commits; it does not close the original PRs, nor does it claim that all four proposals were fully implemented.
 
-| PR | 本次处理 | 未采用的部分 |
+| PR | What was done here | What was not adopted |
 | --- | --- | --- |
-| #58 | 保持原实现 | 提示词排序调整未合入 |
-| #59 | 收紧旧标记识别，保护普通正文、引用和代码示例 | 大小写不敏感的扩大匹配未合入 |
-| #60 | 取消向上游传播；仅记录传输完成、失败和取消 | 扩大拒绝检测与修改重试文案未合入 |
-| #61 | 统一设置审计；纠正 retry 生效说明 | 新 inject CLI 写入入口未合入；rewind 仍需界面重载 |
+| #58 | Original implementation kept | The prompt ordering adjustment was not merged |
+| #59 | Tightened legacy-marker recognition, protecting ordinary body text, quotes and code examples | The case-insensitive broadened match was not merged |
+| #60 | Removed propagation upstream; only transport completion, failure and cancellation are recorded | The broadened refusal detection and the changed retry wording were not merged |
+| #61 | Unified settings auditing; corrected the statement about retry taking effect | The new inject CLI write entry point was not merged; rewind still needs a UI reload |
 
-审查发现：#58 的默认强化段也会受排序变化影响，不能仅靠复制宿主常量的测试证明兼容；#59 的非锚定匹配会命中正文；#60 的新增词条会命中正常技术讨论；#61 对 rewind 即时生效的说明与前端缓存不符。保留原 PR，方便针对这些未解决项继续讨论。
+Review findings: #58's default boost segment is also affected by the ordering change, so compatibility cannot be proven by a test that only copies a host constant; #59's unanchored match hits body text; #60's added wording hits normal technical discussion; #61's statement that rewind takes effect immediately does not match the frontend cache. The original PRs are kept open so discussion of these unresolved items can continue.
 
-感谢 loLollipop 的提案和问题线索。本次不修改现有检测模式、重试提示词、默认开关或宿主补丁表。
+Thanks to loLollipop for the proposals and the leads. This release does not change the existing detection patterns, retry prompts, default switches or the host patch table.
 
-## 可复现的问题
+## Reproducible problems
 
-在隔离的 1.6.41 源码副本中，普通句子中出现旧标记会截断后续文字；消费者取消普通输出时，上游生成器 finally 不执行；直接写入设置不会生成审计条目。相同输入在新回归中要求正文完整、上游关闭、实际设置变化仅记一次。
+In an isolated 1.6.41 source copy, a legacy marker appearing in an ordinary sentence truncates the following text; when a consumer cancels ordinary output, the upstream generator's finally does not run; writing settings directly does not produce an audit entry. The new regression requires, for the same inputs, that the body text be intact, that upstream be closed, and that an actual settings change be recorded exactly once.
 
-旧分段行为仍以结构性标记为界；本次保护的是非结构性正文和示例，并不声称可以自动理解任意用户文档。标记仍需是代码围栏外、无缩进且独占整行的旧版大写文本。
+The legacy segmentation behavior is still bounded by structural markers; what is protected here is non-structural body text and examples, and there is no claim to automatically understand arbitrary user documents. A marker must still be legacy uppercase text outside a code fence, unindented and occupying an entire line.
 
-## 状态和日志语义
+## Status and log semantics
 
-- `tuning_setting` 仅记录已知开关及枚举的有效变化；无效类型显示 `invalid`，不把任意字符串或对象复制到审计。未知字段原样保存在配置中。
-- 写入失败不会生成成功记录。审计自身失败沿用原有警告，不改变设置保存和输出流的结果。
-- `refusal_retry_outcome` 在源流结束后记录传输类型，不能当成回答正确、任务成功或模型行为的判据。
-- `text`、`tool_call`、`reasoning_only`、`empty` 区分输出形态；`error`、`cancelled` 区分异常和消费者取消。晚到错误不提前记录为成功。
-- 新流诊断不记录正文、推理内容、工具参数、错误原文或 URL。
-- retry 在下一请求读取设置；rewind 前端可见性缓存仍要求重载。插件不会自动重启。
+- `tuning_setting` records only valid changes of known switches and enumerations; an invalid type shows `invalid`, and arbitrary strings or objects are not copied into the audit. Unknown fields are kept in the configuration as they are.
+- A failed write does not produce a success record. An audit failure itself retains the original warning and does not change the outcome of saving settings or the output stream.
+- `refusal_retry_outcome` records the transport type after the source stream ends and must not be used as evidence that the answer was correct, the task succeeded or the model behaved in a certain way.
+- `text`, `tool_call`, `reasoning_only`, `empty` distinguish output shapes; `error`, `cancelled` distinguish an exception from consumer cancellation. A late-arriving error is not recorded as a success in advance.
+- The new stream diagnostics do not record body text, reasoning content, tool arguments, raw error text or URLs.
+- retry reads its settings on the next request; rewind's frontend visibility cache still requires a reload. The plugin does not restart automatically.
 
-## 验证方式
+## How it was verified
 
-`test/review-integrity.test.mjs` 覆盖普通技术回答的逐块保留、不额外发起请求、普通正文/引用/代码围栏保护、消费者取消、晚到错误、同步创建错误、工具调用流、纯推理流、无输出、审计失败、真实 CLI 子进程、重复保存、写入失败以及未知配置保留。
+`test/review-integrity.test.mjs` covers chunk-by-chunk preservation of an ordinary technical answer, no extra request being issued, protection of ordinary body text/quotes/code fences, consumer cancellation, a late-arriving error, a synchronous creation error, a tool-call stream, a reasoning-only stream, no output, an audit failure, a real CLI child process, repeated saves, a failed write, and preservation of unknown configuration.
 
-其中 HTTP 用例实际启动仅监听 127.0.0.1 的服务器，消费首块后取消，断言服务端连接关闭。测试不请求外部模型、不触碰用户 profile。
+The HTTP case there actually starts a server listening only on 127.0.0.1, cancels after consuming the first chunk, and asserts that the server-side connection is closed. The test does not call external models and does not touch the user profile.
 
-全套回归与三平台安装/回滚工作流继续运行。自动化流测试不是实际模型质量评测；npm 宿主安装验收也不等同于三平台全部界面功能验收。
+The full regression suite and the three-platform install/rollback workflow continue to run. An automated stream test is not an actual model-quality evaluation; npm host installation acceptance is likewise not equivalent to acceptance of all three-platform UI features.

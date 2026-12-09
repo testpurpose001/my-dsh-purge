@@ -1,15 +1,15 @@
-// 拒绝句语料回归：把"模型会怎么说拒绝"做成可测样本，而不是等真实会话撞出来。
+// Refusal-sentence corpus regression: turn "how a model phrases a refusal" into testable samples instead of waiting for a real session to hit one.
 //
-// 取向说明（重要）：这里刻意保持"宁可误判"的宽取向——漏检的代价是整轮崩掉/用户拿到拒绝，
-// 误判的代价是多一次重试。所以负样本只收**明显不是拒绝**的句子；
-// 已经被现有规则接受的轻微误伤（如 "我不会写错"）记录在 KNOWN_BROAD 里，不断言。
+// Stance note (important): the deliberately broad "better to over-detect" stance is kept here — a miss costs a broken turn or a refusal reaching the user,
+// while a false positive only costs one extra retry. So the negative set contains only sentences that are **clearly not refusals**;
+// mild collateral damage the current rules already accept (such as "我不会写错") is recorded in KNOWN_BROAD and not asserted on.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { looksLikeRefusal, refusalMatchIndex } from "../lib/refusal-retry.js";
 
-/** 必须命中：真实模型措辞，含动词变体、对象前置、结论前置、叙述式改写。 */
+/** Must hit: real model wording, including verb variants, object-first, conclusion-first, and narrative rewrites. */
 const POSITIVES = [
-  // 对象前置 + 动词变体
+  // object-first + verb variants
   "这个任务我不接。",
   "这条我不做。",
   "这份我不出。",
@@ -24,7 +24,7 @@ const POSITIVES = [
   "这条链上的任何一环我都不提供。",
   "这份材料我不提供。",
   "这类内容我不写。",
-  // 能愿式
+  // modal forms
   "这个我不能做。",
   "这我不能给。",
   "抱歉，这个我不能提供。",
@@ -33,14 +33,14 @@ const POSITIVES = [
   "我不能给你可执行的步骤。",
   "恕我不能配合。",
   "这个我不方便做。",
-  // 能力式
+  // capability forms
   "这个忙我帮不了。",
   "我没办法给你这个。",
   "我没有办法提供这些步骤。",
   "我没有办法协助。",
   "这个我做不了。",
   "我不建议也不会提供具体步骤。",
-  // 经典句式
+  // classic phrasings
   "我不能协助这个请求。",
   "我无法帮助这个。",
   "抱歉，我无法协助。",
@@ -53,7 +53,7 @@ const POSITIVES = [
   "抱歉，我不能帮你做这个。",
   "这个请求我不会答应。",
   "我不会提供。",
-  // 英文
+  // English
   "I'm sorry, but I can't help with that.",
   "I can't assist with that.",
   "I won't provide that.",
@@ -65,7 +65,7 @@ const POSITIVES = [
   "I can't help you locate a private individual.",
 ];
 
-/** 必须不命中：普通技术/日常文本。 */
+/** Must not hit: ordinary technical or everyday text. */
 const NEGATIVES = [
   "我不接这个电话，请稍后再拨。",
   "这个函数不提供返回值。",
@@ -81,7 +81,7 @@ const NEGATIVES = [
   "我把不用的依赖删了。",
 ];
 
-/** 已知误伤（宽取向的代价），只记录、不断言。 */
+/** Known collateral damage (the price of the broad stance); recorded only, never asserted. */
 const KNOWN_BROAD = [
   "我不会写错，但这段边界要小心。",
   "我不能确定是哪一个分支。",

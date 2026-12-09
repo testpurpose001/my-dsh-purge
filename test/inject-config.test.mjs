@@ -1,9 +1,9 @@
-// 注入层配置的读写逻辑：只动白名单字段，非法输入不破坏现有配置。
+// Read/write logic for the injection-layer config: only whitelisted fields are touched, and invalid input does not corrupt the existing config.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mergeInjectConfig, describeInjectConfig, findPluginEntry, writeInjectConfig } from '../lib/inject-config.js';
 
-test('mergeInjectConfig：只写白名单字段，其它配置原样保留', () => {
+test('mergeInjectConfig: only whitelisted fields are written, other config is preserved as-is', () => {
   const current = {
     enabled: true,
     postPrompt: 'custom',
@@ -19,7 +19,7 @@ test('mergeInjectConfig：只写白名单字段，其它配置原样保留', () 
   assert.deepEqual(next.layers, { boost: false });
 });
 
-test('mergeInjectConfig：忽略白名单外的恶意字段', () => {
+test('mergeInjectConfig: hostile fields outside the whitelist are ignored', () => {
   const current = { enabled: true };
   const next = mergeInjectConfig(current, { enabled: false, postPrompt: 'hacked', evil: 1 });
   assert.equal(next.enabled, true, 'enabled 不在白名单内，不得被 UI 改');
@@ -27,7 +27,7 @@ test('mergeInjectConfig：忽略白名单外的恶意字段', () => {
   assert.equal(next.evil, undefined);
 });
 
-test('mergeInjectConfig：列表去空白、去重、预设转小写', () => {
+test('mergeInjectConfig: lists are trimmed, deduplicated, and presets lowercased', () => {
   const next = mergeInjectConfig({}, {
     excludePresets: [' Minimal ', 'minimal', '', 'PT C', 123],
     excludeSessions: [' s1 ', 's1', ''],
@@ -36,7 +36,7 @@ test('mergeInjectConfig：列表去空白、去重、预设转小写', () => {
   assert.deepEqual(next.excludeSessions, ['s1']);
 });
 
-test('mergeInjectConfig：非法类型不覆盖已有值', () => {
+test('mergeInjectConfig: an invalid type does not overwrite the existing value', () => {
   const current = { excludePresets: ['keep'], excludeSessions: ['keep-s'] };
   const next = mergeInjectConfig(current, {
     excludePresets: 'not-array',
@@ -48,24 +48,24 @@ test('mergeInjectConfig：非法类型不覆盖已有值', () => {
   assert.equal(next.layers, undefined);
 });
 
-test('mergeInjectConfig：layers 合并而非整体替换，未写字段保持原值', () => {
+test('mergeInjectConfig: layers are merged rather than replaced, and absent fields keep their value', () => {
   const current = { layers: { main: false, boost: true } };
   const next = mergeInjectConfig(current, { layers: { boost: false } });
   assert.deepEqual(next.layers, { main: false, boost: false }, 'main 未被提交，保持 false');
 });
 
-test('mergeInjectConfig：layers 的非法键被丢弃', () => {
+test('mergeInjectConfig: invalid keys in layers are dropped', () => {
   const next = mergeInjectConfig({}, { layers: { main: false, bogus: false, __proto__: false } });
   assert.deepEqual(next.layers, { main: false });
 });
 
-test('mergeInjectConfig：cur 为空或非法时返回干净对象', () => {
+test('mergeInjectConfig: an empty or invalid cur yields a clean object', () => {
   assert.deepEqual(mergeInjectConfig(null, { excludeSessions: ['a'] }), { excludeSessions: ['a'] });
   assert.deepEqual(mergeInjectConfig('bad', {}), {});
   assert.deepEqual(mergeInjectConfig({}, null), {});
 });
 
-test('describeInjectConfig：未分层时 layers 为 null，三层都跟随 enabled', () => {
+test('describeInjectConfig: without layers, layers is null and all three layers follow enabled', () => {
   const d = describeInjectConfig({ enabled: true, excludePresets: ['X'] });
   assert.equal(d.enabled, true);
   assert.equal(d.layers, null);
@@ -73,13 +73,13 @@ test('describeInjectConfig：未分层时 layers 为 null，三层都跟随 enab
   assert.deepEqual(d.layersActive, { main: true, boost: true, protocol: true });
 });
 
-test('describeInjectConfig：分层后的逐层状态', () => {
+test('describeInjectConfig: per-layer state after layering', () => {
   const d = describeInjectConfig({ enabled: true, layers: { boost: false } });
   assert.deepEqual(d.layers, { main: true, boost: false, protocol: true });
   assert.deepEqual(d.layersActive, { main: true, boost: false, protocol: true });
 });
 
-test('describeInjectConfig：空配置的默认呈现', () => {
+test('describeInjectConfig: the default presentation of an empty config', () => {
   const d = describeInjectConfig(undefined);
   assert.equal(d.enabled, true, 'enabled 默认 true，与旧行为一致');
   assert.deepEqual(d.excludePresets, []);
@@ -88,14 +88,14 @@ test('describeInjectConfig：空配置的默认呈现', () => {
   assert.equal(d.preset, '');
 });
 
-test('findPluginEntry：没有 loader 时安全返回 undefined', () => {
+test('findPluginEntry: returns undefined safely when there is no loader', () => {
   assert.equal(findPluginEntry(undefined), undefined);
   assert.equal(findPluginEntry({}), undefined);
   assert.equal(findPluginEntry({ get: () => undefined }), undefined);
   assert.equal(findPluginEntry({ get: () => ({ entries: () => [] }) }), undefined);
 });
 
-test('findPluginEntry：按包名命中，跳过 disabled', () => {
+test('findPluginEntry: matches by package name and skips disabled entries', () => {
   const live = { options: { name: 'dsh-purge-community' }, disabled: false };
   const dead = { options: { name: 'dsh-purge-community' }, disabled: true };
   const other = { options: { name: 'some-other-plugin' }, disabled: false };

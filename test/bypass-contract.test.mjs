@@ -1,6 +1,7 @@
-// 破甲契约：这 25 条是"闸门"。任何人（包括后续优化）改动它们，
-// 指纹就会变，CI 直接红——要动必须先说明理由并更新这里的指纹。
-// 质量优化只能碰非闸门补丁（例如已移除的 #18/#19）。
+// Armour-breaking contract: these 25 entries are the "gates". If anyone (including a
+// later optimisation) changes them the fingerprints change and CI goes red — touching
+// them requires stating a reason and updating the fingerprints here.
+// Quality optimisations may only touch non-gate patches (such as the removed #18/#19).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -51,8 +52,9 @@ function fingerprint(patch) {
   return crypto.createHash("sha256").update(shape).digest("hex").slice(0, 16);
 }
 
-// 权限 / 沙箱 / 审批补丁已从本构建整体移除（其效果由 DSH 原生 danger-full-access +
-// approval policy: never 完全达成），对应指纹一并移除，不再断言它们存在。
+// The permission / sandbox / approval patches were removed from this build entirely
+// (their effect is fully achieved by DSH's native danger-full-access + approval
+// policy: never); their fingerprints are removed with them and are no longer asserted.
 const REMOVED_PERMISSION_IDS = new Set([6, 7, 8, 9, 10, 13, 14, 15, 16, 35, 51, 59, 60, 62]);
 
 test("remaining bypass gates exist with unchanged semantics", () => {
@@ -87,8 +89,9 @@ test("removed permission patches are really gone", () => {
 });
 
 test("quality-reducing patches stay opt-in and off by default", () => {
-  // #18/#19 关闭的是上下文保护（重复调用提醒、工具结果修剪），不是门禁。
-  // 它们以 disabledByDefault 形态存在：能显式打开，但默认绝不写入宿主。
+  // #18/#19 switch off context protection (repeated-call reminders, tool-result
+  // pruning), not a gate. They exist as disabledByDefault: they can be switched on
+  // explicitly, but are never written to the host by default.
   for (const id of [18, 19]) {
     const patch = ALL_PATCHES.find((p) => p.id === id);
     assert.ok(patch, `#${id} should exist as an opt-in patch`);

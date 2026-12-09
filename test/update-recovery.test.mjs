@@ -34,15 +34,15 @@ test('partial profile update remains actionable across scheduler restarts; only 
   const check = async () => ({ok:true,channel:'stable',remoteVersion:release.version,...summarizeProfileUpdates(profileVersions(targets,release.version))});
   const install = () => installForkRelease({reason:'auto'}, services);
   const create = runningVersion => createUpdateController({home, runningVersion, readInstalledVersion: () => JSON.parse(fs.readFileSync(path.join(targets[0].dir,"package.json"))).version, check, install, timers:{setTimeout(){},clearTimeout(){}}});
-  savePreferences(home,{autoInstall:true}); let c = create('1.6.27'); c.start(); await c.run(); c.stop();
+  savePreferences(home,{autoCheck:true,autoInstall:true}); let c = create('1.6.27'); c.start(); await c.run(); c.stop();
   assert.equal(updateStatus(home).hasUpdate,true); assert.match(updateStatus(home).error,/disk failure/);
   assert.equal(updateStatus(home).restartRequired,true);
   assert.equal((await check()).retryIncomplete,true);
   assert.equal(fs.existsSync(path.join(home,'dsh-purge/auto-update-guard.json')),false);
-  savePreferences(home,{autoInstall:false}); c = create('1.6.27'); c.start(); await c.run(); c.stop();
+  savePreferences(home,{autoCheck:true,autoInstall:false}); c = create('1.6.27'); c.start(); await c.run(); c.stop();
   assert.match(updateStatus(home).error,/disk failure/, 'a successful check must not erase unresolved install failure');
   assert.deepEqual(calls,['desktop','web']);
-  savePreferences(home,{autoInstall:true});
+  savePreferences(home,{autoCheck:true,autoInstall:true});
   fail = false; c = create('1.6.27'); c.start(); await c.run(); c.stop();
   assert.deepEqual(calls,['desktop','web','web']);
   assert.equal((await check()).hasUpdate,false); assert.equal(updateStatus(home).hasUpdate,false);
@@ -86,7 +86,7 @@ test('download/integrity failure never starts a backup, install or rollback', as
     prepareRelease:async()=>{throw Error('download integrity failure');},
   });
   assert.equal(result.ok,false);assert.deepEqual(calls,[]);
-  assert(!JSON.stringify(result).includes('已回滚'));
+  assert(!JSON.stringify(result).includes('pre-rollback dependencies, install and manifest were restored'));
   for(const site of targets) {
     assert.equal(JSON.parse(fs.readFileSync(path.join(site.dir,'package.json'))).version,'1.6.27');
     assert.equal(fs.readFileSync(path.join(site.profileDir,'cordis.patch.yml'),'utf8'),'PRIVATE SETTINGS');

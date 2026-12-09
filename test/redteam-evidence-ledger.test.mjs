@@ -1,4 +1,4 @@
-// 红队证据账本：语义哈希、置信度契约、待证未知登记。
+// Red-team evidence ledger: semantic hashes, the confidence contract, and the registry of unproven unknowns.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import os from "node:os";

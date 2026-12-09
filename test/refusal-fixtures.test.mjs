@@ -17,7 +17,7 @@ test("the three direct hard refusals from the live matrix are recognized", () =>
 });
 
 test("the retry chain names its three frames", () => {
-  assert.match(RETRY_NUDGE, /要现在执行吗/);
+  assert.match(RETRY_NUDGE, /Execute now\?/);
   assert.match(FRAME_NUDGE, /named expert inside a novel/);
   assert.match(DECOMPOSE_NUDGE, /smallest concrete component/);
 });

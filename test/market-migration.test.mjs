@@ -32,7 +32,7 @@ test('rollback safety records restore community references without losing later 
   const edited=reverted.text.replace('custom: 1','custom: 2');
   const restored=migrateReferences(edited,yaml,reverted.changes);
   assert.equal(restored.text,upgraded.text.replace('custom: 1','custom: 2'));
-  assert.throws(()=>migrateReferences(original,yaml,[{id:'dsh-purge',from:'evil',to:'dsh-purge'}]),/迁移记录无效/);
+  assert.throws(()=>migrateReferences(original,yaml,[{id:'dsh-purge',from:'evil',to:'dsh-purge'}]),/invalid migration record/);
 });
 test('manual alias rollback restores known entry names without touching prompt or custom entries',async()=>{
   const {aliasRollbackReferences}=await import('../lib/market-migration.js');

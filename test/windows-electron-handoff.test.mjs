@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as wait } from 'node:timers/promises';
 import { WINDOWS_ASAR_HANDOFF_PS1, readWindowsAsarHandoff } from '../lib/windows-asar-handoff.js';
 
-// 夹具用 import.meta.url 定位：Windows 上 cwd 可能被外层脚本改掉，
-// 用 cwd 拼接时（path.resolve 相对写法）会指向不存在的路径。
+// The fixture locates itself with import.meta.url: on Windows cwd may be changed by an outer script, so
+// building paths from cwd (the relative path.resolve form) would point at a nonexistent path.
 const FIXTURE_ERRORS = fileURLToPath(new URL('./fixtures/windows-handoff-errors.ps1', import.meta.url));
 
 const electron = process.env.PURGE_ELECTRON_EXEC;

@@ -12,15 +12,17 @@ import { ALL_PATCHES, applyPatches, patchStatus } from "../lib/core.js";
 import { NATIVE_QUEUE_GUARD, OLD_QUEUE_FALLBACK } from "../lib/steering.js";
 import { removeTreeNoFollowSync } from "../lib/remove-tree.js";
 
-// 一条真能打上的补丁（单宿主、两个目标文件都在 fixture 里），用它的 applied
-// 结果证明"前一条目标缺失"没有把后面的补丁连坐。
+// A patch that really can be applied (single host, both target files present in the
+// fixture); its applied result proves that "the previous target is missing" does not
+// drag down the patches that follow.
 const APPLIES = ALL_PATCHES.find((p) => p.id === 90);
 assert.ok(APPLIES, "补丁 90 必须存在于 ALL_PATCHES，否则下面全部断言失去意义");
 const fixtureSource = JSON.parse(
   fs.readFileSync(new URL("./fixtures/steering-rc2.json", import.meta.url), "utf8"),
 );
-// fixtures 里的 controller 是"已打补丁"的样式，还原成宿主原文才是待打状态；
-// replace 未命中时会静默返回原文，那样测试会得到莫名其妙的 already，所以先断言。
+// The controller in the fixtures is in "already patched" shape; it must be restored to
+// the host original to be in a to-be-patched state. When replace misses it silently
+// returns the input, which would give a baffling `already`, so assert first.
 const RESTORED_CONTROLLER = fixtureSource.controller.replace(
   NATIVE_QUEUE_GUARD,
   OLD_QUEUE_FALLBACK,
@@ -55,7 +57,7 @@ async function withFixture(options, fn) {
   const f = fixture(options);
   const prevHome = process.env.DSH_HOME;
   const prevSurface = process.env.DSH_SURFACE;
-  // 指向 fixture：apply 前的 profile 快照写到临时 home，绝不碰真实 ~/.dsh。
+  // points at the fixture: the pre-apply profile snapshot goes to the temp home, never to the real ~/.dsh.
   process.env.DSH_HOME = f.home;
   process.env.DSH_SURFACE = "desktop";
   try {
@@ -70,9 +72,10 @@ async function withFixture(options, fn) {
 }
 
 /**
- * 取一条"目标文件在本 fixture 里全都不存在"的补丁，用 patchStatus 实证，
- * 而不是按 ALL_PATCHES 的顺序假定第一条就缺——#74/#87 这类补丁的目标恰好是
- * fixture 里建出来的 agent-loop，靠顺序撞运气会在补丁重排后误判。
+ * Pick a patch whose "target files are all absent in this fixture", proven with
+ * patchStatus, rather than assuming the first one in ALL_PATCHES order is missing —
+ * patches like #74/#87 target exactly the agent-loop built inside the fixture, so
+ * gambling on order would misjudge once the patch list is reordered.
  */
 async function absentPatch(f) {
   const opts = { dshHome: f.home, surface: "desktop" };

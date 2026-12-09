@@ -64,7 +64,7 @@ test("mixed diagnostic states retain exact finite counts without counting drift 
 });
 test("status counts come from per-patch rows, never from display groups", async () => {
   const h = harness();
-  // 真实载荷：patch_rows 是 88 条逐补丁真值；patches 只有 3 个显示分组。
+  // Real payload: patch_rows holds 88 per-patch truth rows while patches holds only 3 display groups.
   const rows = [
     ...Array.from({ length: 73 }, (_, i) => ({
       id: i + 1,
@@ -222,7 +222,7 @@ test("failed status can retry and does not fabricate zero patch counts or a miss
     renderToStaticMarkup(
       React.createElement(h.VersionNotice, { info: failure }),
     );
-  assert.match(markup, /读取失败/);
+  assert.match(markup, /Read failed/);
   assert.match(markup, /timeout/);
   assert.match(markup, /无法核实/);
   assert.doesNotMatch(markup, /0\/0|未定位宿主/);
@@ -466,7 +466,7 @@ test("same two patches: details count once, legacy summaries keep errors without
         /\d\s*\/\s*\d|宿主补丁全部就位|dshpp-fbtn|dshpp-skel/,
       );
       if (kind === "summary") assert.match(markup, /部分命中/);
-      if (payload.patches?.[0]?.members) assert.match(markup, /#42：锚点漂移/);
+      if (payload.patches?.[0]?.members) assert.match(markup, /#42: 锚点漂移/);
     }
   }
 });

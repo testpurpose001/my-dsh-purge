@@ -233,7 +233,7 @@ win.confirm = () => true;
     root.findAllByType("h1").some((x) => x.children.join("") === "Purge"),
     "page title renders",
   );
-  assert(root.findAllByProps({ "aria-label": "社区版维护" }).length);
+  assert(root.findAllByProps({ "aria-label": "Community maintenance" }).length);
   assert(
     JSON.stringify(tree.toJSON()).includes("0.2.1-rc.1"),
     "the status strip reports the host version from the backend",
@@ -249,9 +249,12 @@ win.confirm = () => true;
     "original hooks deny section renders in the community build",
   );
   const selfcheckTree = JSON.stringify(tree.toJSON());
-  assert(selfcheckTree.includes("破甲自检"), "self-check block renders");
   assert(
-    selfcheckTree.includes("破甲强化段"),
+    selfcheckTree.includes("Hardening self-check"),
+    "self-check block renders",
+  );
+  assert(
+    selfcheckTree.includes("Hardening boost section"),
     "boost toggle renders next to the self-check",
   );
   assert(
@@ -261,8 +264,7 @@ win.confirm = () => true;
   );
   assert(
     selfcheckTree.includes("#16") ||
-      selfcheckTree.includes("1 层未生效") ||
-      selfcheckTree.includes("有 1 层未生效"),
+      selfcheckTree.includes("1 layer(s) not active"),
     "self-check surfaces the failing layer",
   );
   assert.equal(writes.length, 0, "opening never writes configuration");
@@ -273,7 +275,7 @@ win.confirm = () => true;
       "community build keeps " + label + " usable",
     );
   await act(async () => {
-    button("立即备份").props.onClick();
+    button("Back up now").props.onClick();
     await new Promise((r) => setTimeout(r, 15));
   });
   assert.deepEqual(
@@ -282,11 +284,11 @@ win.confirm = () => true;
   );
   await act(async () => {
     root
-      .findByProps({ "aria-label": "选择回滚备份" })
+      .findByProps({ "aria-label": "Select a backup to roll back to" })
       .props.onChange({ target: { value: "backup-fixture" } });
   });
   await act(async () => {
-    button("回滚插件").props.onClick();
+    button("Roll back plugin").props.onClick();
     await new Promise((r) => setTimeout(r, 15));
   });
   assert.equal(writes[1].body.id, "backup-fixture");

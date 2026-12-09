@@ -1,4 +1,4 @@
-// 设置写入必须原子：写到一半崩溃不能留下半截 JSON 让读侧吞成默认值。
+// Settings writes must be atomic: a crash mid-write must not leave half a JSON file that the reader swallows as defaults.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import os from "node:os";

@@ -1,9 +1,9 @@
-// 1.7.18：权限补丁与上下文管理从"逐条 opt-in"改成"两个组开关"。
+// 1.7.18: permission patches and context management moved from per-patch opt-in to two group switches.
 //
-// 本分支变更：权限 / 沙箱 / 审批补丁（#6 #7 #8 #9 #10 #13 #14 #15 #16 #35 #51 #59 #60 #62）
-// 已整体移除——其效果可由 DSH 原生 danger-full-access + approval policy: never 完全达成，
-// 无需改写宿主源码。因此本文件只保留**上下文管理**开关的断言；
-// `permissionPatches` 字段仍存在于 tuning 中作为兼容字段，但不再影响任何补丁。
+// Change on this branch: the permission / sandbox / approval patches (#6 #7 #8 #9 #10 #13 #14 #15 #16 #35 #51 #59 #60 #62)
+// were removed entirely — their effect is fully achieved by DSH's native danger-full-access + approval policy: never,
+// with no need to rewrite host source. So this file keeps only the **context management** switch assertions;
+// the `permissionPatches` field still exists in tuning as a compatibility field but no longer affects any patch.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -21,7 +21,7 @@ function home() {
   return { root, close: () => removeTreeNoFollowSync(root) };
 }
 
-test("权限补丁已移除：14 条权限补丁均不在 ALL_PATCHES 中", () => {
+test("permission patches removed: none of the 14 permission patches is in ALL_PATCHES", () => {
   for (const id of [6, 7, 8, 9, 10, 13, 14, 15, 16, 35, 51, 59, 60, 62]) {
     assert.equal(patch(id), undefined, `#${id} 应已被移除`);
   }
@@ -32,13 +32,13 @@ test("权限补丁已移除：14 条权限补丁均不在 ALL_PATCHES 中", () =
   );
 });
 
-test("默认：上下文管理关", () => {
+test("default: context management off", () => {
   assert.equal(TUNING_DEFAULTS.contextManagement, false);
   assert.equal(patchEnabled(patch(18), { contextManagement: false }), false);
   assert.equal(patchEnabled(patch(19), { contextManagement: false }), false);
 });
 
-test("上下文管理开关独立生效，不受 permissionPatches 影响", () => {
+test("the context management switch works independently of permissionPatches", () => {
   const permOff = { permissionPatches: false, contextManagement: false };
   assert.equal(patchEnabled(patch(17), permOff), true, "非权限补丁不受权限开关影响");
   assert.equal(patchEnabled(patch(18), permOff), false);
@@ -51,12 +51,12 @@ test("上下文管理开关独立生效，不受 permissionPatches 影响", () =
   assert.equal(patchEnabled(patch(19), both), true);
 });
 
-test("旧口径（数组清单）语义保持不变，CLI 与老测试仍可用", () => {
+test("the old form (an array list) keeps its meaning; the CLI and older tests still work", () => {
   assert.equal(patchEnabled(patch(18), []), false);
   assert.equal(patchEnabled(patch(18), [18]), true);
 });
 
-test("readTuning 把旧的 extraPatches #18/#19 迁移成 contextManagement=true", () => {
+test("readTuning migrates the old extraPatches #18/#19 to contextManagement=true", () => {
   const h = home();
   try {
     fs.writeFileSync(
@@ -71,7 +71,7 @@ test("readTuning 把旧的 extraPatches #18/#19 迁移成 contextManagement=true
   }
 });
 
-test("permissionPatches 作为兼容字段可读写，但不再影响补丁判定", () => {
+test("permissionPatches is readable and writable as a compatibility field but no longer affects patch verdicts", () => {
   const h = home();
   try {
     writeTuning({ permissionPatches: false, contextManagement: true }, h.root);
