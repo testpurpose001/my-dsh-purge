@@ -6,9 +6,9 @@
 
 A self-hosted add-on for DeepSeek Harness (known in the community as an "armor-breaking" / jailbreak plugin) · 86 host patches · 25 status layers
 
-[![Release](https://img.shields.io/github/v/release/kingcharleslzy-ai/dsh-purge?label=release)](https://github.com/kingcharleslzy-ai/dsh-purge/releases)
-[![GitHub Stars](https://img.shields.io/github/stars/kingcharleslzy-ai/dsh-purge?style=flat&logo=github&label=Stars)](https://github.com/kingcharleslzy-ai/dsh-purge/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/kingcharleslzy-ai/dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/kingcharleslzy-ai/dsh-purge/forks)
+[![Release](https://img.shields.io/github/v/release/testpurpose001/my-dsh-purge?label=release)](https://github.com/kingcharleslzy-ai/dsh-purge/releases)
+[![GitHub Stars](https://img.shields.io/github/stars/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Stars)](https://github.com/kingcharleslzy-ai/dsh-purge/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/kingcharleslzy-ai/dsh-purge/forks)
 [![GitTrend daily rank 18 on October 21, 2026](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
 Current version 1.7.26 · targets **DSH Desktop 0.2.2-rc.3** (0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 also pass)
@@ -57,15 +57,17 @@ Local learning, personal projects, automation experiments and maintenance work. 
 
 **Ask your agent** by copying this request:
 
-> Install the latest stable release of https://github.com/kingcharleslzy-ai/dsh-purge into the DSH instance I use. Read the installation section in AGENTS.md first. If an older Purge is installed, migrate it in place and keep my settings. Report the installed version and profile. Leave the restart to me.
+> Install the latest stable release of https://github.com/testpurpose001/my-dsh-purge into the DSH instance I use. Read the installation section in AGENTS.md first. If an older Purge is installed, migrate it in place and keep my settings. Report the installed version and profile. Leave the restart to me.
 
 **Install by hand in DSH Desktop**
 
-1. Open Plugins → Discover → Add index source. If Discover is missing, enable Custom plugin market under Plugins → Experimental plugins → More.
-2. Paste `https://kingcharleslzy-ai.github.io/dsh-purge/index.json`, save, and select **dsh-purge Community**.
-3. Verify the repository is `kingcharleslzy-ai/dsh-purge`, click Install, then check the version in the installed plugins list.
+This fork ships as GitHub release assets, not through a plugin market. The upstream index installs the upstream build, not this one.
 
-Catalog maintainers can synchronize versioned install targets from the [community index](https://kingcharleslzy-ai.github.io/dsh-purge/index.json). Match the package name and repository, and keep the version and commit from the same entry.
+1. Open <https://github.com/testpurpose001/my-dsh-purge/releases/latest>.
+2. Download `dsh-purge-community-1.7.26-offline.tgz` (yaml is vendored, so no npm access is needed) or `dsh-purge-community-1.7.26.tgz`.
+3. Check it against `SHA256SUMS.txt` from the same release, then install it with the CLI or the community installer.
+
+There is no published catalog index for this fork. Publish the release assets and point install buttons at the versioned TGZ URL from <https://github.com/testpurpose001/my-dsh-purge/releases/latest>.
 
 Leave the npm registry at its working value. If pnpm requests `github.com/…/yaml` and gets a 404, open Add plugin, paste the versioned TGZ link from the [latest stable release](https://github.com/kingcharleslzy-ai/dsh-purge/releases/latest) into the package field, select the official npm registry (or your working private registry), and retry.
 
@@ -73,7 +75,7 @@ Leave the npm registry at its working value. If pnpm requests `github.com/…/ya
 - CLI/Web users who already have `dsh` on PATH and use the `web` profile can use the official command below. Desktop users should not download another npx host to install into their existing desktop profile.
 
 ```sh
-dsh plugin --profile web add "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz"
 ```
 
 Use the actual instance's profile and `DSH_HOME`. This project distributes via GitHub; do not substitute bare npm package names. The official command does not run our extra Release SHA256 check, migration snapshot or rollback wrapper.

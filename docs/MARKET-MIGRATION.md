@@ -1,6 +1,6 @@
 # Installing or migrating Purge from a plugin marketplace
 
-On first install, enter `https://kingcharleslzy-ai.github.io/dsh-purge/index.json` in DSH's "Plugins → Discover → Add index source", search for `dsh-purge-community`, and confirm the author is `kingcharleslzy-ai`. If you arrived from a third-party marketplace, first check the version and install source the card gives. When the card is out of date or nothing is found, you can add the index above directly. [Example values for the install window](INSTALLATION.md#install-addresses)
+This fork publishes no catalog index: its releases are plain GitHub release assets, so there is nothing to add under "Plugins → Discover → Add index source". (The upstream index URL installs the upstream build, not this one.) If you arrived from a third-party marketplace, first check the version and install source the card gives. When the card is out of date or nothing is found, you can add the index above directly. [Example values for the install window](INSTALLATION.md#install-addresses)
 
 ## How a third-party marketplace follows stable releases
 
@@ -20,7 +20,7 @@ When the marketplace says "already installed as dsh-purge", that does not mean t
 ### What the Agent must watch for
 
 - The official host CLI's installation rules are consistent, but a third-party marketplace may add directory filtering, duplicate-install protection, source conversion and load verification. A marketplace web page listing a plugin does not mean its `index.json` contains that plugin.
-- Missing from npm does not mean there is no installation package. The standalone index is <https://kingcharleslzy-ai.github.io/dsh-purge/index.json>, and the Git version pins a full commit SHA. A third-party index omission should be fixed in its generator; do not forge npm metadata or lower the integrity checks.
+- Missing from npm does not mean there is no installation package. This fork distributes through GitHub release assets only, and the Git version pins a full commit SHA. A third-party index omission should be fixed in its generator; do not forge npm metadata or lower the integrity checks.
 - Migration recognizes only the standard entries for `dsh-purge`, redteam, presets, store and ui. A manual `insert`, an unknown ID, a dynamic package name and malformed YAML stay failed and restore dependencies; report the specific entry conflict, and do not delete parameters or blindly disable things to clear the error.
 - `migrated_references` is the number of package references actually rewritten. 0 does not mean failure: when there is no explicit old-package override, no configuration change is needed. After success you should also check that the enabled list contains only the community package, that configuration composition has no duplicate IDs, and that the user's configuration values are still present.
 - Roll back with `purge-community rollback <backup_id>`, which restores the old package entry and preserves current configuration values. A concurrently modified configuration, a corrupted migration record or a failed restore should be reported explicitly with the recovery directory preserved; a backup existing must not be taken as a successful rollback.

@@ -35,8 +35,8 @@ The numeric UID shown by proot may also be mapped; trust what the App identity a
 
 | What you are doing | DSH field | What to enter |
 | --- | --- | --- |
-| Finding the plugin under "Discover" | Add index source | `https://kingcharleslzy-ai.github.io/dsh-purge/index.json` |
-| Installing directly under "Add plugin" | Package name or address | Open the [latest stable release](https://github.com/kingcharleslzy-ai/dsh-purge/releases/latest) and copy the download link of the versioned asset `dsh-purge-community-版本号.tgz` (`版本号` = version number) from Assets |
+| Getting the package | Download this fork's release asset | <https://github.com/testpurpose001/my-dsh-purge/releases/latest> (`dsh-purge-community-1.7.26-offline.tgz` needs no npm access) |
+| Installing directly under "Add plugin" | Package name or address | Open the [latest stable release](https://github.com/testpurpose001/my-dsh-purge/releases/latest) and copy the download link of the versioned asset `dsh-purge-community-版本号.tgz` (`版本号` = version number) from Assets |
 | Downloading plugin dependencies (such as `yaml`) | Install source (npm registry) | Usually keep the original value; the public npm source is `https://registry.npmjs.org/`, and users of a private source keep their working configuration |
 
 When you click "Install" on a market card, DSH already knows which plugin to install, so "Package name or address" does not need to be filled in again.

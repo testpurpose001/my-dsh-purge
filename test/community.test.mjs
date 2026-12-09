@@ -52,7 +52,7 @@ function setup() {
     JSON.stringify({
       name: PACKAGE,
       version: "1.2.0",
-      repository: { url: "https://github.com/kingcharleslzy-ai/dsh-purge.git" },
+      repository: { url: "https://github.com/testpurpose001/my-dsh-purge.git" },
     }),
   );
   const candidate = path.join(home, "candidate.tgz");
@@ -330,8 +330,8 @@ test("release checksum failure stops before installation", async () => {
       installRelease(f.manager, {
         ref: "v1.2.0",
         version: "1.2.0",
-        asset: "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.2.0/dsh-purge-community-1.2.0.tgz",
-        sums: "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.2.0/SHA256SUMS.txt",
+        asset: "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.2.0/dsh-purge-community-1.2.0.tgz",
+        sums: "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.2.0/SHA256SUMS.txt",
       }, globalThis.fetch),
       /SHA256/,
     );
@@ -629,7 +629,7 @@ test("failed migration restores exact disabled profile and dependency: "+source,
   t.after(fixture.close);
   const manifest = path.join(fixture.profile, "package.json");
   const previous = JSON.parse(fs.readFileSync(manifest));
-  previous.dependencies[PACKAGE] = "https://github.com/kingcharleslzy-ai/dsh-purge/releases/"+source;
+  previous.dependencies[PACKAGE] = "https://github.com/testpurpose001/my-dsh-purge/releases/"+source;
   previous.dsh.profile.bundles = ["unrelated-plugin"];
   const original = JSON.stringify(previous, null, 2);
   fs.writeFileSync(manifest, original);

@@ -6,10 +6,10 @@
 
 A self-hosted control set for DeepSeek Harness (commonly called the "armor-breaking" plugin) · 74 host patches · 25-layer status self-check · a full-page setup in the left sidebar
 
-[![Release](https://img.shields.io/github/v/release/kingcharleslzy-ai/dsh-purge?label=release)](https://github.com/kingcharleslzy-ai/dsh-purge/releases)
-[![Checks](https://github.com/kingcharleslzy-ai/dsh-purge/actions/workflows/community.yml/badge.svg)](https://github.com/kingcharleslzy-ai/dsh-purge/actions/workflows/community.yml)
-[![GitHub Stars](https://img.shields.io/github/stars/kingcharleslzy-ai/dsh-purge?style=flat&logo=github&label=Stars)](https://github.com/kingcharleslzy-ai/dsh-purge/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/kingcharleslzy-ai/dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/kingcharleslzy-ai/dsh-purge/forks)
+[![Release](https://img.shields.io/github/v/release/testpurpose001/my-dsh-purge?label=release)](https://github.com/kingcharleslzy-ai/dsh-purge/releases)
+[![Checks](https://github.com/testpurpose001/my-dsh-purge/actions/workflows/community.yml/badge.svg)](https://github.com/testpurpose001/my-dsh-purge/actions/workflows/community.yml)
+[![GitHub Stars](https://img.shields.io/github/stars/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Stars)](https://github.com/kingcharleslzy-ai/dsh-purge/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/kingcharleslzy-ai/dsh-purge/forks)
 [![GitTrend Daily #18, 2026-10-21](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
 Current version: **1.7.26** · Compatible with **DSH Desktop 0.2.2-rc.3** (0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 also pass) · [English](docs/README.en.md)
@@ -76,31 +76,28 @@ Fixes the standalone installer showing only `fetch failed`: staged diagnostics, 
 
 **Let the AI install it**: send the sentence below to an Agent that can operate this machine:
 
-> Help me install the latest stable version of https://github.com/kingcharleslzy-ai/dsh-purge into the DSH I am currently using. Read the installation section of the repository's AGENTS.md first, check whether an older version exists, and if it does, keep the settings and migrate in place. When it is installed, tell me the actual version and profile; I will handle the restart myself.
+> Help me install the latest stable version of https://github.com/testpurpose001/my-dsh-purge into the DSH I am currently using. Read the installation section of the repository's AGENTS.md first, check whether an older version exists, and if it does, keep the settings and migrate in place. When it is installed, tell me the actual version and profile; I will handle the restart myself.
 
-### Option 1: the official DSH interface (first install)
+### Option 1: download this fork's release (do this first)
 
-1. Open DSH's "Plugins → Discover → Add index source". If there is no "Discover", first go to "Plugins → Experimental plugins → More" and enable "Custom plugin market".
-2. In "Add index source", paste this line, save, and find **dsh-purge Community**.
+This fork ships as GitHub release assets, **not** through a plugin market. The market index published by the upstream project installs the upstream build, not this one.
 
-   ```text
-   https://kingcharleslzy-ai.github.io/dsh-purge/index.json
-   ```
-
-3. Confirm the repository is `kingcharleslzy-ai/dsh-purge` and click "Install". When it finishes, check the `dsh-purge-community` version in the installed-plugins list.
+1. Open <https://github.com/testpurpose001/my-dsh-purge/releases/latest>
+2. Download one asset:
+   - `dsh-purge-community-1.7.26-offline.tgz` — `yaml` is vendored inside, so the machine needs no npm access.
+   - `dsh-purge-community-1.7.26.tgz` — standard package; installs `yaml@2.9.1` from npm.
+3. Check it against `SHA256SUMS.txt` from the same release, then continue with Option 2 or Option 3.
 
 **The "install source" usually just keeps its existing value.** This field is used to download npm dependencies such as `yaml`. If `GET https://github.com/…/yaml` and a 404 appear in the details, choose "npm official source" or a private npm source you normally use under "Plugins → Add plugin → Install source", then retry. [See where each of the three addresses goes](docs/INSTALLATION.md#install-addresses)
 
 **Already installed an older Purge or the standalone panel?** Use Option 3 below to back up and migrate in place. Users who manually downloaded the source ZIP should read [installing from a source directory](docs/INSTALLATION.md#manually-selecting-the-plugin-source-directory).
-
-Market maintainers can sync a stable release following the [index and install-button integration notes](docs/MARKET-MIGRATION.md).
 
 ### Option 2: the official DSH CLI (first install)
 
 The command below applies to **CLI/Web users who already have the `dsh` command installed and use the `web` profile**, and is run in a macOS/Linux terminal or Windows PowerShell. Desktop users should prefer the interface above; do not download another host with `npx` just to install a plugin.
 
 ```sh
-dsh plugin --profile web add "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz"
 ```
 
 `web` must match the profile actually started; a custom data directory needs to keep that instance's `DSH_HOME`. The command uses the pinned version URL for this release; it is not `npm install -g`, and it is not installing a bare npm package name. This project ships through GitHub releases, so **do not replace it with `add dsh-purge` or `add dsh-purge-community`**. An official CLI install does not additionally run our installer's Release SHA256 comparison and migration snapshot; when you need those, choose Option 3. [Official CLI installation notes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -115,7 +112,7 @@ Default application location `/Applications/DeepSeek Harness.app`, data director
 
 ```sh
 PURGE_INSTALL_DIR="$(mktemp -d)"
-curl -fSL --connect-timeout 20 --max-time 90 "https://raw.githubusercontent.com/kingcharleslzy-ai/dsh-purge/master/scripts/install.sh" -o "$PURGE_INSTALL_DIR/install.sh"
+curl -fSL --connect-timeout 20 --max-time 90 "https://raw.githubusercontent.com/testpurpose001/my-dsh-purge/master/scripts/install.sh" -o "$PURGE_INSTALL_DIR/install.sh"
 sh "$PURGE_INSTALL_DIR/install.sh" --dry-run
 ```
 
@@ -133,7 +130,7 @@ The script tries to locate the single DSH Desktop; the default home is the user'
 
 ```powershell
 $PurgeInstaller = Join-Path $env:TEMP ('purge-install-' + [guid]::NewGuid().ToString('N') + '.ps1')
-Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri 'https://raw.githubusercontent.com/kingcharleslzy-ai/dsh-purge/master/scripts/install.ps1' -OutFile $PurgeInstaller
+Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri 'https://raw.githubusercontent.com/testpurpose001/my-dsh-purge/master/scripts/install.ps1' -OutFile $PurgeInstaller
 powershell -NoProfile -ExecutionPolicy Bypass -File "$PurgeInstaller" -DryRun
 ```
 
@@ -151,7 +148,7 @@ Install Node ≥18 and the DSH CLI first, and initialize the profile actually in
 
 ```sh
 PURGE_INSTALL_DIR="$(mktemp -d)"
-curl -fSL --connect-timeout 20 --max-time 90 "https://raw.githubusercontent.com/kingcharleslzy-ai/dsh-purge/master/scripts/install.sh" -o "$PURGE_INSTALL_DIR/install.sh"
+curl -fSL --connect-timeout 20 --max-time 90 "https://raw.githubusercontent.com/testpurpose001/my-dsh-purge/master/scripts/install.sh" -o "$PURGE_INSTALL_DIR/install.sh"
 sh "$PURGE_INSTALL_DIR/install.sh" --dry-run
 ```
 

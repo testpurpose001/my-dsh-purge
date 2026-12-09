@@ -78,11 +78,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kingcharleslzy-ai/dsh-purge.git"
+    "url": "git+https://github.com/testpurpose001/my-dsh-purge.git"
   },
-  "homepage": "https://github.com/kingcharleslzy-ai/dsh-purge#readme",
+  "homepage": "https://github.com/testpurpose001/my-dsh-purge#readme",
   "bugs": {
-    "url": "https://github.com/kingcharleslzy-ai/dsh-purge/issues"
+    "url": "https://github.com/testpurpose001/my-dsh-purge/issues"
   },
   "dsh": {
     "bundle": {
@@ -101,8 +101,8 @@
     },
     "install": {
       "preferred": "tarball",
-      "tarball": "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz",
-      "git": "https://github.com/kingcharleslzy-ai/dsh-purge.git"
+      "tarball": "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz",
+      "git": "https://github.com/testpurpose001/my-dsh-purge.git"
     },
     "compatibility": {
       "dsh": ">=0.2.1-rc.1 <0.3.0",

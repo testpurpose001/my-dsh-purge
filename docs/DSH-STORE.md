@@ -4,7 +4,7 @@ This page addresses the two metadata problems in [DSH Store #1650](https://githu
 
 ## The single installation target
 
-- Repository: `https://github.com/kingcharleslzy-ai/dsh-purge`
+- Repository: `https://github.com/testpurpose001/my-dsh-purge`
 - **Plugin path (optional): `.`**
 - manifest: `package.json`
 - Package name: `dsh-purge-community`

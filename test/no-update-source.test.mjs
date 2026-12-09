@@ -1,9 +1,10 @@
 // Regression test: this build must not depend on any repository.
 //
-// The plugin used to name its own fork (kingcharleslzy-ai/dsh-purge) as the update source,
-// so deleting or renaming that repository would have produced a visible failure. The runtime
-// source is now empty unless the operator opts in with PURGE_UPDATE_REPO, and every update
-// entry point refuses locally instead of reaching the network.
+// The plugin used to name a repository as its update source, so deleting or renaming that
+// repository would have produced a visible failure. The runtime source is now empty unless the
+// operator opts in with PURGE_UPDATE_REPO, and every update entry point refuses locally instead
+// of reaching the network. SOURCE_REPO still names this fork's origin, but only for build and
+// test tooling: no runtime request reads it.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

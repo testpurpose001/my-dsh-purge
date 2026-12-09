@@ -6,6 +6,13 @@ import { checkInstallExamples } from "./lib/check-install-examples.mjs";
 const read = (file) => fs.readFileSync(file, "utf8");
 const pkg = JSON.parse(read("package.json"));
 const version = pkg.version;
+// The READMEs must carry this repository's own installer download command. Deriving it from the
+// manifest keeps the invariant correct for a fork instead of pinning one owner/repo forever.
+const ownRepoPath = String(pkg.repository?.url || "")
+  .replace(/^git\+/, "")
+  .replace(/^https?:\/\/github\.com\//, "")
+  .replace(/\.git$/, "");
+const installerNeedle = `raw.githubusercontent.com/${ownRepoPath}/master/scripts/install.sh`;
 const notesFirst = read("release-notes.md").split("\n")[0].trim();
 const readme = read("README.md");
 const readmeEn = read("docs/README.en.md");
@@ -27,7 +34,7 @@ const readmeZh = read("README.zh-CN.md");
 if (!readmeZh.includes(`**${version}**`)) {
   problems.push(`README.zh-CN.md is missing the version number **${version}**`);
 }
-if (!readmeZh.includes("raw.githubusercontent.com/kingcharleslzy-ai/dsh-purge/master/scripts/install.sh")) {
+if (!readmeZh.includes(installerNeedle)) {
   problems.push("README.zh-CN.md is missing the installer download command");
 }
 for (const file of ["docs/MAINTENANCE.md", "docs/INSTALLATION.md"]) {
@@ -45,7 +52,7 @@ if (notesFirst !== `# ${version}`) {
 if (!readme.includes(`**${version}**`)) {
   problems.push(`README.md is missing the version number **${version}** above the fold`);
 }
-if (!readme.includes("raw.githubusercontent.com/kingcharleslzy-ai/dsh-purge/master/scripts/install.sh")) {
+if (!readme.includes(installerNeedle)) {
   problems.push("README.md is missing the installer download command");
 }
 if (!readmeEn.includes(`Current version ${version}`)) {
