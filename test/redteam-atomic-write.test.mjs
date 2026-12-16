@@ -15,7 +15,7 @@ test("atomic write replaces content and leaves no temp files", () => {
     fs.writeFileSync(file, JSON.stringify({ redteam: { maxDepth: 1 } }), "utf8");
     atomicWriteFileSync(file, JSON.stringify({ redteam: { maxDepth: 2 } }, null, 2) + "\n");
     assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), { redteam: { maxDepth: 2 } });
-    assert.deepEqual(fs.readdirSync(dir), ["settings.json"], "临时文件必须被改名或清理");
+    assert.deepEqual(fs.readdirSync(dir), ["settings.json"], "the temp file must be renamed or cleaned up");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -28,8 +28,8 @@ test("atomic write keeps the old file intact when the write fails", () => {
     const original = JSON.stringify({ keep: true });
     fs.writeFileSync(file, original, "utf8");
     assert.throws(() => atomicWriteFileSync(file, { toString() { throw new Error("boom"); } }));
-    assert.equal(fs.readFileSync(file, "utf8"), original, "失败必须保留原内容");
-    assert.deepEqual(fs.readdirSync(dir), ["settings.json"], "失败不能留下 .tmp 残骸");
+    assert.equal(fs.readFileSync(file, "utf8"), original, "a failure must keep the original content");
+    assert.deepEqual(fs.readdirSync(dir), ["settings.json"], "a failure must not leave a .tmp leftover");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

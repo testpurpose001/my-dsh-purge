@@ -1,6 +1,6 @@
 # Installation, upgrade, and troubleshooting
 
-Current version **1.7.27**. For users and for Agents assisting with installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. Full Windows host patching and UI acceptance are recorded separately from installer tests; an installer that passes does not prove every feature works.
+Current version **1.8.11**. For users and for Agents assisting with installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. Full Windows host patching and UI acceptance are recorded separately from installer tests; an installer that passes does not prove every feature works.
 
 ## Before installing
 
@@ -21,9 +21,9 @@ When you hit `EACCES`, check the profile named in the error in the **App's own t
 profile="${DSH_HOME:-$HOME/.dsh}/profiles/web"
 ls -ldn "$profile" "$profile/package.json" "$profile/node_modules/.bin" "$profile/.plugin-manager"
 if [ -r "$profile/package.json" ]; then
-  echo '当前身份可读 package.json'
+  echo 'package.json is readable as the current identity'
 else
-  echo '请核对上面的路径、目录遍历权限和文件属主'
+  echo 'check the paths above, the directory traversal permissions, and the file owner'
 fi
 ```
 
@@ -36,7 +36,7 @@ The numeric UID shown by proot may also be mapped; trust what the App identity a
 | What you are doing | DSH field | What to enter |
 | --- | --- | --- |
 | Getting the package | Download this fork's release asset | <https://github.com/testpurpose001/my-dsh-purge/releases/latest> (`dsh-purge-community-1.7.27-offline.tgz` needs no npm access) |
-| Installing directly under "Add plugin" | Package name or address | Open the [latest stable release](https://github.com/testpurpose001/my-dsh-purge/releases/latest) and copy the download link of the versioned asset `dsh-purge-community-版本号.tgz` (`版本号` = version number) from Assets |
+| Installing directly under "Add plugin" | Package name or address | Open the [latest stable release](https://github.com/testpurpose001/my-dsh-purge/releases/latest) and copy the download link of the versioned asset `dsh-purge-community-<version>.tgz` (`<version>` = the version number) from Assets |
 | Downloading plugin dependencies (such as `yaml`) | Install source (npm registry) | Usually keep the original value; the public npm source is `https://registry.npmjs.org/`, and users of a private source keep their working configuration |
 
 When you click "Install" on a market card, DSH already knows which plugin to install, so "Package name or address" does not need to be filled in again.
@@ -45,13 +45,22 @@ When you click "Install" on a market card, DSH already knows which plugin to ins
 
 When retrying, open "Plugins → Add plugin", paste the TGZ download link from the table above into "Package name or address", expand "Install source", choose "official npm source" or a working private npm source, then submit. If it still fails, keep the host, path, and status code of the first failed request for diagnosis, with credentials redacted. If the Git repository or the TGZ itself fails to download, check the network for the corresponding address.
 
+## After an upgrade the panel reports application: failed and a missing module export
+
+When upgrading from an older release to 1.7.27, if the log shows `failed to import` and reports `resolveWithinRoots` or `manualApplyProfileError` as missing, check the installation state and the runtime state separately. `installed=true` and `enabled=true` in the plugin list only mean that the package is registered and selected. Even when a new process can import every entry point, the running host may still hold the old modules.
+
+1. Wait for the installation command to finish and keep the first error. If the installer reports a download, verification or write failure, resolve that error first.
+2. Save your work once the install completes. Exit the corresponding Desktop completely, or stop that Web instance, and then start it once with the same profile. Refreshing the web page alone does not restart the background service.
+3. Check the host log of this start and confirm that no duplicate import error appears and that the Purge panel opens and reads status. No re-apply, profile deletion or dependency-directory cleanup is needed.
+4. If the new process still fails, keep the host version, the plugin version before and after the upgrade, the install entry point, and the first import error with its file location. Redact personal directories, and do not submit keys or complete configuration.
+
 ## Manually selecting the plugin source directory
 
 After downloading the Source code ZIP from GitHub or cloning, enter the directory that contains both the plugin's `package.json` and `package-lock.json`. In that directory, run the following two commands with Node.js and npm, and only point DSH at this directory once both succeed. The outer extraction directory of a downloaded ZIP may contain another same-named subdirectory.
 
 ```sh
 npm ci --omit=dev --ignore-scripts
-node --input-type=module -e "await import('./lib/index.js'); console.log('插件入口加载成功')"
+node --input-type=module -e "await import('./lib/index.js'); console.log('plugin entry loaded')"
 ```
 
 The source archive does not include runtime dependencies. If an error names a missing `yaml`, first verify the working directory and npm's exit status. For other module or syntax errors, keep the original error. When adding a release TGZ through the official CLI, the package manager resolves dependencies.
@@ -106,7 +115,7 @@ When the system npm directory is not writable, the installer keeps the original 
 4. The migrator creates a snapshot first and stores the package in a persistent directory before handing it to the DSH CLI, so a later resolution does not point at a cleaned-up temporary file.
 5. Existing prompts, rules, and other plugin configuration are not rewritten; Purge's dependency version and enablement entry point are updated, and the profile lockfile is maintained by the DSH package manager.
 6. A non-zero exit code is a failure; temporary downloads are cleaned up and persistent snapshots are kept. It does not apply automatically and does not restart DSH.
-7. When a desktop's `app/runtime` is missing or damaged during unpacking, it may keep the old link and create a link pointing at the same installation runtime; other working targets or an incomplete entity directory report a conflict. For user copies/launcher behavior when a Linux system host is read-only, see the previous section. Do not promise that the installer leaves the host directory untouched: it is **not entirely free of host-directory writes**.
+7. On Windows it verifies and repairs the desktop CLI's runtime path after unpacking, and removes old links that are verified to point at the same installation. macOS and Linux keep using relative links. Other targets or an incomplete real directory report a conflict. For user-copy/launcher behavior when a Linux system host is read-only, see the previous section. Do not promise that the installer "never writes to the host directory": it is **not entirely free of host-directory writes**.
 8. SHA256 corresponds to the Release TGZ; the entry script and bootstrap are downloaded over this repository's HTTPS master and carry no independent signature guarantee.
 
 ## Issue #7: mirror missing a version
@@ -193,19 +202,19 @@ After choosing that instance's backup, replace the trailing `status` with `rollb
 Windows Desktop: first determine the exe from the installer's error message or the actual install location; below you only need to fill in the real path on the first line. This uses an explicit process wait, because `$LASTEXITCODE` after `& exe` cannot be used to decide whether a GUI-subsystem program has finished.
 
 ```powershell
-$DshExe = Read-Host '输入当前 DSH 的 exe 完整路径（不用加引号）'
-if (-not (Test-Path -LiteralPath $DshExe -PathType Leaf)) { throw 'DSH exe 不存在' }
+$DshExe = Read-Host 'full path to the current DSH exe (quotes not needed)'
+if (-not (Test-Path -LiteralPath $DshExe -PathType Leaf)) { throw 'the DSH exe does not exist' }
 $env:DSH_HOME = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE '.dsh' }
 $env:DSH_PROFILE = if ($env:DSH_PROFILE) { $env:DSH_PROFILE } else { 'desktop' }
 $PurgeCli = Join-Path $env:DSH_HOME "profiles\$env:DSH_PROFILE\node_modules\dsh-purge-community\bin\community.js"
-if (-not (Test-Path -LiteralPath $PurgeCli)) { throw '当前 profile 未找到社区版 CLI；按说明使用校验后的恢复包' }
+if (-not (Test-Path -LiteralPath $PurgeCli)) { throw 'community CLI not found in the current profile; use a verified recovery package as described' }
 $PurgeLog = Join-Path $env:TEMP ('purge-status-' + [guid]::NewGuid().ToString('N'))
 $PreviousElectronMode = $env:ELECTRON_RUN_AS_NODE
 try {
     $env:ELECTRON_RUN_AS_NODE = '1'
     $p = Start-Process -FilePath $DshExe -ArgumentList @(('"' + $PurgeCli + '"'), 'status') -Wait -PassThru -NoNewWindow -RedirectStandardOutput "$PurgeLog.out" -RedirectStandardError "$PurgeLog.err"
     Get-Content -LiteralPath "$PurgeLog.out", "$PurgeLog.err" -Encoding UTF8
-    if ($p.ExitCode -ne 0) { throw "维护命令失败：$($p.ExitCode)" }
+    if ($p.ExitCode -ne 0) { throw "maintenance command failed: $($p.ExitCode)" }
 } finally { $env:ELECTRON_RUN_AS_NODE = $PreviousElectronMode }
 ```
 
@@ -260,7 +269,23 @@ The actual acceptance run: macOS / Windows 11, Electron 44.7.0, DSH CLI 0.2.1-rc
 
 Once a target explicitly given by `DSH_APP` / `DSH_EXE` fails verification, it stops and does not automatically switch to another application. The maintenance code does not walk mounted volumes, the working directory, or the parent directories of arbitrary arguments; supply the real path for a custom installation. When auto-discovery is explicitly requested, it may still query known default locations and system registrations, but multiple valid targets require the user to choose.
 
-An architecture-specific runtime is selected from the executing process's `process.arch`, with no cross-architecture guessing. The official CLI needs `app/runtime/primary-runtime/...`, so a new link points directly at a valid architecture subdirectory. A real existing directory, or a link pointing at another valid directory, is kept; a conflict is reported explicitly and is not overwritten automatically. For the empirical scope and reproduction steps see the [PR #78 acceptance record](pr78-runtime-integrity.md).
+An architecture-specific runtime is selected from the executing process's `process.arch`, with no cross-architecture guessing. On Windows, the CLI of an unpacked installation reads `resources/runtime` inside the same installation, or its architecture subdirectory, directly. Relative links on other platforms point directly at a valid architecture subdirectory. An existing real directory, or a link pointing at another valid directory, is kept; a conflict is reported explicitly and is not overwritten automatically. For the empirical scope and reproduction steps see the [PR #78 acceptance record](pr78-runtime-integrity.md).
+
+### Windows in-place upgrade (#413)
+
+**Migrate first, then upgrade DSH.** On an unpacked desktop that still has an older Purge installed, first update to a version that includes [PR #416](https://github.com/kingcharleslzy-ai/dsh-purge/pull/416), click "Apply" once, and confirm that the status page shows no old link or migration error before exiting completely as prompted. Updating only the plugin files does not guarantee that the old link is removed. Check this before overwriting an installation manually with the official installer as well.
+
+An old absolute directory junction still points at the new directory after the installer moves the old one. On managed Windows x64, the official signed installer upgraded from 0.2.2-rc.5 to 0.3.0-rc.1 in place: in the group that kept the old junction the new runtime came out empty, while the migrated group and the group without a junction both kept 6200 files and the pnpm entry point. That comparison used the installer's update parameters and did not operate the in-app update UI.
+
+[#280](https://github.com/kingcharleslzy-ai/dsh-purge/issues/280) and [#345](https://github.com/kingcharleslzy-ai/dsh-purge/issues/345) additionally verified 0.2.1-rc.2 → 0.2.2-rc.5. An absolute junction created by an older Purge can make the new pnpm appear and then be cleaned up, even when that junction only remains in a timestamped backup directory. The checked directories include `app.dshpurge-prev-<millisecond timestamp>` and `app.dshpurge-failed-<millisecond timestamp>`. Migration only removes old junctions that can be verified to point at this installation's runtime, and keeps the backup directories and the remaining files. After the installer returns, the Node and pnpm entry points are checked again.
+
+If an empty directory has already appeared, open "Purge → Status" on a supported Windows x64 release to confirm that the runtime has been repaired, and only then click "Apply". If the plugin cannot even be installed, check the old junctions first and then restore with the official signed installer for the same version and architecture. The user cache may still belong to the previous release; do not link it into the installation directory.
+
+**Exit DSH completely and restart it before starting a desktop update (#418).** If the old installer's handoff module was loaded during this run, the process keeps using the old code even after a hot plugin update.
+
+**Check the links inside the runtime before upgrading, too.** Even without an `app/runtime` junction, `runtime/primary-runtime`, `dependencies/node` or `dependencies/pnpm` in the old installation directory may point at the user cache. Before handing over to the official Windows updater, Purge checks the runtime trees in the installation directory, the unpacked directory and its backups, `app.asar.unpacked`, and the `app.dshpurge-next*` staging directories. The last two kinds are only inspected; their junctions are not removed automatically. When an internal link, an unknown target or a read failure is found, the site is preserved and the handoff is blocked. Record the reported path and version, confirm the link target, and never delete recursively or overwrite the installation. Running the installer manually does not go through this check.
+
+When pnpm is missing, the handoff removes those old junctions only if every junction to remove points at a verified empty directory inside this installation (`resources/runtime` or its current architecture subdirectory). If it fails midway, check the remaining paths as prompted, resolve the sharing or permission problem, and retry; junctions that were already removed do not need to be recreated. This step does not rewrite the CLI or rebuild the cache. When no update is available, first confirm that the old junctions were safely removed, and then restore the runtime with the official signed installer for the corresponding version and architecture.
 
 ### A floating download address in an old profile blocks other plugins (#164)
 

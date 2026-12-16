@@ -99,10 +99,22 @@ test("status counts come from per-patch rows, never from display groups", async 
   const markup = renderToStaticMarkup(
     React.createElement(h.PatchGroups, { state }),
   );
-  assert.match(markup, /73 \/ 73/, "显式 disabled 不计入代码组分母");
-  assert.match(markup, /0 \/ 13/, "未经确认的 skipped 仍计入工具组分母");
+  assert.match(
+    markup,
+    /73 \/ 73/,
+    "explicitly disabled rows stay out of the code denominator",
+  );
+  assert.match(
+    markup,
+    /0 \/ 13/,
+    "unconfirmed skipped rows still count in the tools denominator",
+  );
   assert.equal(h.patchGroupCounts(h.patchRowsAll(state)).denom, 86);
-  assert.doesNotMatch(markup, /3 \/ 3/, "不能按分组数当分母");
+  assert.doesNotMatch(
+    markup,
+    /3 \/ 3/,
+    "the number of display groups must never become the denominator",
+  );
 });
 
 test("summary and group headings explain drift, partial results and opt-in choices", async () => {
@@ -544,4 +556,34 @@ test("status refresh ignores late results and retries without reloading editable
     before,
   );
   await act(async () => tree.unmount());
+});
+
+test("#452 distinguishes a partial update from a mismatched component", () => {
+  const ui = harness();
+  const render = (status, files) =>
+    renderToStaticMarkup(
+      React.createElement(ui.PatchGroups, {
+        state: {
+          ai_base: "/fixture",
+          patch_status: { 37: status },
+          patch_rows: [{ id: 37, layer: "代码", status }],
+          patch_files: { 37: files },
+        },
+      }),
+    );
+  const html = render("partial", [
+    { path: "/fixture/index.js", status: "applied" },
+    { path: "/fixture/types/child-agent.js", status: "pending" },
+  ]);
+  assert.match(html, /补齐待处理的文件/);
+  assert.match(html, /types\/child-agent\.js/);
+  const bad = render("unmatched", [
+    {
+      path: "/fixture/index.js",
+      status: "unmatched",
+      error: "incomplete component",
+    },
+  ]);
+  assert.match(bad, /incomplete component/);
+  assert.doesNotMatch(bad, /host version mismatch/i);
 });

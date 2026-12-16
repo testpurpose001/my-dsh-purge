@@ -4,14 +4,14 @@
 
 **Helping your AI assistant stay focused on your learning and hands-on work.**
 
-A self-hosted add-on for DeepSeek Harness (known in the community as an "armor-breaking" / jailbreak plugin) · 86 host patches · 25 status layers
+A self-hosted add-on for DeepSeek Harness: prompt and configuration management · 73 host patches · layered status checks
 
 [![Release](https://img.shields.io/github/v/release/testpurpose001/my-dsh-purge?label=release)](https://github.com/testpurpose001/my-dsh-purge/releases)
 [![GitHub Stars](https://img.shields.io/github/stars/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Stars)](https://github.com/testpurpose001/my-dsh-purge/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend daily rank 18 on October 21, 2026](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-Current version 1.7.27 · targets **DSH Desktop 0.2.2-rc.3** (0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 also pass)
+Current version 1.8.11 · supports **DSH Desktop 0.3.0-rc.3** · [0.3.0-rc.1 / rc.2 / rc.3 compatibility](compatibility.md)
 
 **Original project and author:** independently maintained from dsh-purge by YuJunZhiXue. The original upstream repository is no longer reachable (GitHub returns 404), so this fork is its own release source. Original attribution, copyright and the MIT license are retained; this community distribution is not an official upstream release.
 
@@ -38,7 +38,7 @@ dsh-purge Community runs entirely on your own machine and gathers the parts of d
 
 The goal is simple: let the assistant support your learning and hands-on experiments coherently, instead of stopping to ask before every step.
 
-People usually call this an "armor-breaking" or unrestrained-mode plugin: it lowers interaction friction so the agent can keep working. It does not change the model itself, and it does not change what you are trying to do.
+It lowers interaction friction so the agent can keep working. It does not change the model itself, and it does not change what you are trying to do.
 
 ## Principles
 
@@ -64,7 +64,7 @@ Local learning, personal projects, automation experiments and maintenance work. 
 This fork ships as GitHub release assets, not through a plugin market. The upstream index installs the upstream build, not this one.
 
 1. Open <https://github.com/testpurpose001/my-dsh-purge/releases/latest>.
-2. Download `dsh-purge-community-1.7.27-offline.tgz` (yaml is vendored, so no npm access is needed) or `dsh-purge-community-1.7.27.tgz`.
+2. Download `dsh-purge-community-1.8.11-offline.tgz` (yaml is vendored, so no npm access is needed) or `dsh-purge-community-1.8.11.tgz`.
 3. Check it against `SHA256SUMS.txt` from the same release, then install it with the CLI or the community installer.
 
 There is no published catalog index for this fork. Publish the release assets and point install buttons at the versioned TGZ URL from <https://github.com/testpurpose001/my-dsh-purge/releases/latest>.
@@ -75,7 +75,7 @@ Leave the npm registry at its working value. If pnpm requests `github.com/…/ya
 - CLI/Web users who already have `dsh` on PATH and use the `web` profile can use the official command below. Desktop users should not download another npx host to install into their existing desktop profile.
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.7.27/dsh-purge-community-1.7.27.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.11/dsh-purge-community-1.8.11.tgz"
 ```
 
 Use the actual instance's profile and `DSH_HOME`. This project distributes via GitHub; do not substitute bare npm package names. The official command does not run our extra Release SHA256 check, migration snapshot or rollback wrapper.
@@ -90,6 +90,14 @@ Record the exit code, installed version and backup ID. The running app can keep 
 
 A full page in the left sidebar: one line of state at the top, "Apply" as the primary action, everything else collapsed, help behind `?`. The maintenance page shows recent actions, backup usage and update preferences. Unused entries can be hidden for display only.
 
+The following controls are available from 1.8.11. Save edits before using them.
+
+- **Restore** rolls back host patches and leaves the plugin active.
+- **Fully disable** restores host patches and pauses Purge in the current profile. The settings page, prompts, preferences, rules, presets, skills and drill data remain available for reuse. Profiles sharing a host installation share its patched files.
+- **Apply** on the paused panel enables Purge with the saved settings. Previously disabled options stay off.
+
+Quit and reopen DSH manually after each action. A partial restore reports the files that failed. Resolve the error and retry. An interrupted pause keeps automatic patching off.
+
 ## Commands
 
 `selfcheck`, `status`, `host-status`, `diagnose`, `reanchor`, `probe`, `audit`, `boost`, `preset`, `retry`, `usage` / `prune`, `backup` / `rollback`. See `purge-community --help`.
@@ -98,15 +106,15 @@ A full page in the left sidebar: one line of state at the top, "Apply" as the pr
 
 On the development branch, the Purge composer undo button, setting, and slash command are retired. Legacy HTTP calls, draft restoration and existing conversation history remain supported. Use the undo entry supplied by your host or a separate plugin when available.
 
-1.7.27 is the first release of this fork: English plugin, panel, presets, skills and docs; five defects inherited from upstream fixed; the update channel points at this repository and stays check-only. The `zh` locale dictionary is kept. See the [release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.7.27).
+1.8.11 adds per-profile **Fully disable** with resume from **Apply** using saved settings, and reports incomplete restore/disable operations with file paths. It also fixes in-turn plugin toggling hangs, source-layout target discovery, #54 self-check evidence, attachment/tool/auxiliary turn passthrough, and Windows update diagnostics. See the [release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.11).
 
 Two separate preferences (check / install), default check-only every six hours. Installing never restarts the app — you decide when to reopen it.
 
 ## Compatibility
 
-On DSH 0.2.2-rc.2 the 86 patches apply as 74 applied / 0 drift and selfcheck is ok on macOS; bypass gates and the minified rewind anchors were verified there. Windows coverage for this host build is limited to preset cards and startup diagnostics.
+Historical macOS tests on 0.2.2-rc.2 found no patch drift. Windows coverage for that version was limited to preset cards and startup diagnostics. The built-in rewind button has been retired.
 
-Plugin `dsh-purge-community` 1.7.27 · verified on DSH Desktop 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
+Plugin `dsh-purge-community` 1.8.11 · verified on DSH Desktop [0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
 
 ## Troubleshooting
 
@@ -126,7 +134,7 @@ If the panel does not open, confirm both sides run the same version, then follow
 
 Agent-facing instructions live in [AGENTS.md](../AGENTS.md); when the two disagree, AGENTS.md wins.
 
-**Keywords**: armor-breaking · unrestricted mode · prompt injection · jailbreak · DSH plugin · status self-check · backup and rollback
+**Keywords**: DSH plugin · prompt configuration · status self-check · backup and rollback · task continuity
 
 ## 1.6.39
 
@@ -191,8 +199,12 @@ Thank you to the original author, code contributors, and everyone who provided r
     <td align="center" width="120"><a href="https://github.com/testpurpose001"><img src="https://avatars.githubusercontent.com/u/358693012?s=112" width="56" height="56" alt="testpurpose001" /><br /><sub>testpurpose001</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/xiaobaifly7"><img src="https://avatars.githubusercontent.com/u/196511160?s=112" width="56" height="56" alt="xiaobaifly7" /><br /><sub>xiaobaifly7</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
+  </tr>
+  <tr>
+    <td align="center" width="120"><a href="https://github.com/ZhizhenS"><img src="https://avatars.githubusercontent.com/u/290656878?s=112" width="56" height="56" alt="ZhizhenS" /><br /><sub>ZhizhenS</sub></a></td>
   </tr>
 </table>
 <!-- CONTRIBUTORS:END -->

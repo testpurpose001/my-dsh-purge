@@ -53,6 +53,6 @@ test('audit read permission errors are visible, not an empty history', {skip:pro
   const home=fs.mkdtempSync(path.join(os.tmpdir(),'purge-audit-unreadable-'));
   const dir=path.join(home,'dsh-purge-community');fs.mkdirSync(dir);
   const file=path.join(dir,'audit.jsonl');fs.writeFileSync(file,'private',{mode:0o000});
-  try { assert.throws(()=>readAudit({home}),/审计日志读取失败/); }
+  try { assert.throws(()=>readAudit({home}),/reading the audit log failed/); }
   finally {fs.chmodSync(file,0o600);fs.rmSync(home,{recursive:true,force:true});}
 });

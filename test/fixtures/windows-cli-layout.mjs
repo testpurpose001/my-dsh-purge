@@ -25,6 +25,7 @@ function archive(body) {
 }
 
 export function checkWindowsLayouts(shim, electron) {
+  // Space + CJK in the temp prefix on purpose: the CLI shim must survive both.
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'DSH CLI 空格 '));
   try {
     fs.writeFileSync(path.join(root, 'dsh.cmd'), shim);

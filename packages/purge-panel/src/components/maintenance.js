@@ -50,7 +50,11 @@ export function StatusExtras() {
         body: JSON.stringify({ enabled: !boost }),
       });
       setBoost(!!r.enabled);
-      setNotice(r.enabled ? "Enabled; takes effect after restart" : "Disabled; takes effect after restart");
+      setNotice(
+        r.enabled
+          ? "Enabled; takes effect after restart"
+          : "Disabled; takes effect after restart",
+      );
     } catch (e) {
       setNotice(e.message);
     }
@@ -174,7 +178,8 @@ export function StatusExtras() {
         Btn,
         {
           tiny: true,
-          title: "Generate a one-shot probe: check in your next reply whether the model echoes the marker verbatim",
+          title:
+            "Generate a one-shot probe: check in your next reply whether the model echoes the marker verbatim",
           onClick: async () => {
             try {
               const r = await apiJson("/dsh-purge/probe", {
@@ -245,7 +250,10 @@ export function maintenanceNotice(op, result) {
     );
   if (op === "update") {
     if (result.applied === false || result.skipped)
-      return result.note || "No new version was installed; the current installation is unchanged.";
+      return (
+        result.note ||
+        "No new version was installed; the current installation is unchanged."
+      );
     if (result.applied || result.needRestart || result.restart_required) {
       const version =
         result.release?.version || result.localVersion || result.remoteVersion;
@@ -340,7 +348,10 @@ export function UpdatePreferences({
               className: "dshpp-updch-open",
               disabled: saving,
               onClick: () => onOpenChannel(),
-              title: tr("updch.title", "Update channel: proxy and GitHub token"),
+              title: tr(
+                "updch.title",
+                "Update channel: proxy and GitHub token",
+              ),
             },
             tr("updch.open", "Update channel"),
           )
@@ -760,7 +771,11 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
     h(
       "div",
       { className: "dshpp-row" },
-      h(Btn, { disabled: busy, onClick: () => run("check") }, "Check community updates"),
+      h(
+        Btn,
+        { disabled: busy, onClick: () => run("check") },
+        "Check community updates",
+      ),
       h(
         Btn,
         {
@@ -778,7 +793,9 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
                     ),
                   )}`,
               );
-              setNotice(lines.length ? lines.join("\n") : "No recorded actions yet");
+              setNotice(
+                lines.length ? lines.join("\n") : "No recorded actions yet",
+              );
             } catch (e) {
               setNotice(e.message);
             }

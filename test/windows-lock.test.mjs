@@ -72,19 +72,19 @@ test("renaming is rejected while an exclusive handle is held and succeeds after 
   await holder.ready;
   try {
     const blocked = tryRename(source, target);
-    assert.equal(blocked.ok, false, "被占用时改名必须失败，否则会动到宿主正在读的归档");
+    assert.equal(blocked.ok, false, "while the file is in use the rename must fail, otherwise the archive the host is reading gets moved");
     assert.ok(
       ["EPERM", "EBUSY", "EACCES", "EUNKNOWN"].includes(blocked.code),
-      `期望占用类错误码，实际 ${blocked.code}`,
+      `expected a sharing-violation error code, got ${blocked.code}`,
     );
-    assert.equal(fs.existsSync(source), true, "失败后原文件必须原地不动");
-    assert.equal(fs.existsSync(target), false, "失败后不得留下半个备份");
+    assert.equal(fs.existsSync(source), true, "after a failure the original file must stay in place");
+    assert.equal(fs.existsSync(target), false, "after a failure no half-written backup may be left behind");
   } finally {
     await holder.stop();
   }
 
   const after = tryRename(source, target);
-  assert.equal(after.ok, true, "释放后同一次改名必须成功");
+  assert.equal(after.ok, true, "the same rename must succeed once the handle is released");
   assert.equal(fs.readFileSync(target, "utf8"), "ARCHIVE-BYTES");
 });
 
@@ -112,7 +112,7 @@ test("polling retry: repeated failures while locked, then the first attempt afte
     await new Promise((r) => setTimeout(r, 100));
   }
 
-  assert.ok(failures >= 3, `至少经历三次占用失败，实际 ${failures}`);
-  assert.equal(succeeded, true, "释放后轮询必须收敛到成功");
+  assert.ok(failures >= 3, `expected at least three sharing failures, got ${failures}`);
+  assert.equal(succeeded, true, "polling must converge on success after the release");
   assert.equal(fs.readFileSync(target, "utf8"), "ARCHIVE");
 });

@@ -37,6 +37,7 @@ let plugin,
 const responses = {
   "/dsh-purge/status": {
     ok: true,
+    paused: false,
     surface: "desktop",
     ai_base: "/fixture",
     patches_total: 68,
@@ -72,7 +73,7 @@ const responses = {
     patch: { applied: 74, total: 82 },
     layers: [
       {
-        title: "沙箱 confine 直通",
+        title: "Sandbox confine pass-through",
         kind: "host",
         ids: [15],
         ok: true,
@@ -81,7 +82,7 @@ const responses = {
         total: 1,
       },
       {
-        title: "文件系统围栏禁用",
+        title: "Filesystem fence disabled",
         kind: "host",
         ids: [16],
         ok: false,
@@ -258,8 +259,8 @@ win.confirm = () => true;
     "boost toggle renders next to the self-check",
   );
   assert(
-    selfcheckTree.includes("沙箱 confine 直通") &&
-      selfcheckTree.includes("文件系统围栏禁用"),
+    selfcheckTree.includes("Sandbox confine pass-through") &&
+      selfcheckTree.includes("Filesystem fence disabled"),
     "self-check renders every layer reported by /dsh-purge/selfcheck",
   );
   assert(
@@ -296,6 +297,133 @@ win.confirm = () => true;
   assert(
     !writes.some((x) => /apply|restart|revert/.test(x.path)),
     "maintenance never applies host patches or restarts DSH",
+  );
+  // Simulate rejection of the first read after a host reload. Unknown
+  // settings must not become a checked, disabled switch or a silent write.
+  const cfg = "/dsh-purge/inject-config";
+  const originalFetch = sandbox.fetch;
+  let reads = 0;
+  sandbox.fetch = async (url, init = {}) => {
+    if (
+      new URL(url, "http://test").pathname === cfg &&
+      init.method !== "POST"
+    ) {
+      reads++;
+      if (reads === 1)
+        return {
+          ok: false,
+          status: 503,
+          text: async () =>
+            JSON.stringify({ error: "owner service unavailable" }),
+        };
+    }
+    return originalFetch(url, init);
+  };
+  const click = async (label) =>
+    act(async () => {
+      button(label).props.onClick();
+      await new Promise((r) => setTimeout(r, 15));
+    });
+  const injection = () =>
+    root
+      .findAllByType("label")
+      .find((x) => x.children.includes("启用注入"))
+      ?.findByType("input");
+  const before = writes.length;
+  // Tab labels are literal English in the shipped page shell (src/components/page.js TABS).
+  await click("Prompt");
+  assert.equal(injection(), undefined);
+  assert.match(JSON.stringify(tree.toJSON()), /owner service unavailable/);
+  responses[cfg] = { ok: true, config: {} };
+  await click("重新读取注入设置");
+  assert.equal(injection(), undefined, "missing boolean is not a default");
+  responses[cfg] = { ok: true, config: { enabled: false } };
+  await click("重新读取注入设置");
+  assert.equal(writes.length, before);
+  assert.equal(injection().props.checked, false);
+  assert.equal(injection().props.disabled, false);
+  for (const enabled of [true, false]) {
+    responses[cfg] = { ok: true, config: { enabled } };
+    await act(async () => {
+      await injection().props.onChange({ target: { checked: enabled } });
+    });
+    assert.equal(injection().props.checked, enabled);
+    assert.equal(injection().props.disabled, false);
+    assert.deepEqual(writes.at(-1), { path: cfg, body: { enabled } });
+  }
+  assert.equal(writes.length, before + 2);
+  await click("Status");
+  assert.doesNotMatch(JSON.stringify(tree.toJSON()), /Status read failed/);
+  const visible = () => JSON.stringify(tree.toJSON());
+  const restore = "/dsh-purge/revert";
+  const status = responses["/dsh-purge/status"];
+  responses[restore] = { ok: true, errors: 2 };
+  await click("还原");
+  assert.match(visible(), /还原未完成.*2/);
+  assert.doesNotMatch(visible(), /"已完成"|宿主文件已还原/);
+  responses[restore] = {
+    ok: true,
+    errors: 0,
+    shim: { runtime: { cmd: "error:EACCES" } },
+  };
+  await click("还原");
+  assert.match(visible(), /runtime.*cmd.*EACCES/);
+  responses[restore] = { ok: true, complete: true, errors: 0 };
+  await click("还原");
+  assert.match(visible(), /插件仍启用/);
+  const beforePause = writes.length;
+  win.confirm = () => false;
+  await click("完全停用");
+  assert.equal(writes.length, beforePause);
+  win.confirm = () => true;
+  const pause = "/dsh-purge/pause";
+  responses[pause] = {
+    ok: false,
+    complete: false,
+    error: "index.js · bad backup",
+  };
+  Object.assign(status, { paused: true, pause_phase: "restoring" });
+  await click("完全停用");
+  assert.match(visible(), /index.js · bad backup/);
+  assert.match(visible(), /上次操作未完成/);
+  assert.doesNotMatch(visible(), /已完全停用/);
+  responses[pause] = { ok: true, complete: true, paused: true };
+  Object.assign(status, {
+    pause_phase: "paused",
+    pause_restart_required: true,
+  });
+  await click("重试停用");
+  assert.match(visible(), /请完整退出并重开/);
+  assert.equal(button("Prompt"), undefined);
+  assert.equal(button("还原"), undefined);
+  assert.equal(button("应用").props.disabled, false);
+  assert.deepEqual(writes.at(-1), { path: pause, body: {} });
+  assert.doesNotMatch(visible(), /已完全停用/);
+  status.pause_restart_required = false;
+  await act(async () => {
+    root.findByProps({ className: "dshpp-scan" }).props.onClick();
+    await new Promise((r) => setTimeout(r, 15));
+  });
+  assert.match(visible(), /已完全停用/);
+  const apply = "/dsh-purge/apply";
+  responses[apply] = {
+    ok: true,
+    complete: false,
+    resume_errors: ["runtime/dsh.cmd · EACCES"],
+  };
+  status.pause_phase = "applying";
+  await click("应用");
+  assert.match(visible(), /runtime\/dsh.cmd · EACCES/);
+  assert.equal(button("应用").props.disabled, false);
+  responses[apply] = { ok: true, complete: true, resumed: true };
+  Object.assign(status, { paused: false, resume_restart_required: true });
+  await click("应用");
+  assert.deepEqual(writes.at(-1), { path: apply, body: { resume: true } });
+  assert.match(visible(), /已按原配置应用/);
+  assert.equal(button("应用").props.disabled, true);
+  assert.deepEqual(
+    writes.slice(beforePause).map((x) => x.path),
+    [pause, pause, apply, apply],
   );
   await act(async () => tree.unmount());
   for (const life of lifecycle.reverse())

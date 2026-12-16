@@ -9,6 +9,7 @@
 // Run: node --test test/http-handlers-target.test.mjs
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
+import { manualApplyProfileError } from "../lib/apply-gate.js";
 import { diskFs } from "../lib/extract-asar.js";
 import { removeTreeNoFollowSync } from "../lib/remove-tree.js";
 import os from "node:os";
@@ -108,7 +109,7 @@ function makeInstall(root, { layout = "next", complete = true, identity = null }
   return { resources, physicalHost, sealedHost, home };
 }
 
-async function boot(fx, { maintenanceOnly = false } = {}) {
+async function boot(fx, { maintenanceOnly = false, startup = false } = {}) {
   const saved = {
     DSH_HOME: process.env.DSH_HOME,
     DSH_BASE: process.env.DSH_BASE,
@@ -137,13 +138,14 @@ async function boot(fx, { maintenanceOnly = false } = {}) {
   }
   await ctx.plugin(Connection);
   await ctx.plugin(Web);
-  if (maintenanceOnly) apply(ctx, { enabled: false });
+  if (startup) apply(ctx, {enabled:true, autoApplyOnStart:true});
+  else if (maintenanceOnly) apply(ctx, { enabled: false });
   else installWebServer(ctx, {});
   await new Promise((resolve) => setTimeout(resolve, 250));
 
-  const read = async (name) => {
+  const read = async (name, { method = "GET", expected = 200 } = {}) => {
     const spec = ctx.webServer.routes.get("/dsh-purge/" + name);
-    assert.ok(spec, `路由 /dsh-purge/${name} 未注册`);
+    assert.ok(spec, `route /dsh-purge/${name} is not registered`);
     const response = {
       headers: {},
       setHeader() {},
@@ -154,8 +156,11 @@ async function boot(fx, { maintenanceOnly = false } = {}) {
         this.body = body;
       },
     };
-    await spec.handler({ method: "GET", headers: { host: "127.0.0.1:3080" } }, response);
-    assert.equal(response.code, 200, String(response.body).slice(0, 300));
+    await spec.handler({
+      method, headers: { host: "127.0.0.1:3080" },
+      async *[Symbol.asyncIterator]() { yield Buffer.from("{}"); },
+    }, response);
+    assert.equal(response.code, expected, String(response.body).slice(0, 300));
     return JSON.parse(response.body);
   };
 
@@ -166,7 +171,7 @@ async function boot(fx, { maintenanceOnly = false } = {}) {
       else process.env[key] = value;
     }
   };
-  return { read, dispose };
+  return { read, dispose, routes:ctx.webServer.routes };
 }
 
 test("NEXT layout: with DSH_BASE pointing at the archive, all three handlers land on the physical app", async () => {
@@ -177,16 +182,16 @@ test("NEXT layout: with DSH_BASE pointing at the archive, all three handlers lan
     const check = await read("selfcheck");
     const diagnose = await read("diagnose");
 
-    assert.equal(same(status.ai_base, fx.physicalHost), true, "status 必须读物理 app");
-    assert.equal(same(check.host, fx.physicalHost), true, "selfcheck 必须读物理 app");
-    assert.equal(same(diagnose.ai_base, fx.physicalHost), true, "diagnose 必须读物理 app");
+    assert.equal(same(status.ai_base, fx.physicalHost), true, "status must read the physical app");
+    assert.equal(same(check.host, fx.physicalHost), true, "selfcheck must read the physical app");
+    assert.equal(same(diagnose.ai_base, fx.physicalHost), true, "diagnose must read the physical app");
 
     // all three agree with each other instead of each reading its own source
     assert.equal(same(status.ai_base, check.host), true);
     assert.equal(same(check.host, diagnose.ai_base), true);
 
     // The archive is still on disk: this evidence must be kept and must not vanish just because we land on the physical app
-    assert.equal(status.asar_still_sealed, true, "归档仍在时必须如实呈现");
+    assert.equal(status.asar_still_sealed, true, "a sealed archive must be reported as it is");
   } finally {
     await dispose();
   }
@@ -215,18 +220,18 @@ test("physical app missing components: all three handlers report the same missin
     const check = await read("selfcheck");
     const diagnose = await read("diagnose");
 
-    assert.equal(same(status.ai_base, fx.physicalHost), true, "缺失诊断也要落在物理 app 上");
+    assert.equal(same(status.ai_base, fx.physicalHost), true, "even the missing-component diagnostic must land on the physical app");
     assert.equal(same(check.host, fx.physicalHost), true);
     assert.equal(same(diagnose.ai_base, fx.physicalHost), true);
 
     // The absence must be a visible broken, not treated as no-host and not silently passed
     const layoutLayer = (check.layers || []).find((layer) => layer.kind === "layout");
-    assert.ok(layoutLayer, "selfcheck 必须给出 layout 层");
-    assert.notEqual(layoutLayer.state, "ok", "缺组件的夹具不得报 ok");
+    assert.ok(layoutLayer, "selfcheck must report a layout layer");
+    assert.notEqual(layoutLayer.state, "ok", "a fixture with missing components must not report ok");
 
     // Even with components missing the target is still reported (not "unlocated"); the missing-component verdict is expressed by compatibility
-    assert.notEqual(status.ai_base, "", "缺件时仍应给出目标");
-    assert.equal(status.compatibility.layout_found, false, "缺件必须被承认");
+    assert.notEqual(status.ai_base, "", "the target must still be reported when components are missing");
+    assert.equal(status.compatibility.layout_found, false, "the missing component must be admitted");
   } finally {
     await dispose();
   }
@@ -239,14 +244,14 @@ test("the status endpoint's qualification verdict comes from the real logic, not
   try {
     const status = await read("status");
     const compat = status.compatibility;
-    assert.ok(compat, "status 必须返回 compatibility");
+    assert.ok(compat, "status must return compatibility");
 
     assert.equal(compat.kernel.version, "0.2.1-rc.2");
-    assert.equal(compat.kernel.qualified, true, "rc.2 命中内核清单");
+    assert.equal(compat.kernel.qualified, true, "rc.2 hits the kernel list");
     assert.equal(compat.host_family, "next");
-    assert.equal(compat.family_qualified, false, "NEXT 家族整体未验证");
-    assert.equal(compat.qualified, false, "两层都过才算 qualified");
-    assert.equal(compat.level, "kernel-verified", "不能报 qualified，也不能笼统报 unverified");
+    assert.equal(compat.family_qualified, false, "the NEXT family as a whole is unverified");
+    assert.equal(compat.qualified, false, "both layers must pass to count as qualified");
+    assert.equal(compat.level, "kernel-verified", "neither report qualified nor a blanket unverified");
 
     // diagnose uses the same verdict logic and must not compute its own
     const diagnose = await read("diagnose");
@@ -272,25 +277,25 @@ test("the missing-component diagnosis is cross-consistent across the three handl
 
     // 2) same missing-component verdict: the host was located but is incomplete — the layout layer should report the gap,
     //    not fall back to "unlocated" (missing_ai_base means the latter).
-    assert.notEqual(status.ai_base, "", "缺件时仍应给出目标，而不是当成未定位");
-    assert.equal(status.compatibility.layout_found, false, "status 必须承认缺件");
+    assert.notEqual(status.ai_base, "", "the target must still be reported when components are missing, not treated as unlocated");
+    assert.equal(status.compatibility.layout_found, false, "status must admit the missing component");
     const layout = (check.layers || []).find((l) => l.kind === "layout");
-    assert.ok(layout, "selfcheck 必须给出 layout 层");
-    assert.notEqual(layout.state, "ok", "selfcheck 不得把缺件报成 ok");
+    assert.ok(layout, "selfcheck must report a layout layer");
+    assert.notEqual(layout.state, "ok", "selfcheck must not report a missing component as ok");
 
     // 3) all three must agree on "missing components": they all accept this physical target and all agree it is incomplete
     const diag = await read("diagnose");
-    assert.equal(same(diag.ai_base, status.ai_base), true, "diagnose 必须与 status 同目标");
+    assert.equal(same(diag.ai_base, status.ai_base), true, "diagnose must target the same thing as status");
     assert.equal(
       diag.compatibility.layout_found,
       status.compatibility.layout_found,
-      "diagnose 与 status 的缺件判断必须一致",
+      "diagnose and status must agree on the missing-component verdict",
     );
-    assert.equal(diag.compatibility.layout_found, false, "缺件夹具必须被判为 layout 缺失");
+    assert.equal(diag.compatibility.layout_found, false, "the missing-component fixture must be judged as layout missing");
     assert.equal(
       diag.compatibility.level,
       status.compatibility.level,
-      "diagnose 与 status 的兼容级别必须一致",
+      "diagnose and status must agree on the compatibility level",
     );
   } finally {
     await dispose();
@@ -426,4 +431,153 @@ test("#90 real file diagnostics keep partial, missing and unreadable targets out
     await check("applied");
     assert.equal(fs.readFileSync(path.join(fx.home,"prompt-inject.md"),"utf8"),before);
   } finally { await dispose(); }
+});
+
+test("#378 desktop Apply rejects ambiguous and non-desktop profiles before extraction", async () => {
+  const fx = makeInstall(path.join(TMP, "profiles-guard"), { layout: "official" });
+  for (const name of ["headless", "web", "tui", "bili-duty"])
+    write(path.join(fx.home, "profiles", name, "package.json"), "{}");
+  const archive = path.join(fx.resources, "app.asar");
+  const before = fs.readFileSync(archive);
+  const sentinel = write(path.join(fx.resources, "app", "owner.txt"), "existing app");
+  const { read, dispose } = await boot(fx);
+  try {
+    for (const name of ["", "web"]) {
+      if (name) process.env.DSH_PROFILE = name;
+      else delete process.env.DSH_PROFILE;
+      const result = await read("apply", {method:"POST", expected:409});
+      assert.equal(result.ok, false);
+      assert.match(result.error, name ? new RegExp("profile is " + name) : /could not be determined uniquely/);
+      assert.deepEqual(fs.readFileSync(archive), before);
+      assert.equal(fs.readFileSync(sentinel, "utf8"), "existing app");
+      assert.equal(fs.readFileSync(path.join(fx.home, "prompt-inject.md"), "utf8"), "fixture\n");
+      assert.equal(fs.existsSync(path.join(fx.home, "dsh-purge", "unpacked-asar.json")), false);
+    }
+  } finally { await dispose(); }
+});
+
+test("#378 preflight keeps the selected desktop and npm Web profiles separate", () => {
+  const fx = makeInstall(path.join(TMP, "profiles-positive"));
+  const state = {surface:"desktop", ai_base:fx.physicalHost, dsh_home:fx.home};
+  const check = (profile, surface = "desktop", target = state) => manualApplyProfileError(target, {
+    env: {DSH_PROFILE:profile, DSH_SURFACE:surface}, argv:["node", "main.js"]
+  });
+  assert.equal(check("desktop"), "");
+  for (const name of ["web", "tui", "headless", "bili-duty"])
+    write(path.join(fx.home, "profiles", name, "package.json"), "{}");
+  assert.equal(check("desktop"), "");
+  assert.equal(check("bili-duty"), "");
+  for (const name of ["web", "tui", "headless"]) assert.match(check(name), /was blocked/);
+  assert.match(check("desktop", "web"), /was blocked/);
+  assert.match(check("missing"), /was not found/);
+  const web = {surface:"web", ai_base:path.join(TMP, "npm"), dsh_home:fx.home};
+  assert.equal(check("web", "web", web), "");
+  assert.match(check("web", "desktop", web), /disagree/);
+});
+
+test("pause restores the selected desktop, keeps personal files and stops all five entries after reload", async () => {
+  const fx = makeInstall(path.join(TMP, "pause-profile"));
+  const file = path.join(fx.physicalHost, "dsh-agent-instructions/lib/index.js");
+  const samples = {
+    "profiles/desktop/cordis.patch.yml": "[]\n",
+    "profiles/desktop/node_modules/other-plugin/config.json": "{}\n",
+    "prompt-inject.md": "personal prompt\r\n",
+    "presets/mine.yml": "custom",
+    ".agent-presets/unrestricted/agent.cordis.yml": "# [dsh-purge] personal edit",
+    ".agent-presets/unrestricted/agent.cordis.yml.dshpurge.bak": "# old preset",
+    "skills/mine/SKILL.md": "test",
+    "dsh-purge/tuning.json": '{"boost":false}',
+    "dsh-purge/rules.json": "[]",
+    "profiles/web/package.json": "{}",
+  };
+  for (const [name, text] of Object.entries(samples)) write(path.join(fx.home, name), text);
+  write(file + ".dshpurge.bak", "// original");
+  write(file, "// [dsh-purge] fixture");
+  const first = await boot(fx);
+  try {
+    assert.equal((await first.read("lifecycle")).paused, false);
+    const result = await first.read("pause", {method:"POST"});
+    assert.equal(result.complete, true);
+    assert.equal(result.reverted, 1);
+    assert.equal(fs.readFileSync(file, "utf8"), "// original");
+    assert.equal((await first.read("status")).pause_restart_required, true);
+    await first.read("override", {method:"POST", expected:409});
+  } finally { await first.dispose(); }
+
+  const second = await boot(fx, {startup:true});
+  try {
+    const status = await second.read("status");
+    assert.equal(status.pause_phase, "paused");
+    assert.equal(status.pause_restart_required, false);
+    assert.equal(second.routes.has("/dsh-purge/community"), false);
+    assert.equal(second.routes.has("/dsh-purge/rules"), false);
+    assert.equal(second.routes.has("/dsh-purge/skills"), false);
+    await second.read("override");
+    const {pauseState} = await import("../lib/pause-state.mjs");
+    const {reapplyInstalled} = await import("../lib/reapply.js");
+    assert.equal(pauseState({get:()=>({dir:path.join(fx.home,"profiles/web")})}).paused,false);
+    assert.equal((await reapplyInstalled()).skipped, "paused");
+    for (const entry of ["presets-plugin","redteam/index","redteam/store","redteam/ui"]) {
+      const plugin = await import("../lib/" + entry + ".js");
+      await plugin.apply({get:()=>undefined, effect:assert.fail, provide:assert.fail, inject:assert.fail, on:assert.fail});
+    }
+    assert.equal((await second.read("pause", {method:"POST"})).ok, true);
+    for (const [name, text] of Object.entries(samples))
+      assert.equal(fs.readFileSync(path.join(fx.home,name),"utf8"),text,name);
+  } finally { await second.dispose(); }
+});
+
+test("partial restore, missing backup and interrupted resume stay visible and retryable", async () => {
+  const fx = makeInstall(path.join(TMP, "pause-partial"));
+  const file = path.join(fx.physicalHost, "dsh-agent-instructions/lib/index.js");
+  const backup = file + ".dshpurge.bak";
+  write(file, "// [dsh-purge] fixture");
+  const {read, dispose} = await boot(fx);
+  try {
+    const failed = await read("revert", {method:"POST",expected:500});
+    assert.equal(failed.ok,false);
+    assert.equal(failed.complete,false);
+    assert.ok(failed.error.includes(backup));
+    assert.equal(failed.paused,false);
+    write(backup,"");
+    const partial = await read("pause", {method:"POST",expected:500});
+    assert.equal(partial.ok,false);
+    assert.ok(partial.errors > 0);
+    assert.match(partial.error,/index\.js/);
+    assert.equal(fs.readFileSync(file,"utf8"),"// [dsh-purge] fixture");
+    assert.equal((await read("lifecycle")).pause_phase,"restoring");
+    write(backup,"// [dsh-purge] stale");
+    const stale = await read("pause", {method:"POST",expected:500});
+    assert.match(stale.error,/Backup still carries Purge patch markers/);
+    assert.equal(fs.readFileSync(file,"utf8"),"// [dsh-purge] fixture");
+    write(backup,"// fixed");
+    assert.equal((await read("pause",{method:"POST"})).complete,true);
+    const {beginTransition,pauseFile} = await import("../lib/pause-state.mjs");
+    const finish = beginTransition(null,"applying");
+    assert.equal((await read("lifecycle")).pause_phase,"applying");
+    assert.equal((await read("pause",{method:"POST"})).complete,true);
+    assert.throws(finish,/The pause state changed/);
+    const resume = beginTransition(null,"applying");
+    resume();
+    assert.equal((await read("lifecycle")).paused,false);
+    write(pauseFile(),"{");
+    assert.match((await read("lifecycle")).pause_error,/cannot read the pause marker/);
+    assert.equal((await read("pause",{method:"POST",expected:500})).ok,false);
+    assert.equal(fs.readFileSync(pauseFile(),"utf8"),"{");
+  } finally {await dispose();}
+});
+
+test("restore refuses an incomplete host and reports nested launcher failures", async () => {
+  const fx = makeInstall(path.join(TMP,"pause-incomplete"),{complete:false});
+  const {read, dispose} = await boot(fx);
+  try {
+    const failure = await read("revert",{method:"POST",expected:500});
+    assert.equal(failure.ok,false);
+    assert.match(failure.error,/dsh-agent-instructions/);
+    const {operationErrors} = await import("../lib/restore-host.mjs");
+    const errors = operationErrors({dir:"runtime",cleaned:["deleted:a","delete_failed:b:locked"],cmd:"error:EACCES",ps1:"missing"});
+    assert.equal(errors.length,2);
+    assert.match(errors.join("\n"),/runtime.*locked/);
+    assert.match(errors.join("\n"),/cmd.*EACCES/);
+  } finally {await dispose();}
 });

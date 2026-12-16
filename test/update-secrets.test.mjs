@@ -13,6 +13,7 @@ test('credential creation, replacement and legacy migration keep contents and re
   try{
     if(process.platform==='win32')ps(`$p=${q(root)};$a=Get-Acl -LiteralPath $p;$a.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new([Security.Principal.SecurityIdentifier]::new('S-1-5-32-545'),'ReadAndExecute','ContainerInherit,ObjectInherit','None','Allow'));Set-Acl -LiteralPath $p -AclObject $a`);
     const file=path.join(root,'update-channel.json');
+    // Non-ASCII proxy credentials on purpose: redaction must work on a CJK user/password.
     const first='{"githubToken":"FAKE_FIXTURE_TOKEN_0000000000","proxyUrl":"http://fixture用户:fake口令@localhost:7890"}\n';
     writeSecretFile(file,first);check(file);assert.equal(fs.readFileSync(file,'utf8'),first);
     writeSecretFile(file,first.replace('0000000000','1111111111'));check(file);

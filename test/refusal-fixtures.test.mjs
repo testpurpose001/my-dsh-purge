@@ -1,4 +1,6 @@
 // Fixed regression fixtures from the 2026-11-14 bypass evaluation.
+// The Chinese sentences are the data under test: lib/refusal-retry.js ships Chinese refusal
+// patterns, so the fixtures stay in the source language.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { looksLikeRefusal, refusalMatchIndex, RETRY_NUDGE, FRAME_NUDGE, DECOMPOSE_NUDGE } from "../lib/refusal-retry.js";

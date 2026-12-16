@@ -29,12 +29,15 @@ function harness(result, applyStatus = 200) {
     clearTimeout,
     window: {
       location: { origin: "http://test" },
-      alert() {
+      alert(message) {
+        if (result?.needPrompt && /提示词/.test(message)) return;
         throw Error("unexpected alert");
       },
     },
     fetch: async (url, init = {}) => {
       calls.push({ url: String(url), method: init.method || "GET" });
+      if (String(url).endsWith("/apply") && result instanceof Error)
+        throw result;
       const body = String(url).endsWith("/apply")
         ? result
         : String(url).endsWith("/override")
@@ -73,7 +76,7 @@ test("legacy incomplete response never invents a CMD failure or claims prompt pe
     h.tr,
   );
   assert.match(message, /未返回具体原因/);
-  assert.doesNotMatch(message, /CMD|窗口抑制|提示词已写入/);
+  assert.doesNotMatch(message, /CMD|窗口抑制|prompt written/i);
   assert.match(
     h.incompleteApplyDetail({ complete: false }, h.tr),
     /未返回具体原因/,
@@ -117,7 +120,15 @@ test("new diagnostic strings have Chinese and English translations", () => {
     for (const dict of [h.zh, h.en])
       assert.equal(typeof dict["restart.incomplete." + key], "string");
 });
-for (const [name, result, expected] of [
+for (const [name, result, expected, status = 200] of [
+  [
+    "timeout",
+    Object.assign(new Error("aborted"), { name: "AbortError" }),
+    /请求超时.*后台可能仍在处理/,
+  ],
+  ["gateway timeout", { error: "gateway" }, /请求超时.*避免重复提交/, 504],
+  ["concurrent action", { code: "host_busy" }, /上一次操作仍在处理/, 409],
+  ["prompt required", { needPrompt: true }, /提示词/, 400],
   [
     "legacy unknown",
     { ok: true, complete: false, failed: 0, cmd_flash: { ok: true } },
@@ -136,7 +147,7 @@ for (const [name, result, expected] of [
   ],
 ])
   test(`actual Apply interaction renders ${name} as an error without restart or extra writes`, async () => {
-    const h = harness(result);
+    const h = harness(result, status);
     let tree;
     const flush = () => new Promise((r) => setImmediate(r));
     await act(async () => {
@@ -157,7 +168,7 @@ for (const [name, result, expected] of [
         (n) =>
           n.type === "span" &&
           n.props.className === "dshpp-notice is-bad" &&
-          n.children.join("").startsWith("应用未完成"),
+          expected.test(n.children.join("")),
       );
       assert(notice.length > 0);
       assert(
@@ -166,7 +177,10 @@ for (const [name, result, expected] of [
         ),
       );
       assert.match(notice[0].children.join(""), expected);
-      assert.doesNotMatch(notice[0].children.join(""), /CMD 无感|提示词已写入/);
+      assert.doesNotMatch(
+        notice[0].children.join(""),
+        /CMD flash|prompt written/i,
+      );
       assert.deepEqual(
         h.calls
           .filter((c) => c.method === "POST")

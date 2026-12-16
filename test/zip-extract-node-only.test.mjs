@@ -81,7 +81,7 @@ test("the external-extraction-tool entry point and the unused directory-listing 
   // If these symbols are reintroduced, either the external-tool fallback chain is back (missing the three guards)
   // or an export nobody calls was added.
   for (const name of ["unzipTools", "listZipFile", "listZipEntries"]) {
-    assert.equal(typeof zipModule[name], "undefined", `${name} 应已删除`);
+    assert.equal(typeof zipModule[name], "undefined", `${name} should have been removed`);
   }
   assert.equal(typeof zipModule.extractZipArchive, "function");
   assert.equal(typeof zipModule.extractZipBuffer, "function");

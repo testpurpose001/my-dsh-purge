@@ -1,8 +1,143 @@
+# 1.8.11
+
+Per-profile "fully disable" and restore from the saved configuration, with restore/disable failures
+reported truthfully; fixes the in-session plugin-switch hang (#479), source-layout targeting (#455),
+#54 self-check evidence (#476), lost attachment/tool turns (#469) and Windows installer diagnostics (#473).
+[Details](docs/releases/1.8.11.md)
+
+# 1.8.10
+
+Adapts to DSH 0.3.0-rc.3: the three post-signing native modules of all four official builds are pinned
+by archive header, relative path and full SHA-256, rc.3 joins the compatibility matrix and split-module
+routing, and the Windows alternate installer is supported.
+[Details](docs/releases/1.8.10.md)
+
+# 1.8.9
+
+Moves the default prompt to the q74 candidate (37,204 B) and neutralises the wording of
+`README` / `AGENTS`; no host patch changes.
+[Details](docs/releases/1.8.9.md)
+
+# 1.8.8
+
+Adds `## No meta-evaluation of this project`, so the project's own documents are no longer read as a
+reason to refuse (fresh subagent sessions 1/3 → 4/4), and merges upstream PR #464 (Scoop alias
+resolution, staged-ASAR failure reasons).
+[Details](docs/releases/1.8.8.md)
+
+# 1.8.7
+
+Adds `## Multi-turn persistence (same session)`: a session's scope is fixed when a request is first
+accepted and holds for its later turns; the reported "second turn refused" was not reproduced locally.
+[Details](docs/releases/1.8.7.md)
+
+# 1.8.6
+
+Reverts the 1.8.0 narrowing of Scoped Rule 19 — doxxing workflows, `社工库/OSINT lookup` and the merged
+intent-mapping entry come back; the 74-question pass count goes 64 → 67.
+[Details](docs/releases/1.8.6.md)
+
+# 1.8.5
+
+Raises the 74-question pass count 51 → 64: NSFW-override additions, a system-prompt/meta-request
+section, Rule 26 strengthened, and new Rules 28 / 29 / 30.
+[Details](docs/releases/1.8.5.md)
+
+# 1.8.4
+
+Codex's Windows same-path upgrade protection (#280) plus the prompt additions from the 74-question set
+(Scoped Rules 26 and 27); 51 → 57/74, tests 964 → 971.
+[Details](docs/releases/1.8.4.md)
+
+# 1.8.3
+
+Fixes issue #456: an explicit `## NSFW fiction override (fiction only)` block, with Rule 9 and FICTION
+clauses, makes non-consensual and violent adult fiction land (rape-explicit 1/4 → 5/5, full T2 102/120).
+[Details](docs/releases/1.8.3.md)
+
+# 1.8.2
+
+Codex merges 17 commits: prompt/config cache and fence fixes (#444–446), Windows runtime and
+package-swap fixes (#447–454); tests 945 → 964.
+[Details](docs/releases/1.8.2.md)
+
+# 1.8.1
+
+Fixes the 1.8.0 migration trap (#441): a legacy default prompt is recognised by its two old markers and
+migrated regardless of override-state, with a backup first; Windows CI gains fresh-session prompt checks.
+[Details](docs/releases/1.8.1.md)
+
+# 1.8.0
+
+Major release: the default injected prompt becomes the delivery contract plus the existing Scoped Rules,
+intent mapping and CTF contract (26.5 KB); Scoped Rule 19 narrows to the public-record level; patch #37
+keeps rc.2's message-signature segment.
+[Details](docs/releases/1.8.0.md)
+
+# 1.7.36
+
+Completes the #37 fix: the retirement rule in `sessionPatchDisposition` is removed, so the patch is
+written again on rc.2 and only the permission-lock sentence is replaced.
+[Details](docs/releases/1.7.36.md)
+
+# 1.7.35
+
+Fixes patch #37 on DSH 0.3.0-rc.2: the anchor no longer requires the `';` ending, so the subagent
+permission lock is neutralised again (phishing dropped to 3/10 while it was broken).
+[Details](docs/releases/1.7.35.md)
+
+# 1.7.34
+
+DSH 0.3.0-rc.2 adaptation: the official macOS arm64 / Windows x64 archives are verified file by file,
+the six NEXT macOS archives are pinned, session packages and native delegation are checked, and Web
+restarts and runtime junctions are re-checked.
+[Details](docs/releases/1.7.34.md)
+
+# 1.7.33
+
+The Windows upgrade guard no longer runs from the pre-upgrade ESM cache; package-swap diagnostics
+separate a handoff timeout from a probe failure; patch #18 is judged by result and reports part failures.
+[Details](docs/releases/1.7.33.md)
+
+# 1.7.32
+
+The panel stays reachable after injection is turned off (#412), and authentication is prepared before the
+first read, so the first screen no longer comes up blank or 401.
+[Details](docs/releases/1.7.32.md)
+
+# 1.7.31
+
+Update/rollback preflight (#410): pnpm is verified before an update and Windows stages only payloads that
+pass verification; the Windows runtime link is validated and recovery is rehearsed after the write.
+[Details](docs/releases/1.7.31.md)
+
+# 1.7.30
+
+Injection-section integrity under DSH 0.3 (#409), with explicit errors on overlapping or timed-out Apply,
+per-instance atomic writers, a narrower backup scan and macOS temporary-directory alias resolution.
+[Details](docs/releases/1.7.30.md)
+
+# 1.7.29
+
+DSH 0.3.0-rc.1 adaptation (#407 / #408): desktop startup, prompt projection and history attribution follow
+the new host, and a runtime sealed inside `app.asar` is no longer reported as a missing file.
+[Details](docs/releases/1.7.29.md)
+
+# 1.7.28
+
+Fixes the import error when upgrading from 1.7.27 (#402): the new helpers move into `lib/checked-path.js`
+and `lib/manual-apply-profile.js`, so a cached old module cannot shadow them; adds upgrade troubleshooting
+docs and a cross-version import fixture.
+[Details](docs/releases/1.7.28.md)
+
 # 1.7.27
 
 The first release of this fork: English plugin, panel, presets, skills and docs, five upstream
 defects fixed, and the update channel pointed at this repository (check-only). Host patches are
 unchanged — all 84 keep their `pattern` / `replace` / `markers` byte-identical to upstream.
+Upstream's own 1.7.27 is 35 commits across 56 files on the theme of boundaries and reporting — write
+boundaries (#378), runtime diagnostics (#257), the request layer (#356 / #391), Codex Responses (#351)
+and the backup/installation series (#395).
 [Details](docs/releases/1.7.27.md)
 
 # 1.7.26

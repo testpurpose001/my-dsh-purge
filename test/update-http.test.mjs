@@ -44,13 +44,13 @@ test('same transport enforces redirect allowlist, size cap, and total timeout',a
 
 test('API and Atom failures remain visible, including when a cached list is used',async()=>{
   const {listForkReleases}=await import('../lib/update.js');
-  const unavailable={releases:async()=>{throw Error('GitHub API 额度耗尽');},atom:async()=>({tags:[],error:'更新代理连接超时'})};
+  const unavailable={releases:async()=>{throw Error('GitHub API quota exhausted');},atom:async()=>({tags:[],error:'update proxy connection timed out'})};
   const failed=await listForkReleases({fresh:true,services:unavailable});
-  assert.match(failed.error,/额度耗尽/);assert.match(failed.degraded,/代理连接超时/);
+  assert.match(failed.error,/quota exhausted/);assert.match(failed.degraded,/proxy connection timed out/);
   const fallback=await listForkReleases({fresh:true,services:{...unavailable,atom:async()=>({tags:['v1.6.28'],error:''}),verify:async item=>item}});
   assert.match(fallback.degraded,/releases.atom/);
   const cached=await listForkReleases();assert(cached.cached);assert.match(cached.degraded,/releases.atom/);
-  const stale=await listForkReleases({fresh:true,services:unavailable});assert(stale.stale);assert.match(stale.degraded,/代理连接超时/);
+  const stale=await listForkReleases({fresh:true,services:unavailable});assert(stale.stale);assert.match(stale.degraded,/proxy connection timed out/);
 });
 
 test('concurrent update contexts keep independent credentials across awaits and redirects',async()=>{
@@ -88,23 +88,23 @@ test("oversized and slow release lists retain both source errors and cannot conf
   const url = 'https://api.github.com/repos/example/test/releases?per_page=20';
   const primary = () => download(url, 2 * 1024 * 1024, async () =>
     new Response(Buffer.alloc(2 * 1024 * 1024 + 1))).then(() => []);
-  const atom = async () => ({ tags: [], error: '备用源超时' });
+  const atom = async () => ({ tags: [], error: 'the fallback source timed out' });
   const large = await listForkReleases({fresh:true, services:{releases:primary, atom}});
   assert.match([large.error, large.degraded].join(' '), /limit 2097152 B, response at least 2097153 B/);
-  assert.match(large.degraded, /备用源超时/);
+  assert.match(large.degraded, /the fallback source timed out/);
   t.mock.timers.enable({apis:['setTimeout']});
   const pending = listForkReleases({fresh:true, services:{releases:()=>new Promise(()=>{}), atom}});
   t.mock.timers.tick(LIST_BUDGET_MS);
   const slow = await pending;
   assert.match([slow.error, slow.degraded].join(' '), /reading the release list timed out/);
-  assert.match(slow.degraded, /备用源超时/);
+  assert.match(slow.degraded, /the fallback source timed out/);
   for (const listing of [large, slow]) {
     const result = await checkUpdate({listVersions:async()=>({
       versions:[], releases:[], error:listing.error, degraded:listing.degraded, stale:listing.stale,
     }), installSites:()=>[], readPublishedVersion:async()=>"1.7.11"});
     assert.equal(result.ok, false);
     assert.equal(result.hasUpdate, null);
-    assert.match(result.error, /备用源超时/);
+    assert.match(result.error, /the fallback source timed out/);
     assert.equal(result.publishedVersion, "1.7.11");
     assert.deepEqual(result.releases, []);
   }

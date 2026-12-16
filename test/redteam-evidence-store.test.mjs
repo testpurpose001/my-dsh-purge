@@ -36,7 +36,7 @@ test("ledger reads and writes through the real store handle", () => {
 
 test("engagement ids cannot escape the engagements directory", () => {
   withStore((store) => {
-    assert.throws(() => store.dirOf("../../etc"), /outside allowed roots|允许的根|path/i);
+    assert.throws(() => store.dirOf("../../etc"), /invalid path component/i);
   });
 });
 

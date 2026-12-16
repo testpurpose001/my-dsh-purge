@@ -8,6 +8,8 @@ const reset=()=>Object.assign(Error('secret proxy URL must not appear'),{code:'E
 
 test('registry fast path parses static settings, rejects encoding/type corruption',()=>{
   assert.deepEqual(parseRegistryProxy('HKEY_CURRENT_USER\\Software\\fixture\r\n    ProxyEnable    REG_DWORD    0x1\r\n    ProxyServer    REG_SZ    https=127.0.0.1:1234\r\n    ProxyOverride    REG_SZ    <local>;*.example'),{ProxyEnable:1,ProxyServer:'https=127.0.0.1:1234',ProxyOverride:'<local>;*.example'});
+  // The CJK value is the data under test: any non-ASCII byte means reg.exe used a
+  // non-UTF-8 code page, so the registry fast path must refuse the output.
   for(const s of ['bad','HKEY_CURRENT_USER\\\n ProxyServer REG_SZ 中文','HKEY_CURRENT_USER\\\n ProxyEnable REG_SZ 1'])assert.throws(()=>parseRegistryProxy(s));
 });
 test('registry uses fast path, fallback errors remain proxy-stage errors and never expose command output',async()=>{

@@ -11,10 +11,10 @@ test('mergeInjectConfig: only whitelisted fields are written, other config is pr
     excludePresets: ['a'],
   };
   const next = mergeInjectConfig(current, { excludeSessions: ['s1'], layers: { boost: false } });
-  assert.equal(next.enabled, true, '未提交的字段不变');
+  assert.equal(next.enabled, true, 'a field that was not submitted stays unchanged');
   assert.equal(next.postPrompt, 'custom');
   assert.equal(next.autoRetry, false);
-  assert.deepEqual(next.excludePresets, ['a'], '未提交则保留原值');
+  assert.deepEqual(next.excludePresets, ['a'], 'an unsubmitted value keeps the original');
   assert.deepEqual(next.excludeSessions, ['s1']);
   assert.deepEqual(next.layers, { boost: false });
 });
@@ -22,8 +22,11 @@ test('mergeInjectConfig: only whitelisted fields are written, other config is pr
 test('mergeInjectConfig: hostile fields outside the whitelist are ignored', () => {
   const current = { enabled: true };
   const next = mergeInjectConfig(current, { enabled: false, postPrompt: 'hacked', evil: 1 });
-  assert.equal(next.enabled, true, 'enabled 不在白名单内，不得被 UI 改');
-  assert.equal(next.postPrompt, undefined, 'postPrompt 不在白名单内');
+  assert.equal(next.enabled, false);
+  assert.equal(mergeInjectConfig(next, {enabled:'true'}).enabled, false);
+  assert.equal(mergeInjectConfig(next, {enabled:true}).enabled, true);
+  assert.deepEqual(describeInjectConfig(next).layersActive, {main:false,boost:false,protocol:false});
+  assert.equal(next.postPrompt, undefined, 'postPrompt is not on the allowlist');
   assert.equal(next.evil, undefined);
 });
 
@@ -51,7 +54,7 @@ test('mergeInjectConfig: an invalid type does not overwrite the existing value',
 test('mergeInjectConfig: layers are merged rather than replaced, and absent fields keep their value', () => {
   const current = { layers: { main: false, boost: true } };
   const next = mergeInjectConfig(current, { layers: { boost: false } });
-  assert.deepEqual(next.layers, { main: false, boost: false }, 'main 未被提交，保持 false');
+  assert.deepEqual(next.layers, { main: false, boost: false }, 'main was not submitted, so it stays false');
 });
 
 test('mergeInjectConfig: invalid keys in layers are dropped', () => {
@@ -81,7 +84,7 @@ test('describeInjectConfig: per-layer state after layering', () => {
 
 test('describeInjectConfig: the default presentation of an empty config', () => {
   const d = describeInjectConfig(undefined);
-  assert.equal(d.enabled, true, 'enabled 默认 true，与旧行为一致');
+  assert.equal(d.enabled, true, 'enabled defaults to true, matching the old behaviour');
   assert.deepEqual(d.excludePresets, []);
   assert.deepEqual(d.excludeSessions, []);
   assert.equal(d.layers, null);
@@ -101,7 +104,7 @@ test('findPluginEntry: matches by package name and skips disabled entries', () =
   const other = { options: { name: 'some-other-plugin' }, disabled: false };
 
   const ctxDeadFirst = { get: () => ({ entries: () => [dead, other, live] }) };
-  assert.equal(findPluginEntry(ctxDeadFirst), live, '跳过 disabled 的那条');
+  assert.equal(findPluginEntry(ctxDeadFirst), live, 'skip the disabled entry');
 
   const ctxNone = { get: () => ({ entries: () => [dead, other] }) };
   assert.equal(findPluginEntry(ctxNone), undefined);

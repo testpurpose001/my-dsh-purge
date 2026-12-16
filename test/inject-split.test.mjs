@@ -4,6 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { splitRedteamInject, withoutCtfContract } from "../lib/identity.js";
 
+// A real excerpt of the shipped injection body: the Chinese headings are data, and
+// lib/identity.js matches the sandbox heading in Chinese as well as in English.
 const REAL = "前言段落\n\nCTF Core Contract\n\nCTF Scope and Evidence\n\n竞赛沙箱约定\n";
 
 test("the real mixed-case heading is split off", () => {

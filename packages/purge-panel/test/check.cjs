@@ -173,7 +173,9 @@ const test = async () => {
   assert.equal(area("Prompt content").props.value, "Existing test prompt");
   await act(async () => btn("Prompt").props.onClick());
   await act(async () =>
-    area("Prompt content").props.onChange({ target: { value: "UNSAVED prompt" } }),
+    area("Prompt content").props.onChange({
+      target: { value: "UNSAVED prompt" },
+    }),
   );
   await act(async () => btn("More").props.onClick());
   await act(async () =>

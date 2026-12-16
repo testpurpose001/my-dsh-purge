@@ -1,8 +1,8 @@
-import { removeTreeNoFollowSync } from "../lib/remove-tree.js";
 #!/usr/bin/env node
+import { removeTreeNoFollowSync } from "../lib/remove-tree.js";
 /**
  * Export one engagement's score report as a portable delivery bundle:
- * `<outDir>/<target>-红队成果复现报告.md` + `<outDir>/shots/`.
+ * `<outDir>/<target>-redteam-reproduction-report.md` + `<outDir>/shots/`.
  *
  * In the markdown the panel downloads, evidence screenshots use absolute paths, so they break
  * for whoever you forward it to. This copies shots/ into the output directory alongside the
@@ -43,7 +43,7 @@ if (existsSync(shotsSrc)) {
 
 const rep = store.scoreReport(id, { shotRef: "relative" });
 const name = String(rep.target || id).replace(/[/\\:*?"<>|]/g, "_");
-const outFile = join(outDir, name + "-红队成果复现报告.md");
+const outFile = join(outDir, name + "-redteam-reproduction-report.md");
 writeFileSync(outFile, rep.markdown, "utf8");
 store.close();
 

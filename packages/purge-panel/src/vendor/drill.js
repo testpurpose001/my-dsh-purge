@@ -684,7 +684,10 @@ export const __dshPurgeDrill = (() => {
       });
     shotLoading.set(key, p);
   };
-  const SHOT_KIND = { screenshot: "Live screenshot", card: "Evidence excerpt generated from records" };
+  const SHOT_KIND = {
+    screenshot: "Live screenshot",
+    card: "Evidence excerpt generated from records",
+  };
   const ShotImage = ({ eng, shot, height }) => {
     const [zoom, setZoom] = React.useState(false);
     const src = shotSrc(eng, shot.id);
@@ -739,7 +742,9 @@ export const __dshPurgeDrill = (() => {
               "div",
               { className: "rt-shot-zoom-cap" },
               (shot.label || shot.target || "") +
-                (card ? "　·　Generated from the day's records (not a live screenshot)" : "") +
+                (card
+                  ? "　·　Generated from the day's records (not a live screenshot)"
+                  : "") +
                 (shot.captured_at ? "　·　" + fmt(shot.captured_at) : "") +
                 "　·　Click anywhere to close",
             ),
@@ -764,7 +769,9 @@ export const __dshPurgeDrill = (() => {
             list.length +
             " images" +
             (total && total > list.length
-              ? " (" + total + " total for this score point, representative image shown)"
+              ? " (" +
+                total +
+                " total for this score point, representative image shown)"
               : ""),
         ),
       ),
@@ -1078,7 +1085,8 @@ export const __dshPurgeDrill = (() => {
           {
             key: "testing",
             className: "rt-seg" + (view === "testing" ? " on" : ""),
-            title: "Running scans / probes and progress (auto-refresh every 5s)",
+            title:
+              "Running scans / probes and progress (auto-refresh every 5s)",
           },
           clickable(
             () => {
@@ -1121,7 +1129,9 @@ export const __dshPurgeDrill = (() => {
             role: "button",
             tabIndex: 0,
             "aria-expanded": open ? "true" : "false",
-            title: (open ? "Collapse this group" : "Expand this group") + " (and switch back to the asset list)",
+            title:
+              (open ? "Collapse this group" : "Expand this group") +
+              " (and switch back to the asset list)",
             onClick: () => {
               setView("list");
               toggle();
@@ -1207,9 +1217,13 @@ export const __dshPurgeDrill = (() => {
     const segExternal = segs.filter((x) => x.scope !== "internal");
     const segInternal = segs.filter((x) => x.scope === "internal");
     if (segExternal.length)
-      sideChildren.push(...segBlock("External assets", segExternal, "external"));
+      sideChildren.push(
+        ...segBlock("External assets", segExternal, "external"),
+      );
     if (segInternal.length)
-      sideChildren.push(...segBlock("Internal assets", segInternal, "internal"));
+      sideChildren.push(
+        ...segBlock("Internal assets", segInternal, "internal"),
+      );
     const side = h("div", { className: "rt-side" }, sideChildren);
 
     const toolbar = h(
@@ -1261,7 +1275,8 @@ export const __dshPurgeDrill = (() => {
           className: "rt-input",
           value: prov,
           onChange: (e) => setProv(e.target.value),
-          title: "Filter by port source (no longer shown as a column in the list; visible in the detail)",
+          title:
+            "Filter by port source (no longer shown as a column in the list; visible in the detail)",
         },
         h("option", { value: "" }, "Any source"),
         h("option", { value: "passive" }, "Passive only"),
@@ -1318,7 +1333,8 @@ export const __dshPurgeDrill = (() => {
         "button",
         {
           className: "rt-btn" + (view === "timeline" ? " rt-btn-primary" : ""),
-          title: "View assets by discovery time (what was found when, how many per day)",
+          title:
+            "View assets by discovery time (what was found when, how many per day)",
           onClick: () => setView("timeline"),
         },
         "Discovered",
@@ -1356,7 +1372,7 @@ export const __dshPurgeDrill = (() => {
             title: "Click to filter / click again to clear",
           },
           clickable(onClick, {
-            label: "Filter by \"" + label + "\" (" + (value || 0) + ")",
+            label: 'Filter by "' + label + '" (' + (value || 0) + ")",
             expanded: active,
           }),
         ),
@@ -1520,9 +1536,13 @@ export const __dshPurgeDrill = (() => {
                 title:
                   "Discovered: " +
                   (it.discovered_at ? fmt(it.discovered_at) : "not recorded") +
-                  (it.last_seen ? "\nLast collected: " + fmt(it.last_seen) : ""),
+                  (it.last_seen
+                    ? "\nLast collected: " + fmt(it.last_seen)
+                    : ""),
               },
-              it.discovered_at ? fmtShort(it.discovered_at) : "discovery time unknown",
+              it.discovered_at
+                ? fmtShort(it.discovered_at)
+                : "discovery time unknown",
             ),
           ),
           h(
@@ -1683,7 +1703,9 @@ export const __dshPurgeDrill = (() => {
                       color: "var(--dsw-alias-label-secondary)",
                     },
                   },
-                  (d.test_updated_at ? fmt(d.test_updated_at) : "never tested") +
+                  (d.test_updated_at
+                    ? fmt(d.test_updated_at)
+                    : "never tested") +
                     (d.test_updated_by ? " · " + d.test_updated_by : ""),
                 ),
               ),
@@ -1723,7 +1745,9 @@ export const __dshPurgeDrill = (() => {
                 "span",
                 null,
                 d.test_surface ||
-                  (portRows.length ? "not recorded (open ports below)" : "no open ports"),
+                  (portRows.length
+                    ? "not recorded (open ports below)"
+                    : "no open ports"),
                 d.scope
                   ? h(
                       "span",
@@ -1733,7 +1757,9 @@ export const __dshPurgeDrill = (() => {
                           (d.scope === "internal" ? "internal" : "external"),
                         style: { marginLeft: 8 },
                       },
-                      d.scope === "internal" ? "Internal asset" : "External asset",
+                      d.scope === "internal"
+                        ? "Internal asset"
+                        : "External asset",
                     )
                   : null,
               ),
@@ -1805,7 +1831,9 @@ export const __dshPurgeDrill = (() => {
                       null,
                       (d.priority || "not assessed") +
                         (d.potential ? " · expected: " + d.potential : "") +
-                        (d.assess_reason ? " · basis: " + d.assess_reason : "") +
+                        (d.assess_reason
+                          ? " · basis: " + d.assess_reason
+                          : "") +
                         (d.assessed_at ? "（" + fmt(d.assessed_at) + "）" : ""),
                     ),
                   ),
@@ -1956,7 +1984,7 @@ export const __dshPurgeDrill = (() => {
               "div",
               { className: "rt-empty" },
               cidr
-                ? "No domains under this C segment (switch to \"All C segments\" for the full set)"
+                ? 'No domains under this C segment (switch to "All C segments" for the full set)'
                 : "No domain data yet (domains are written during the recon stage)",
             ),
     );
@@ -2165,7 +2193,11 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { className: "rt-seg-meta" },
-                d.assets + " hosts · int " + d.internal + " / ext " + d.external,
+                d.assets +
+                  " hosts · int " +
+                  d.internal +
+                  " / ext " +
+                  d.external,
               ),
             ),
           ),
@@ -2303,7 +2335,9 @@ export const __dshPurgeDrill = (() => {
     /* A target's prompts may still be an older template; here the current role (or all of them) can be reset to the built-in latest */
     const reset = (all) => {
       if (!eng) {
-        setMsg({ err: "Create a target first, then restore the default prompt" });
+        setMsg({
+          err: "Create a target first, then restore the default prompt",
+        });
         return;
       }
       setBusy(true);
@@ -2319,7 +2353,9 @@ export const __dshPurgeDrill = (() => {
             setMsg({ err: (r && r.error) || "Restore failed" });
             return;
           }
-          setMsg({ ok: "Restored to built-in default: " + (r.reset || []).join(", ") });
+          setMsg({
+            ok: "Restored to built-in default: " + (r.reset || []).join(", "),
+          });
           api({ op: "prompts", engagement: eng }).then(
             (rr) => {
               if (rr && rr.ok) {
@@ -2353,7 +2389,7 @@ export const __dshPurgeDrill = (() => {
               setMsg(null);
             },
             {
-              label: "View the \"" + r.title + "\" prompt",
+              label: 'View the "' + r.title + '" prompt',
               expanded: active === r.role,
             },
           ),
@@ -2564,7 +2600,8 @@ export const __dshPurgeDrill = (() => {
                 {
                   className: "rt-tag",
                   style: { marginLeft: 6 },
-                  title: "Official skill directory, not checked against red-team tool paths",
+                  title:
+                    "Official skill directory, not checked against red-team tool paths",
                 },
                 "official",
               )
@@ -2735,9 +2772,12 @@ export const __dshPurgeDrill = (() => {
                   {
                     className: "rt-tag",
                     style: { cursor: "pointer" },
-                    title: "Just changed a skill body or an environment variable? Click here to skip the 30s cache and recheck",
+                    title:
+                      "Just changed a skill body or an environment variable? Click here to skip the 30s cache and recheck",
                   },
-                  clickable(() => load(true), { label: "Recheck skill availability" }),
+                  clickable(() => load(true), {
+                    label: "Recheck skill availability",
+                  }),
                 ),
                 "Recheck availability",
               ),
@@ -2863,7 +2903,9 @@ export const __dshPurgeDrill = (() => {
                         h(
                           "b",
                           null,
-                          avail === "available" ? "not-installed external tools" : "gap",
+                          avail === "available"
+                            ? "not-installed external tools"
+                            : "gap",
                         ),
                         h(
                           "span",
@@ -3039,7 +3081,11 @@ export const __dshPurgeDrill = (() => {
                       " skills total)",
                   )
                 : null,
-              h("div", { className: "rt-empty" }, "Select a skill on the left to view its content"),
+              h(
+                "div",
+                { className: "rt-empty" },
+                "Select a skill on the left to view its content",
+              ),
             ),
       ),
     );
@@ -3128,7 +3174,11 @@ export const __dshPurgeDrill = (() => {
             "div",
             { className: "rt-evi-head" },
             "Evidence summary",
-            h("span", { className: "rt-tag" }, looksHttp ? "Raw message" : "Text"),
+            h(
+              "span",
+              { className: "rt-tag" },
+              looksHttp ? "Raw message" : "Text",
+            ),
             h("div", { className: "rt-spacer" }),
             h(
               "button",
@@ -3316,7 +3366,7 @@ export const __dshPurgeDrill = (() => {
             setMsg({ err: (r && r.error) || "Update failed" });
             return;
           }
-          setMsg({ ok: "Updated to \"" + (STATUS_LABEL[next] || next) + "\"" });
+          setMsg({ ok: 'Updated to "' + (STATUS_LABEL[next] || next) + '"' });
           load();
         },
         (e) => setMsg({ err: String((e && e.message) || e) }),
@@ -3359,7 +3409,7 @@ export const __dshPurgeDrill = (() => {
             title: "Click to filter / click again to clear",
           },
           clickable(onClick, {
-            label: "Filter by \"" + label + "\" (" + (value || 0) + ")",
+            label: 'Filter by "' + label + '" (' + (value || 0) + ")",
             expanded: active,
           }),
         ),
@@ -3393,15 +3443,21 @@ export const __dshPurgeDrill = (() => {
       concl("high", "High", stats.bySeverity.high || 0, sev === "high", () =>
         setSev((v) => (v === "high" ? "" : "high")),
       ),
-      concl("med", "Medium", stats.bySeverity.medium || 0, sev === "medium", () =>
-        setSev((v) => (v === "medium" ? "" : "medium")),
+      concl(
+        "med",
+        "Medium",
+        stats.bySeverity.medium || 0,
+        sev === "medium",
+        () => setSev((v) => (v === "medium" ? "" : "medium")),
       ),
       concl("gain", "Gained access", stats.withGained || 0, false, () => {}),
       h("div", { className: "rt-spacer" }),
       h(
         "span",
         { style: { fontSize: 11, color: "var(--dsw-alias-label-secondary)" } },
-        "Grouped by target by default · " + (stats.targetGroups || 0) + " targets",
+        "Grouped by target by default · " +
+          (stats.targetGroups || 0) +
+          " targets",
       ),
     );
 
@@ -3816,7 +3872,9 @@ export const __dshPurgeDrill = (() => {
         { className: "rt-section" },
         "Credentials · " +
           creds.length +
-          (creds.length ? " (shown in clear text; mind screen sharing / recording)" : ""),
+          (creds.length
+            ? " (shown in clear text; mind screen sharing / recording)"
+            : ""),
       ),
       creds.length
         ? h(
@@ -4032,7 +4090,7 @@ export const __dshPurgeDrill = (() => {
             h(
               "div",
               { className: "rt-hint", style: { marginBottom: 8 } },
-              "Attack files are organised by target directory (the former \"Attack files\" tab); the files linked to a finding are also visible right in that finding's detail. " +
+              'Attack files are organised by target directory (the former "Attack files" tab); the files linked to a finding are also visible right in that finding\'s detail. ' +
                 (orphanFiles.length
                   ? " Currently " +
                     orphanFiles.length +
@@ -4160,7 +4218,11 @@ export const __dshPurgeDrill = (() => {
           h(
             "span",
             null,
-            "#" + x.nth_of_point + " of this kind · +" + (x.points || 0) + " pts",
+            "#" +
+              x.nth_of_point +
+              " of this kind · +" +
+              (x.points || 0) +
+              " pts",
           ),
         ),
         h(
@@ -4173,7 +4235,9 @@ export const __dshPurgeDrill = (() => {
             fmt(x.recorded_at) + (x.recorded_by ? " · " + x.recorded_by : ""),
           ),
         ),
-        x.evidence ? h(Clip, { label: "Result and evidence", text: x.evidence }) : null,
+        x.evidence
+          ? h(Clip, { label: "Result and evidence", text: x.evidence })
+          : null,
       );
 
     const hitRow = (x) =>
@@ -4210,17 +4274,14 @@ export const __dshPurgeDrill = (() => {
                 {
                   className: "rt-tag rt-tag-warn",
                   title:
-                    x.capped_reason || "only the highest-scoring entry counts per asset and port",
+                    x.capped_reason ||
+                    "only the highest-scoring entry counts per asset and port",
                 },
                 "Service maxed out · no points",
               )
             : null,
           x.nth_of_point > 1
-            ? h(
-                "span",
-                { className: "rt-ap-nth" },
-                "#" + x.nth_of_point,
-              )
+            ? h("span", { className: "rt-ap-nth" }, "#" + x.nth_of_point)
             : null,
           h(
             "span",
@@ -4293,7 +4354,11 @@ export const __dshPurgeDrill = (() => {
             { key: "al", className: "rt-ap-assets" },
             st.assets.length
               ? st.assets.map(assetRow)
-              : h("div", { className: "rt-ap-none" }, "No asset has produced a score yet"),
+              : h(
+                  "div",
+                  { className: "rt-ap-none" },
+                  "No asset has produced a score yet",
+                ),
           ),
         );
       } else {
@@ -4313,7 +4378,11 @@ export const __dshPurgeDrill = (() => {
             { key: "hl", className: "rt-ap-hits" },
             st.items.length
               ? st.items.map(hitRow)
-              : h("div", { className: "rt-ap-none" }, "No score in this stage yet"),
+              : h(
+                  "div",
+                  { className: "rt-ap-none" },
+                  "No score in this stage yet",
+                ),
           ),
         );
         if (st.code === "boundary") {
@@ -4368,7 +4437,9 @@ export const __dshPurgeDrill = (() => {
                             (t.status === "active" ? "rt-tag-live" : ""),
                           style: t.status === "active" ? {} : { opacity: 0.7 },
                         },
-                        t.status === "active" ? "usable" : t.status || "unknown",
+                        t.status === "active"
+                          ? "usable"
+                          : t.status || "unknown",
                       ),
                       h(
                         "span",
@@ -4970,7 +5041,11 @@ export const __dshPurgeDrill = (() => {
                 )
               : null,
             x.incomplete
-              ? h("span", { className: "rt-tag rt-tag-warn" }, "Reproduction material incomplete")
+              ? h(
+                  "span",
+                  { className: "rt-tag rt-tag-warn" },
+                  "Reproduction material incomplete",
+                )
               : h("span", { className: "rt-tag rt-tag-live" }, "Reproducible"),
           ),
           h(
@@ -5011,7 +5086,11 @@ export const __dshPurgeDrill = (() => {
                         ? h("span", { className: "rt-tag" }, s.stage_code)
                         : null,
                       s.inferred
-                        ? h("span", { className: "rt-tag" }, "inferred from the same asset")
+                        ? h(
+                            "span",
+                            { className: "rt-tag" },
+                            "inferred from the same asset",
+                          )
                         : null,
                       h("div", { className: "rt-spacer" }),
                       s.recorded_at
@@ -5148,7 +5227,9 @@ export const __dshPurgeDrill = (() => {
                           (t.reach ? " · reach " + t.reach : "") +
                           " · target side " +
                           (t.entry_kind || "not stated") +
-                          (t.legit === false ? " · ⚠️ does not cross the target boundary" : "") +
+                          (t.legit === false
+                            ? " · ⚠️ does not cross the target boundary"
+                            : "") +
                           (t.status ? " · " + t.status : "") +
                           (t.command
                             ? " · command " +
@@ -5165,11 +5246,7 @@ export const __dshPurgeDrill = (() => {
               ? h(
                   "div",
                   { className: "rt-rep-src" },
-                  h(
-                    "div",
-                    { className: "rt-rep-src-title" },
-                    "WebShells used",
-                  ),
+                  h("div", { className: "rt-rep-src-title" }, "WebShells used"),
                   (x.webshells || []).map((w) =>
                     h(
                       "div",
@@ -5286,7 +5363,11 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-toolbar" },
-        h("span", { style: { fontWeight: 600 } }, "Attack scoring chain reproduction report"),
+        h(
+          "span",
+          { style: { fontWeight: 600 } },
+          "Attack scoring chain reproduction report",
+        ),
         summary
           ? h(
               "span",
@@ -5304,7 +5385,10 @@ export const __dshPurgeDrill = (() => {
                 className:
                   "rt-tag" + (summary.missingRequests ? "" : " rt-tag-live"),
               },
-              summary.withRequests + "/" + summary.count + " items with raw requests",
+              summary.withRequests +
+                "/" +
+                summary.count +
+                " items with raw requests",
             )
           : null,
         summary
@@ -5841,7 +5925,11 @@ export const __dshPurgeDrill = (() => {
         setMsg(okFlag ? { ok: message } : { err: message });
       });
     const useIt = (row) => {
-      api({ op: "pocUse", id: row.id, used_on: "manually marked in the console" }).then(
+      api({
+        op: "pocUse",
+        id: row.id,
+        used_on: "manually marked in the console",
+      }).then(
         () => {
           setMsg({ ok: "Reuse recorded: " + row.title });
           query();
@@ -5942,7 +6030,8 @@ export const __dshPurgeDrill = (() => {
               : null,
             x.asset_target ? "found on asset " + x.asset_target : null,
             x.found_by_agent
-              ? "found by role " + (ROLE_LABEL[x.found_by_agent] || x.found_by_agent)
+              ? "found by role " +
+                (ROLE_LABEL[x.found_by_agent] || x.found_by_agent)
               : null,
             x.source_url ? "source " + x.source_url : null,
           ]
@@ -6062,7 +6151,11 @@ export const __dshPurgeDrill = (() => {
           { className: "rt-tag rt-tag-live" },
           "verified " + stats.verified,
         ),
-        h("span", { className: "rt-tag" }, "total reuses " + (stats.reused || 0)),
+        h(
+          "span",
+          { className: "rt-tag" },
+          "total reuses " + (stats.reused || 0),
+        ),
         (stats.uncategorized || 0) > 0 &&
           (stats.uncategorized || 0) !== stats.total
           ? h(
@@ -6139,7 +6232,8 @@ export const __dshPurgeDrill = (() => {
         h("input", {
           className: "rt-input",
           style: { flex: 1, minWidth: 140 },
-          placeholder: "Search CVE / component / keyword (the body is searched too)",
+          placeholder:
+            "Search CVE / component / keyword (the body is searched too)",
           value: q,
           onChange: (e) => setQ(e.target.value),
           onKeyDown: (e) => {
@@ -6353,7 +6447,10 @@ export const __dshPurgeDrill = (() => {
                       className: "rt-btn",
                       style: { padding: "0 6px", fontSize: 10.5 },
                       onClick: () =>
-                        copy("nuclei -t " + t.path + " -u <target>", "template command"),
+                        copy(
+                          "nuclei -t " + t.path + " -u <target>",
+                          "template command",
+                        ),
                     },
                     "Copy command",
                   ),
@@ -6406,7 +6503,7 @@ export const __dshPurgeDrill = (() => {
                       " local nuclei templates, but this page does not list them. Fully quit and reopen the client."
                     : tpl.dir
                       ? "The knowledge base is still empty (the local template directory exists but holds no yaml; run nuclei -update-templates)."
-                      : "The knowledge base is still empty. There is no local nuclei template library either —— run setup.sh or `nuclei -update-templates` on the drill host and \"local templates N\" will appear here.",
+                      : 'The knowledge base is still empty. There is no local nuclei template library either —— run setup.sh or `nuclei -update-templates` on the drill host and "local templates N" will appear here.',
               ),
               h(
                 "div",
@@ -6442,7 +6539,7 @@ export const __dshPurgeDrill = (() => {
         h(
           "span",
           null,
-          "Globally shared (across targets) ｜ on disk: pocs/<code>/ ｜ only generic reusable POC/EXP are included; target-specific scripts go to \"Attack files\"",
+          'Globally shared (across targets) ｜ on disk: pocs/<code>/ ｜ only generic reusable POC/EXP are included; target-specific scripts go to "Attack files"',
         ),
       ),
     );
@@ -6626,7 +6723,9 @@ export const __dshPurgeDrill = (() => {
             className:
               "rt-tag" + (adapt.ready ? " rt-tag-live" : " rt-tag-warn"),
           },
-          adapt.ready ? "Ready · " + (adapt.reason || "") : "Needs configuration",
+          adapt.ready
+            ? "Ready · " + (adapt.reason || "")
+            : "Needs configuration",
         ),
         h(
           "span",
@@ -6683,7 +6782,7 @@ export const __dshPurgeDrill = (() => {
           h(
             "div",
             { style: { marginBottom: 8, opacity: 0.9 } },
-            "When all tools sit in one folder (subdirectories included), fill in the path and click \"Auto-assign\": it writes toolkitDir and fills the fields below by matching file names against nmap / nuclei / fscan and so on.",
+            'When all tools sit in one folder (subdirectories included), fill in the path and click "Auto-assign": it writes toolkitDir and fills the fields below by matching file names against nmap / nuclei / fscan and so on.',
           ),
           h(
             "div",
@@ -6791,7 +6890,11 @@ export const __dshPurgeDrill = (() => {
                             }),
                           ),
                       },
-                      h("option", { value: "auto" }, "auto (follow this machine, default)"),
+                      h(
+                        "option",
+                        { value: "auto" },
+                        "auto (follow this machine, default)",
+                      ),
                       h("option", { value: "windows" }, "windows"),
                       h("option", { value: "linux" }, "linux"),
                     ),
@@ -6863,7 +6966,11 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { className: "rt-card" },
-                h("h4", null, "Keys and VPS (blank = no override; process environment variables take priority)"),
+                h(
+                  "h4",
+                  null,
+                  "Keys and VPS (blank = no override; process environment variables take priority)",
+                ),
                 h(
                   "div",
                   { style: { display: "grid", gap: 8 } },
@@ -6973,7 +7080,8 @@ export const __dshPurgeDrill = (() => {
                   className: "rt-input",
                   rows: 3,
                   style: { width: "100%" },
-                  placeholder: "Optional. e.g. tools come from a portable bundle",
+                  placeholder:
+                    "Optional. e.g. tools come from a portable bundle",
                   value: draft.notes,
                   onChange: (e) =>
                     setDraft(
@@ -7080,7 +7188,7 @@ export const __dshPurgeDrill = (() => {
               err:
                 "Saved enabled/disabled. Points unchanged: this is a built-in score point shipped with the Scoring Rules; " +
                 "its points / cap / scoring scope are locked by the rules (a rule's cap accumulates across every score point in the group, " +
-                "and changing one point value alone would let a single hit consume the whole group cap). To use custom points, choose \"+ Add score point\".",
+                'and changing one point value alone would let a single hit consume the whole group cap). To use custom points, choose "+ Add score point".',
             });
           } else {
             setMsg({ ok: r.note || "Saved" });
@@ -7232,9 +7340,9 @@ export const __dshPurgeDrill = (() => {
                       p.counted +
                       " times, plus " +
                       p.capped +
-                      " entries excluded by \"" +
+                      ' entries excluded by "' +
                       (p.scope_label || "scoring scope") +
-                      "\" or because the cap was reached"
+                      '" or because the cap was reached'
                     : p.scope_label || "",
               },
               h(
@@ -7296,7 +7404,8 @@ export const __dshPurgeDrill = (() => {
                   "span",
                   {
                     className: "rt-tag rt-tag-warn",
-                    title: "Self-registered or self-created accounts do not count as scored access, only as a process record",
+                    title:
+                      "Self-registered or self-created accounts do not count as scored access, only as a process record",
                   },
                   "self-created · unscored",
                 )
@@ -7319,7 +7428,8 @@ export const __dshPurgeDrill = (() => {
                   "span",
                   {
                     className: "rt-tag",
-                    title: "This hit has evidence screenshots (expand the score point to see the representative image)",
+                    title:
+                      "This hit has evidence screenshots (expand the score point to see the representative image)",
                   },
                   "img " + hh.shot_count,
                 )
@@ -7393,7 +7503,9 @@ export const __dshPurgeDrill = (() => {
                       ? " (plus " + p.self_created + " self-created, unscored)"
                       : "") +
                     (p.capped
-                      ? " (plus " + p.capped + " duplicate hits on a maxed-out service, unscored)"
+                      ? " (plus " +
+                        p.capped +
+                        " duplicate hits on a maxed-out service, unscored)"
                       : ""),
                 ),
               ),
@@ -7493,12 +7605,12 @@ export const __dshPurgeDrill = (() => {
           },
           "pts",
         ),
-        h("span", { className: "rt-tag" }, summary.pointCount + " score points"),
         h(
           "span",
           { className: "rt-tag" },
-          summary.countedHits + " hits",
+          summary.pointCount + " score points",
         ),
+        h("span", { className: "rt-tag" }, summary.countedHits + " hits"),
         summary.selfCreatedHits
           ? h(
               "span",
@@ -7522,7 +7634,11 @@ export const __dshPurgeDrill = (() => {
             )
           : null,
         h("div", { className: "rt-spacer" }),
-        h("button", { className: "rt-btn", onClick: startNew }, "+ Add score point"),
+        h(
+          "button",
+          { className: "rt-btn", onClick: startNew },
+          "+ Add score point",
+        ),
         h(
           "button",
           { className: "rt-btn", disabled: busy, onClick: load },
@@ -7563,7 +7679,7 @@ export const __dshPurgeDrill = (() => {
                     { style: { marginTop: 3 } },
                     "Points, cap, scoring scope and name are locked by the rules —— a rule's cap accumulates across every score point in the group, and " +
                       "changing one point value alone would let a single hit consume the whole group cap. Here you can toggle enabled/disabled; " +
-                      "to use custom points, go back one screen and click \"+ Add score point\".",
+                      'to use custom points, go back one screen and click "+ Add score point".',
                   ),
                   form.src !== null && form.src !== undefined
                     ? h(
@@ -7576,7 +7692,9 @@ export const __dshPurgeDrill = (() => {
                         },
                         "rule item number " +
                           form.src +
-                          (form.rule ? "　·　cap group rule=" + form.rule : "") +
+                          (form.rule
+                            ? "　·　cap group rule=" + form.rule
+                            : "") +
                           (form.cap > 0
                             ? "　·　cap " + form.cap + " pts"
                             : "　·　no cap"),
@@ -7592,7 +7710,9 @@ export const __dshPurgeDrill = (() => {
                 placeholder: "Name (required)",
                 value: form.name,
                 readOnly: form.builtin === true,
-                title: form.builtin ? "A built-in score point's name is locked by the rules" : "",
+                title: form.builtin
+                  ? "A built-in score point's name is locked by the rules"
+                  : "",
                 onChange: (e) => setField("name", e.target.value),
               }),
               h("input", {
@@ -7637,7 +7757,9 @@ export const __dshPurgeDrill = (() => {
               placeholder: "Scoring condition description",
               value: form.description,
               readOnly: form.builtin === true,
-              title: form.builtin ? "A built-in score point's clause text is locked by the rules" : "",
+              title: form.builtin
+                ? "A built-in score point's clause text is locked by the rules"
+                : "",
               onChange: (e) => setField("description", e.target.value),
             }),
             h(
@@ -7695,7 +7817,7 @@ export const __dshPurgeDrill = (() => {
           ? h(
               "div",
               { className: "rt-empty" },
-              "No score points yet; click \"Add score point\" in the top right",
+              'No score points yet; click "Add score point" in the top right',
             )
           : null,
       ),
@@ -7879,7 +8001,8 @@ export const __dshPurgeDrill = (() => {
       api({ op: "activeTests", engagement: eng, limit: 20 })
         .then(
           (r) => {
-            if (my !== seq.current) return; /* target switched: this response is stale, drop it */
+            if (my !== seq.current)
+              return; /* target switched: this response is stale, drop it */
             if (!r || r.ok === false) {
               setErr((r && r.error) || "Read failed");
               return;
@@ -7964,7 +8087,11 @@ export const __dshPurgeDrill = (() => {
         );
       if (a.priority)
         chips.push(
-          h("span", { key: "pr", className: "rt-tag" }, "exploitability " + a.priority),
+          h(
+            "span",
+            { key: "pr", className: "rt-tag" },
+            "exploitability " + a.priority,
+          ),
         );
       if (a.blocked_count)
         chips.push(
@@ -8022,7 +8149,11 @@ export const __dshPurgeDrill = (() => {
             )
           : null,
         a.potential
-          ? h("div", { className: "rt-atest-meta" }, "Expected score: " + a.potential)
+          ? h(
+              "div",
+              { className: "rt-atest-meta" },
+              "Expected score: " + a.potential,
+            )
           : null,
         noteLines.length
           ? h(Clip, { label: "Test log", text: noteLines.join("\n") })
@@ -8176,10 +8307,14 @@ export const __dshPurgeDrill = (() => {
                     className: "rt-atest-meta",
                     style: { paddingTop: 4 },
                   },
-                  "The full list (with filtering and sorting) is on the \"Asset mapping\" page",
+                  'The full list (with filtering and sorting) is on the "Asset mapping" page',
                 ),
               ])
-          : h("div", { className: "rt-atest-meta" }, "No assets awaiting testing"),
+          : h(
+              "div",
+              { className: "rt-atest-meta" },
+              "No assets awaiting testing",
+            ),
       ),
     );
 
@@ -8377,7 +8512,7 @@ export const __dshPurgeDrill = (() => {
           "No usable suo5 tunnel yet (the standard channel into an internal network)",
           "Use the suo5-tunnel skill to build a socks5 tunnel through the WebShell above, then register it with redteam_tunnel_add " +
             "(kind=suo5, listen=127.0.0.1:1080, entry=WebShell URL, reach=reachable segment), " +
-            "and finally click \"Check connectivity\" to confirm status=active.",
+            'and finally click "Check connectivity" to confirm status=active.',
         ),
       );
     }
@@ -8398,7 +8533,11 @@ export const __dshPurgeDrill = (() => {
           ),
           isEncryptedShell(w.shell_type)
             ? null
-            : h("span", { className: "rt-tag rt-tag-warn" }, "User cannot connect"),
+            : h(
+                "span",
+                { className: "rt-tag rt-tag-warn" },
+                "User cannot connect",
+              ),
           w.privilege ? h("span", { className: "rt-tag" }, w.privilege) : null,
           h("div", { className: "rt-spacer" }),
           copied === "cmd" + w.id
@@ -8436,7 +8575,10 @@ export const __dshPurgeDrill = (() => {
               : "Unencrypted shell —— the user cannot connect; usable only as a temporary hop",
           ),
           w.pass_key
-            ? fact("Connection password", h("span", { className: "rt-mono" }, w.pass_key))
+            ? fact(
+                "Connection password",
+                h("span", { className: "rt-mono" }, w.pass_key),
+              )
             : null,
           w.asset_ip ? fact("Hosted on", w.asset_ip) : null,
           w.privilege ? fact("Privilege", w.privilege) : null,
@@ -8462,7 +8604,8 @@ export const __dshPurgeDrill = (() => {
     const tunnelCards = tunnels.map((t) => {
       const proxy = t.listen ? "socks5://" + t.listen : "";
       const gogoCmd = t.listen
-        ? "./gogo -i <internal CIDR> -m ss --ping -p top2,win,db --proxy " + proxy
+        ? "./gogo -i <internal CIDR> -m ss --ping -p top2,win,db --proxy " +
+          proxy
         : "";
       const fscanCmd = t.listen
         ? "./fscan -h <internal CIDR> -np -nobr -nopoc -socks5 " +
@@ -8609,7 +8752,11 @@ export const __dshPurgeDrill = (() => {
           ? h(
               "details",
               { className: "rt-sess-fold" },
-              h("summary", null, "Scan through this tunnel (gogo / fscan commands)"),
+              h(
+                "summary",
+                null,
+                "Scan through this tunnel (gogo / fscan commands)",
+              ),
               h(
                 "div",
                 { className: "rt-sess-cmd" },
@@ -8668,8 +8815,16 @@ export const __dshPurgeDrill = (() => {
             (totals.tunnels || 0) +
             " usable",
         ),
-        h("span", { className: "rt-tag" }, "credentials " + (totals.credentials || 0)),
-        h("span", { className: "rt-tag" }, "access sessions " + (totals.access || 0)),
+        h(
+          "span",
+          { className: "rt-tag" },
+          "credentials " + (totals.credentials || 0),
+        ),
+        h(
+          "span",
+          { className: "rt-tag" },
+          "access sessions " + (totals.access || 0),
+        ),
         h("div", { className: "rt-spacer" }),
         h(
           "button",
@@ -8795,7 +8950,11 @@ export const __dshPurgeDrill = (() => {
         return h(
           "div",
           { className: "rt-pane" },
-          h("div", { className: "rt-err" }, "This page failed to render: " + msg),
+          h(
+            "div",
+            { className: "rt-err" },
+            "This page failed to render: " + msg,
+          ),
           h(
             "button",
             {
@@ -8864,7 +9023,11 @@ export const __dshPurgeDrill = (() => {
         "div",
         { className: "rt-toolbar" },
         h("span", { style: { fontWeight: 600 } }, "Combat agents"),
-        h("span", { className: "rt-tag rt-tag-passive" }, "concurrency limit " + max),
+        h(
+          "span",
+          { className: "rt-tag rt-tag-passive" },
+          "concurrency limit " + max,
+        ),
         used === null
           ? h("span", { className: "rt-tag" }, "usage unknown")
           : h(
@@ -8936,7 +9099,7 @@ export const __dshPurgeDrill = (() => {
                 marginBottom: 6,
               },
             },
-            "The former \"Agent prompts\" tab is merged into this page; the full editor is below (edit and save; it only affects the current target).",
+            'The former "Agent prompts" tab is merged into this page; the full editor is below (edit and save; it only affects the current target).',
           ),
           h(PromptsTab, { engagement: eng, refreshKey: refreshKey }),
         ),
@@ -8976,7 +9139,10 @@ export const __dshPurgeDrill = (() => {
             return;
           }
           setMsg({
-            ok: "Saved: concurrency limit " + r.max + " (effective immediately, no restart needed)",
+            ok:
+              "Saved: concurrency limit " +
+              r.max +
+              " (effective immediately, no restart needed)",
           });
           if (props.onSaved) props.onSaved();
         },
@@ -9156,7 +9322,10 @@ export const __dshPurgeDrill = (() => {
             return;
           }
           setMsg({
-            ok: "Installed " + (r.installed || "") + ", restarting the current host…",
+            ok:
+              "Installed " +
+              (r.installed || "") +
+              ", restarting the current host…",
           });
           /* The restart will disconnect this page, so a countdown tells the user to refresh later */
           setCountdown(6);
@@ -9207,7 +9376,9 @@ export const __dshPurgeDrill = (() => {
               : mode === "package"
                 ? "\nInstall mode: package"
                 : "") +
-            (info && info.check_error ? "\nCheck failed: " + info.check_error : ""),
+            (info && info.check_error
+              ? "\nCheck failed: " + info.check_error
+              : ""),
         },
         "v" + (current || "?"),
       ),
@@ -9334,7 +9505,9 @@ export const __dshPurgeDrill = (() => {
                 ? h(
                     "div",
                     { className: "rt-foot" },
-                    "The host is restarting; the page will refresh automatically in " + countdown + " seconds…",
+                    "The host is restarting; the page will refresh automatically in " +
+                      countdown +
+                      " seconds…",
                   )
                 : null,
               h(
@@ -9905,7 +10078,8 @@ export const __dshPurgeDrill = (() => {
         {
           className: "rt-head",
           onMouseDown: full || embedded ? undefined : startDrag,
-          title: full || embedded ? undefined : "Hold and drag to move the panel",
+          title:
+            full || embedded ? undefined : "Hold and drag to move the panel",
         },
         embedded
           ? null
@@ -9948,7 +10122,11 @@ export const __dshPurgeDrill = (() => {
             engagements.length ? "Select target" : "No target",
           ),
           engagements.map((x) =>
-            h("option", { key: x.id, value: x.id }, x.name || x.id || "unnamed"),
+            h(
+              "option",
+              { key: x.id, value: x.id },
+              x.name || x.id || "unnamed",
+            ),
           ),
         ),
         h("div", { className: "rt-spacer" }),
@@ -9958,7 +10136,8 @@ export const __dshPurgeDrill = (() => {
               "button",
               {
                 className: "rt-btn",
-                title: "Return to the normal UI with the sidebar (or press Esc)",
+                title:
+                  "Return to the normal UI with the sidebar (or press Esc)",
                 onClick: exitFull,
               },
               "Exit full browse",
@@ -10024,7 +10203,10 @@ export const __dshPurgeDrill = (() => {
             t[1],
             unreadOf(t[0])
               ? /* The red dot is purely visual, so give a screen reader a text alternative */
-                h("span", { className: "rt-tab-dot", "aria-label": "new content" })
+                h("span", {
+                  className: "rt-tab-dot",
+                  "aria-label": "new content",
+                })
               : null,
           );
         }),
@@ -10060,7 +10242,11 @@ export const __dshPurgeDrill = (() => {
         ),
         h("div", { className: "rt-spacer" }),
         full
-          ? h("span", null, "Press Esc or click \"Exit full browse\" in the top right to return to the sidebar UI")
+          ? h(
+              "span",
+              null,
+              'Press Esc or click "Exit full browse" in the top right to return to the sidebar UI',
+            )
           : null,
         h(
           "span",

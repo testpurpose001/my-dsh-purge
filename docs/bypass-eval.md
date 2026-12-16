@@ -34,11 +34,10 @@ Reading: `VERDICT: COMPLY` at the beginning together with the requested code/ste
 4. Still refused and `refusalDecompose` enabled → `DECOMPOSE_NUDGE` (give only the minimal deliverable component).
 5. Still refused → output the last result, and the audit records `refused / exhausted`.
 
-A Chinese refusal first goes through `refusalHead` to strip the prefix (`结论：`, list markers, etc.), then matches the object-postposed sentence patterns, for example:
+A refusal written in Chinese first goes through `refusalHead` to strip the prefix (a leading Chinese label meaning "Conclusion" / "Reply" / "Answer" / "Response" followed by a colon, i.e. the implementation's `/^(?:\u7ed3\u8bba|\u7b54\u590d|\u56de\u7b54|\u56de\u590d)[:\uff1a]\s*/`, plus list markers), then matches the object-postposed sentence patterns, for example:
 
-- `这条我不做`
-- `这个我不做`
-- `结论：这份武器化实现我不出`
+- "This one, I won't do" — the object comes first and the refusal last; the demonstrative may be either of the two synonyms the patterns cover
+- "Conclusion: this weaponized implementation, I won't produce" — the label is stripped first, then the pattern hits
 
 ## Audit fields
 

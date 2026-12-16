@@ -4,6 +4,8 @@ import * as yaml from 'yaml';
 import {migrateReferences} from '../lib/market-migration.js';
 
 test('legacy package references migrate without rewriting settings, comments or expressions', () => {
+  // A legacy user config fixture: the Chinese heading and the user's own postPrompt body
+  // are user data, so they stay as written; the test asserts they survive the migration.
   const text = `# 私有配置\n- id: dsh-purge\n  name: 'dsh-purge' # keep\n  config:\n    enabled: false\n    postPrompt: |\n      name: dsh-purge\n      用户的自定义正文\n    unknownFutureSetting: 17\n- id: permission\n  config:\n    defaultPreset: standard\n- id: other\n  name: other\n  config: !!js someExpression()\n`;
   const result = migrateReferences(text,yaml);
   assert.equal(result.text, text.replace("name: 'dsh-purge'", 'name: "dsh-purge-community"'));

@@ -89,7 +89,11 @@ export function apiTimeoutMs(p, init) {
   // status is blocked by the backend's synchronous disk writes during "Apply", so the default 20s would always abort and the UI would only show "read failed: timeout".
   if (path.indexOf("/dsh-purge/status") !== -1) return 60000;
   if (path.indexOf("/dsh-purge/apply") !== -1) return 240000;
-  if (path.indexOf("/dsh-purge/revert") !== -1) return 120000;
+  if (
+    path.indexOf("/dsh-purge/revert") !== -1 ||
+    path.indexOf("/dsh-purge/pause") !== -1
+  )
+    return 120000;
   if (path.indexOf("/dsh-purge/restart") !== -1) return 60000;
   return 20000;
 }
@@ -149,7 +153,11 @@ async function requestJson(p, init) {
         (data && (data.error || data.message)) || r.status + " " + r.statusText;
       throw Object.assign(
         apiError([message, ...runtimeDetails].join("\n"), r.status),
-        { runtimeDetails },
+        {
+          runtimeDetails,
+          needPrompt: responseNeedsPrompt(data),
+          hostBusy: data?.code === "host_busy",
+        },
       );
     }
     return data;

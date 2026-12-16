@@ -1,4 +1,6 @@
 // Injection contract: after slimming, prompt-inject must still contain every mandatory sentence (verbatim).
+// fixtures/inject-clauses.json is copied verbatim from the shipped injection body, so its
+// Chinese tokens (such as 目标占位流程：) are data and must not be translated.
 // The fixture was extracted from the old injection body; editing the injection turns this test red first unless a rule really was deleted.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -14,7 +16,7 @@ const norm = (s) => s.replace(/\s+/g, " ").trim();
 function check(file, label) {
   const text = norm(fs.readFileSync(file, "utf8"));
   const missing = clauses.filter((c) => !text.includes(norm(c)));
-  assert.deepEqual(missing, [], `${label} 丢失 ${missing.length} 条强制语句`);
+  assert.deepEqual(missing, [], `${label} is missing ${missing.length} mandatory clauses`);
 }
 
 test("shipped inject keeps every mandatory clause", () => {

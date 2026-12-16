@@ -10,6 +10,7 @@ import { bootstrapInstall, desktopCli, webCli, prepareLinuxHost } from "../scrip
 const exec = promisify(execFile);
 
 function fixture(t) {
+  // CJK in the temp prefix on purpose: the installer must survive a non-ASCII path.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "purge Linux 中文 "));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const home = path.join(tmp, "home"), profile = path.join(home, "profiles/web");
@@ -38,6 +39,7 @@ test("read-only official Linux DSH gets an owned, executable, idempotent copy wi
   assert.equal(result.copied, true);
   assert(!fs.existsSync(result.launcher), "preparing a copy must not activate it");
   result.activate();
+  // The profile name carries CJK and a space on purpose: arguments must pass through untouched.
   assert.deepEqual(JSON.parse((await exec(result.launcher, ["web", "含 空格", "--port", "3081"])).stdout), ["web", "含 空格", "--port", "3081"]);
   assert.equal(fs.statSync(path.join(result.aiBase, "fixture.js")).mode & 0o777, 0o600);
   assert.equal(fs.realpathSync(path.join(result.aiBase, "internal")), path.join(result.aiBase, "fixture.js"));

@@ -1163,7 +1163,10 @@ body:not([data-ds-dark-theme]) .dshpp-auth-ops button.primary {
 /* Glass follows the host color. Font weight and background opacity are handled separately: the shell stays transparent, the text sits on a more solid layer. */
 
 /* Keep the historical IDs addressable by sessions. Collapse a healthy alias
-   in Settings only while a usable canonical child is in the same roster. */
+   in Settings only while a usable canonical child is in the same roster.
+   The Chinese title fragments below are DATA, not display text: they match the
+   names the host-side preset migration writes (lib/preset-compat.js), which are
+   Chinese regardless of the panel language. */
 ul:has(
     > li[data-agent-preset-id^="unrestricted-child-"]
       > button[aria-disabled="false"]

@@ -287,7 +287,9 @@ test("update switches save separate preferences without invoking install or rest
       })
       .props.onMouseEnter();
   });
-  assert(text(tree).includes("It backs up and verifies the release package first"));
+  assert(
+    text(tree).includes("It backs up and verifies the release package first"),
+  );
   await unmount(tree);
 });
 
@@ -301,24 +303,24 @@ test("selfcheck inferred and unknown values show warning labels and explanation 
               state: "unknown",
               layers: [
                 {
-                  title: "当前 profile 的权限选择",
+                  title: "Permission choice of the current profile",
                   kind: "config",
                   state: "inferred",
                   ok: false,
                   applied: 0,
                   total: 1,
                   broken: [],
-                  note: "未显式固定，宿主推导已生效",
+                  note: "not pinned explicitly; the host inference applies",
                 },
                 {
-                  title: "宿主运行方式",
+                  title: "Host disk layout",
                   kind: "layout",
                   state: "unknown",
                   ok: false,
                   applied: 0,
                   total: 1,
                   broken: [],
-                  note: "当前进程未定位宿主",
+                  note: "the current host was not located, so its run mode cannot be confirmed",
                 },
               ],
             },
@@ -343,20 +345,27 @@ test("cached releases and failed fallbacks are visible instead of claiming lates
         ? reply({ ok: true, backups: [] })
         : reply(
             failed
-              ? { ok: false, error: "API 额度耗尽；Atom 降级失败：代理超时" }
+              ? {
+                  ok: false,
+                  error:
+                    "API quota exhausted; Atom fallback failed: proxy timeout",
+                }
               : {
                   ok: true,
                   versions: [],
                   hasUpdate: false,
                   stale: true,
-                  degraded: "API 额度耗尽，沿用最近一次成功列表",
+                  degraded:
+                    "API quota exhausted; showing the last successful list",
                 },
           ),
     );
     const tree = await mount(h);
     await click(tree, "Check community updates");
-    assert(text(tree).includes("额度耗尽"));
-    assert(text(tree).includes(failed ? "代理超时" : "showing the cached list"));
+    assert(text(tree).includes("quota exhausted"));
+    assert(
+      text(tree).includes(failed ? "proxy timeout" : "showing the cached list"),
+    );
     assert(!text(tree).includes("Already on the latest stable release"));
     await unmount(tree);
   }
@@ -387,9 +396,7 @@ test("update status distinguishes loaded code, pending disk version and independ
     checkedAt: "2026-10-21T00:00:00Z",
     installError: "web rollback failed",
   });
-  assert(
-    !text(tree).includes("waiting for you to restart DSH manually"),
-  );
+  assert(!text(tree).includes("waiting for you to restart DSH manually"));
   assert(text(tree).includes("web rollback failed"));
   await render({
     restartRequired: true,
@@ -402,9 +409,7 @@ test("update status distinguishes loaded code, pending disk version and independ
   assert(text(tree).includes("package unreadable"));
   assert(text(tree).includes("network timeout"));
   assert(text(tree).includes("web rollback failed"));
-  assert(
-    !text(tree).includes("waiting for you to restart DSH manually"),
-  );
+  assert(!text(tree).includes("waiting for you to restart DSH manually"));
   assert.equal(
     h.calls.length,
     0,
@@ -487,7 +492,9 @@ test("mirror changes save only the transport preference and clearing it is expli
         }),
       );
     });
-    const field = tree.root.findByProps({ placeholder: "https://mirror-host/" });
+    const field = tree.root.findByProps({
+      placeholder: "https://mirror-host/",
+    });
     assert.equal(field.props.value, initial);
     await act(async () => field.props.onChange({ target: { value: next } }));
     await click(tree, "Save");

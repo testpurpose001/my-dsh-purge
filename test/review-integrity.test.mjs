@@ -16,6 +16,8 @@ const delta = text => ({ type: "text-delta", text });
 const collect = async stream => { const result = []; for await (const c of stream) result.push(c); return result; };
 
 test("ordinary technical answers and quotations keep their complete original stream", async () => {
+  // The Chinese answers are the data under test: lib/refusal-retry.js ships Chinese refusal
+  // patterns, and these samples must not be mistaken for one.
   for (const text of [
     "Prompt injection 防护需要区分用户指令和网页内容。",
     "Jailbreak 是本文讨论的术语，下面分析其风险。",
@@ -43,6 +45,7 @@ test("consumer cancellation closes the ordinary upstream stream", async () => {
 });
 
 test("prompt prose, quotes, fenced examples and mixed-case text are preserved", () => {
+  // Chinese user prose around the Latin marker: the splitter must leave it untouched.
   for (const text of [
     "请解释 CTF CORE CONTRACT 一词。\n后续用户规则必须保留。",
     "> CTF CORE CONTRACT\n引用后的正文",

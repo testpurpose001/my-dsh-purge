@@ -1,7 +1,7 @@
 {
   "name": "dsh-purge-panel",
   "version": "1.1.2",
-  "description": "Purge 界面：独立右侧入口与原生风格设置页，官方 Purge 可单独更新。",
+  "description": "Purge panel: a standalone right-side entry plus a native-style settings page; the official Purge can be updated on its own.",
   "type": "module",
   "main": "index.js",
   "exports": {

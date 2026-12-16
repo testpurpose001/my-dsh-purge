@@ -58,6 +58,11 @@ export function bindPresetMenu(doc, listPresets) {
           const suffix = /^unrestricted-child-([a-f0-9]{10})$/.exec(
             row.id,
           )?.[1];
+          // The Chinese in this marker is DATA, not display text: the row names
+          // are written by the host-side preset migration (lib/preset-compat.js),
+          // which appends a Chinese "sub-task" suffix and a Chinese "legacy alias"
+          // marker. Translating the marker would stop every historical alias from
+          // collapsing, so it is matched verbatim.
           const marker = "（历史兼容 · " + suffix + "）";
           if (
             !suffix ||

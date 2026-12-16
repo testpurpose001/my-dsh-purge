@@ -36,7 +36,11 @@ try {
           roster.append(row);
           return row;
         }
-        const name = "普通笔记 · 子任务";
+        // The Chinese suffixes kept below are the literal names the host-side
+        // preset migration writes (lib/preset-compat.js) and the CSS selectors
+        // in src/styles/base.css match on; only the user-chosen preset name is
+        // arbitrary, so only that part is translated.
+        const name = "Plain note · 子任务";
         const historical = name + "（历史兼容 · aaaaaaaaaa）";
         const alias = card("unrestricted-child-aaaaaaaaaa", historical);
         const secondAlias = card("unrestricted-child-eeeeeeeeee", name + "（历史兼容 · eeeeeeeeee）");

@@ -16,7 +16,7 @@ import { removeTreeNoFollowSync } from "../lib/remove-tree.js";
 // fixture); its applied result proves that "the previous target is missing" does not
 // drag down the patches that follow.
 const APPLIES = ALL_PATCHES.find((p) => p.id === 90);
-assert.ok(APPLIES, "补丁 90 必须存在于 ALL_PATCHES，否则下面全部断言失去意义");
+assert.ok(APPLIES, "patch 90 must exist in ALL_PATCHES, otherwise every assertion below is meaningless");
 const fixtureSource = JSON.parse(
   fs.readFileSync(new URL("./fixtures/steering-rc2.json", import.meta.url), "utf8"),
 );
@@ -30,7 +30,7 @@ const RESTORED_CONTROLLER = fixtureSource.controller.replace(
 assert.notEqual(
   RESTORED_CONTROLLER,
   fixtureSource.controller,
-  "fixture 里应含 NATIVE_QUEUE_GUARD，否则无法还原成待打补丁的宿主原文",
+  "the fixture must contain NATIVE_QUEUE_GUARD, otherwise it cannot be restored to the host original",
 );
 
 function fixture({ withHostFiles = false }) {
@@ -83,7 +83,7 @@ async function absentPatch(f) {
   const found = ALL_PATCHES.find(
     (p) => p.id !== APPLIES.id && status[p.id] === "missing_file",
   );
-  assert.ok(found, "本 fixture 里应至少有一条目标文件全缺的补丁");
+  assert.ok(found, "this fixture must contain at least one patch whose target files are all absent");
   return found;
 }
 
@@ -96,7 +96,7 @@ test("a patch whose target files are all absent is reported, not thrown", async 
     assert.equal(
       report[0].status,
       "missing_file",
-      "目标文件全缺时记 missing_file，整次 apply 不能抛异常",
+      "all target files absent records missing_file; the whole apply must not throw",
     );
     assert.ok(report[0].missing > 0);
   });
@@ -106,15 +106,15 @@ test("a missing target does not stop the patches that follow it", async () => {
   await withFixture({ withHostFiles: true }, async (f) => {
     const absent = await absentPatch(f);
     const report = await applyPatches(f.aiBase, [absent, APPLIES]);
-    assert.equal(report.length, 2, "第二条补丁必须也被处理");
+    assert.equal(report.length, 2, "the second patch must be processed as well");
     assert.equal(report[0].patch_id, absent.id);
     assert.equal(report[0].status, "missing_file");
     const applied = report[1];
     assert.equal(applied.patch_id, APPLIES.id);
-    assert.equal(applied.status, "applied", "后面的补丁不能被前一条的缺失连坐");
+    assert.equal(applied.status, "applied", "a later patch must not suffer for the earlier missing target");
     assert.ok(
       (fs.readFileSync(f.targets.controller, "utf8")).includes(NATIVE_QUEUE_GUARD),
-      "补丁内容必须真的写进磁盘",
+      "the patched content must really reach the disk",
     );
   });
 });
@@ -125,7 +125,7 @@ test("re-applying after a missing target stays idempotent", async () => {
     await applyPatches(f.aiBase, [absent, APPLIES]);
     const once = fs.readFileSync(f.targets.controller, "utf8");
     const report = await applyPatches(f.aiBase, [absent, APPLIES]);
-    assert.equal(report[1].status, "already", "第二次应判 already，不重复写");
+    assert.equal(report[1].status, "already", "the second run must report already and not write twice");
     assert.equal(fs.readFileSync(f.targets.controller, "utf8"), once);
   });
 });

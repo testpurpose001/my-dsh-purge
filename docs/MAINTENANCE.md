@@ -1,6 +1,6 @@
 # Maintenance, migration, and recovery
 
-Current version **1.7.27**. Package name `dsh-purge-community`, sourced only from this repository's official GitHub Releases; the internal Cordis ID `dsh-purge`, the HTTP `/dsh-purge/*` routes, and the user data directory are kept. Main installation steps and the mirror-failure decision tree are covered in [the installation guide](INSTALLATION.md); [AGENTS.md](../AGENTS.md) is the Agent operating manual.
+Current version **1.8.11**. Package name `dsh-purge-community`, sourced only from this repository's official GitHub Releases; the internal Cordis ID `dsh-purge`, the HTTP `/dsh-purge/*` routes, and the user data directory are kept. Main installation steps and the mirror-failure decision tree are covered in [the installation guide](INSTALLATION.md); [AGENTS.md](../AGENTS.md) is the Agent operating manual.
 
 ## Release version numbers
 
@@ -33,8 +33,8 @@ Rollback first verifies the snapshot and backs up the current state, installs th
 ```sh
 purge-community backup
 purge-community rollback <backup-id>
-# 已装插件无法加载时，用另行校验过的发行包 CLI：
-# 设置 PURGE_DSH_CLI / DSH_HOME / DSH_PROFILE 后执行
+# When the installed plugin cannot load, use a separately verified release-package CLI:
+# set PURGE_DSH_CLI / DSH_HOME / DSH_PROFILE first, then run
 node package/bin/community.js rollback <backup-id>
 ```
 
@@ -111,3 +111,7 @@ Proxy probing, network transport, HTTP authentication/rate limiting, and credent
 ## 1.6.75 install layout, mirror, and market
 
 1.6.75 was approved for release after the maintainer was informed of the Windows real-hardware limitations. For the fix scope, real runtime evidence, and Windows Defender blocking see the [#130/#132/#137 acceptance record](update-layout-130-132-137.md). Component tests or a pnpm version query passing cannot substitute for a full Windows install, migration, and rollback passing. Do not restart automatically, clear caches, or modify protection.
+
+### Compatibility behavior when a request omits the tool list
+
+By default, tool calls returned by an older host that does not declare a tool list are preserved. Only when you have confirmed that the adapter in use omits the list to mean "no tools" should you set the boolean `"strictOmittedTools": true` in `$DSH_HOME/dsh-purge/continue-retry.json`, keeping the file's other settings. It takes effect the next time the plugin loads. The option only affects requests that have a session id. When neither the request nor the request headers provide a tool list, the plugin filters out the tool-call blocks and keeps the body and the usage. When only an empty reply remains, it reports `EMPTY_RESPONSE`. An explicitly passed empty list always means there are no tools, and a non-empty list always allows tool calls.

@@ -16,9 +16,10 @@ import {
 } from "../lib/core.js";
 import { rollupLayers } from "../lib/selfcheck.js";
 import { removeTreeNoFollowSync } from "../lib/remove-tree.js";
-const patches = ALL_PATCHES.filter((p) => [82, 83, 84].includes(p.id));
+const patches = ALL_PATCHES.filter((p) => [82, 83].includes(p.id));
 function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "purge-entry-"));
+  // CJK directory name on purpose: desktop path resolution must survive non-ASCII dirs.
   const app = path.join(root, "选定 Desktop", "resources", "app"),
     host = path.join(app, "node_modules/@deepseek-ai"),
     home = path.join(root, "home");
@@ -49,12 +50,12 @@ for (const layout of SHELL_MAIN_CANDIDATES)
       assert.equal(resolveDesktopEntry(f.app).file, file);
       assert.equal(targetFiles(f.host, f.home)["desktop-shell"], file);
       const status = await patchStatus(f.host, patches, opts);
-      assert.deepEqual(status, { 82: "applied", 83: "applied", 84: "applied" });
+      assert.deepEqual(status, { 82: "applied", 83: "applied" });
       const layer = rollupLayers(status, true, { patches }).find(
         (l) => l.title === "Desktop host boot fallback",
       );
       assert.equal(layer.state, "ok");
-      assert.equal(layer.applied, 3);
+      assert.equal(layer.applied, 2);
       const drift = await patchDrift(f.host, patches, opts);
       assert.equal(drift.desktop_entry.file, file);
       assert.equal(drift.missing.length, 0);
@@ -177,11 +178,11 @@ test("NEXT preserves shared shell targets and reports official-only patches as i
     f.write("package.json", JSON.stringify({ name: "dsh-desktop-next", main: "main.js" }));
     const entry = f.write("main.js", "// vendor shell");
     assert.equal(targetFiles(f.host, f.home)["desktop-shell"], entry);
-    const ids = [45, 46, 82, 83, 84, 92];
+    const ids = [45, 46, 82, 83, 92];
     const {status} = await patchStatusDetail(f.host, ALL_PATCHES.filter(p => ids.includes(p.id)), {
       surface: "desktop", dshHome: f.home
     });
-    for (const id of [45, 46, 83, 84]) assert.equal(status[id], "na", String(id));
+    for (const id of [45, 46, 83]) assert.equal(status[id], "na", String(id));
     for (const id of [82, 92]) assert.notEqual(status[id], "na", String(id));
   } finally { f.close(); }
 });

@@ -112,6 +112,40 @@ export function StatusStrip({ info }) {
   );
 }
 
+export function LiangshenNotice({ info }) {
+  const result = info?.liangshen_prompt;
+  if (!result?.files?.length) return null;
+  const labels = {
+    already: "Written; effective after a restart",
+    pending: "Pending apply; the current filter may drop the Purge section",
+    pattern_miss: "Filter does not match",
+    error: "File check failed",
+  };
+  return h(
+    "details",
+    {
+      className:
+        result.status === "already" ? "dshpp-layout-details" : "dshpp-warn",
+      open: result.ok === false,
+    },
+    h(
+      "summary",
+      null,
+      "Liangshen prompt filter · ",
+      labels[result.status] || result.status,
+    ),
+    result.files.map((row) =>
+      h(
+        "p",
+        { className: "dshpp-note", key: row.file },
+        [labels[row.status] || row.status, row.file, row.error]
+          .filter(Boolean)
+          .join(" · "),
+      ),
+    ),
+  );
+}
+
 /** Disk archive and process entry are reported separately; a disk write never implies the runtime loaded it. */
 export function LayoutNotice({ info }) {
   if (!info || (!info.asar_still_sealed && !info.host_layout)) return null;
@@ -127,7 +161,7 @@ export function LayoutNotice({ info }) {
     info.host_layout?.note ||
     "app.asar is still present on the target disk; the load source of the current process is not yet confirmed.";
   const handoff = info.asar_handoff
-    ? ` Archive swap: ${{ not_scheduled: "not applied yet: the swap is only scheduled after you press Apply", archive_reappeared: "the archive reappeared; an older swap record does not mean it is currently complete", backup_missing: "the original archive backup is missing, check the diagnostics", unknown_target: "target instance not determined", unreadable: "the swap record is unreadable, check the diagnostics", starting: "helper starting (not yet confirmed ready)", ready: "helper ready", waiting_for_quit: "waiting for a full quit (macOS ⌘Q / Windows system tray)", waiting_for_unlock: "waiting for the archive to unlock", moving: "preserving the original archive", complete: "swap complete, open DSH manually", already_unsealed: "archive already moved away, open DSH manually", failed: "failed, check the diagnostics and follow the recovery document", expired: "timed out waiting, apply again or follow the recovery document", helper_stopped: "the helper ended unexpectedly, apply again or follow the recovery document" }[info.asar_handoff.phase] || info.asar_handoff.phase}.`
+    ? ` Archive swap: ${{ not_scheduled: "no swap scheduled yet: after you press Apply the unpacked result is verified first, and the swap is only scheduled once that passes", archive_reappeared: "the archive reappeared; an older swap record does not mean it is currently complete", backup_missing: "the original archive backup is missing, check the diagnostics", unknown_target: "target instance not determined", unreadable: "the swap record is unreadable, check the diagnostics", starting: "helper starting (not yet confirmed ready)", ready: "helper ready", waiting_for_quit: "waiting for a full quit (macOS ⌘Q / Windows system tray)", waiting_for_unlock: "waiting for the archive to unlock", moving: "preserving the original archive", complete: "swap complete, open DSH manually", already_unsealed: "archive already moved away, open DSH manually", failed: "failed, check the diagnostics and follow the recovery document", expired: "timed out waiting, apply again or follow the recovery document", helper_stopped: "the helper ended unexpectedly, apply again or follow the recovery document" }[info.asar_handoff.phase] || info.asar_handoff.phase}.`
     : "";
   const failure = info.asar_handoff?.error;
   const detail = info.asar_handoff?.detail
@@ -173,12 +207,26 @@ export function LayoutNotice({ info }) {
     info.host_layout?.disk?.archive_exists === true
       ? " app.asar is still present on the target disk."
       : "";
-  if (sealed || !confirmed) {
+  const failed = info.asar_handoff?.phase === "failed";
+  const warning =
+    failed && (sealed || layout?.disk?.archive_exists)
+      ? layout?.state === "archive_entry" &&
+        layout.process?.matches_target === true
+        ? " Swap did not complete. The running service starts from app.asar, so disk-write counts for app/ do not mean this run loaded them."
+        : " Swap did not complete. Cannot confirm the app/ changes were loaded; do not judge by disk-write counts."
+      : "";
+  if (
+    sealed ||
+    !confirmed ||
+    (layout?.disk?.runtime_link !== undefined &&
+      layout.disk.runtime_link !== false)
+  ) {
     return h(
       "p",
       { className: "dshpp-warn", role: "status" },
       note,
       diskNote,
+      warning,
       handoff,
       detail,
     );
@@ -189,7 +237,11 @@ export function LayoutNotice({ info }) {
   return h(
     "details",
     { className: "dshpp-layout-details" },
-    h("summary", null, "✓ Started from the unpacked directory (archive swap complete)"),
+    h(
+      "summary",
+      null,
+      "✓ Started from the unpacked directory (archive swap complete)",
+    ),
     h("p", { className: "dshpp-note" }, note, diskNote, handoff, detail),
   );
 }
@@ -217,11 +269,19 @@ export function PurgePage() {
   const [tab, setTab] = useState("status");
   const [visited, setVisited] = useState({ status: true });
   const [info, setInfo] = useState(null);
+  const limited = info?.paused || info?.resume_restart_required;
   const select = (id) => {
     setTab(id);
     setVisited((v) => Object.assign({}, v, { [id]: true }));
   };
-  const mergeInfo = useCallback((s) => s && setInfo(s), []);
+  const mergeInfo = useCallback((s) => {
+    if (!s) return;
+    setInfo(s);
+    if (s.paused || s.resume_restart_required) {
+      setTab("status");
+      setVisited({ status: true });
+    }
+  }, []);
   const active = TABS.find((row) => row[0] === tab) || TABS[0];
   return h(
     "div",
@@ -251,10 +311,11 @@ export function PurgePage() {
     ),
     h(VersionNotice, { info }),
     h(LayoutNotice, { info }),
+    !limited && tab === "status" && h(LiangshenNotice, { info }),
     h(
       "nav",
       { className: "dshpp-page-tabs", role: "tablist" },
-      TABS.map(([id, label]) =>
+      (limited ? TABS.slice(0, 1) : TABS).map(([id, label]) =>
         h(
           "button",
           {
@@ -275,14 +336,17 @@ export function PurgePage() {
       h(
         "div",
         { hidden: tab !== "status", className: "dshpp-sec" },
-        h(StatusStrip, { info }),
+        !limited && h(StatusStrip, { info }),
         h(PurgifySection, {
           page: "status",
+          community: __COMMUNITY__,
           active: tab === "status",
           onStatus: mergeInfo,
         }),
-        h(StatusExtras),
-        h(CommunityMaintenance, { localVersion: info?.plugin_version || "" }),
+        info?.ok && !limited && h(StatusExtras),
+        info?.ok &&
+          !limited &&
+          h(CommunityMaintenance, { localVersion: info?.plugin_version || "" }),
       ),
       h(
         "div",

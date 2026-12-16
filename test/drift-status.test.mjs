@@ -13,6 +13,7 @@ import { removeTreeNoFollowSync } from "../lib/remove-tree.js";
 const MISSING_ANCHOR = {
   id: 959,
   name: "SYNTHETIC_DRIFT",
+  // Canonical lib layer key ("Code"): lib patches carry both layer and layer_en.
   layer: "代码",
   optional: true,
   file: ["pi-ai-responses-shared"],
@@ -62,4 +63,24 @@ test("silentWhenMissing and self-marked patches keep reporting skipped", async (
   } finally {
     f.close();
   }
+});
+
+test('diagnose distinguishes evidence in a second package from an applied primary target', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(),'purge-location-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const host = path.join(root,'resources/app/node_modules/@deepseek-ai');
+  const put = (name, text) => {
+    const file = path.join(host,name,'lib/index.js');
+    fs.mkdirSync(path.dirname(file),{recursive:true});
+    fs.writeFileSync(file,text);
+    return file;
+  };
+  put('dsh-client-connection','// no matching expression');
+  const file = put('dsh-host-authentication-token','// fixture-marker');
+  const p = {id:91, file:'client-connection', marker:'fixture-marker',
+    replacements:[{pattern:'original-expression',replace:'fixture-marker'}]};
+  const report = await patchDrift(host,[p],{dshHome:root});
+  assert.deepEqual(report.drifted[0].other_package_evidence,[{file,evidence:'marker_present'}]);
+  assert.notEqual(report.drifted[0].status,'applied');
+  assert.equal(fs.readFileSync(file,'utf8'),'// fixture-marker');
 });

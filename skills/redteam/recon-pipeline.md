@@ -59,7 +59,7 @@ for line in open('runs/httpx-'+'$D'+'.jsonl'):
     except: continue
     if j.get('url'): out.add(j['url'])
 open('runs/alive-urls.txt','w').write('\n'.join(sorted(out)))
-print('存活 URL:', len(out))
+print('live URLs:', len(out))
 PY
 ```
 

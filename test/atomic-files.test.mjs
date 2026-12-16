@@ -9,6 +9,7 @@ import { repairOfficialCliAfterUnpack } from "../lib/desktop.js";
 import { PNPM_ENTRY } from "../lib/runtime-layout.js";
 import { hostFs } from "../lib/extract-asar.js";
 
+// CJK in the temp prefix on purpose: atomic writes must survive a non-ASCII path.
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "purge permissions 中文 "));
 const mode = file => fs.statSync(file).mode & 0o777;
 
@@ -141,4 +142,25 @@ test("private durable replacements flush before rename and preserve old bytes on
   assert.throws(() => write("lost"), { code: "EIO" });
   assert.equal(fs.readFileSync(file, "utf8"), "private");
   assert.deepEqual(fs.readdirSync(path.dirname(file)), ["state"]);
+});
+
+test("exclusive backup publication keeps the first complete copy", async t => {
+  const root = tmp(), src = path.join(root, "source"), dest = path.join(root, "backup");
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const writers = atomicFiles();
+  fs.writeFileSync(src, "first complete copy", { mode: 0o600 });
+  await writers.atomicCopyFileNoReplace(src, dest);
+  fs.writeFileSync(src, "next revision");
+  await assert.rejects(writers.atomicCopyFileNoReplace(src, dest), { code: "EEXIST" });
+  assert.equal(fs.readFileSync(dest, "utf8"), "first complete copy");
+  if (process.platform !== "win32") assert.equal(mode(dest), 0o600);
+  assert.deepEqual(fs.readdirSync(root).sort(), ["backup", "source"]);
+});
+
+test("exclusive backup publication leaves an empty source unpublished", async t => {
+  const root = tmp(), src = path.join(root, "source"), dest = path.join(root, "backup");
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(src, "");
+  await assert.rejects(atomicFiles().atomicCopyFileNoReplace(src, dest), /empty/);
+  assert.deepEqual(fs.readdirSync(root), ["source"]);
 });

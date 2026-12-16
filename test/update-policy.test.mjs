@@ -269,16 +269,16 @@ test("an unsuccessful or stale check cannot replace last confirmed metadata or t
     await f.c.run();
     savePreferences(f.home, { autoInstall: true });
     for (const failure of [
-      { ok: false, error: "发行列表过大；备用源失败" },
-      { ok: true, stale: true, hasUpdate: true, remoteVersion: "1.6.99", degraded: "备用源超时，只有缓存" },
-      new Error("读取发行列表超时"),
+      { ok: false, error: "the release list was too large; the fallback source failed" },
+      { ok: true, stale: true, hasUpdate: true, remoteVersion: "1.6.99", degraded: "the fallback source timed out, cached copy only" },
+      new Error("reading the release list timed out"),
     ]) {
       result = failure;
       await f.c.run();
       const state = updateStatus(f.home);
       assert.equal(state.hasUpdate, null);
       assert.equal(state.availableVersion, "1.7.11");
-      assert.match(state.error, /过大|超时/);
+      assert.match(state.error, /too large|timed out/);
       assert.equal(f.counts().installs, 0);
     }
     result = { ok: true, hasUpdate: false, remoteVersion: "1.7.11" };

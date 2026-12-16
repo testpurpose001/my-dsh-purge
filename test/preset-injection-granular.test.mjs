@@ -137,7 +137,7 @@ test("layers: when unconfigured every layer is true (default behaviour unchanged
 test("layers: explicitly disabling one layer affects only that layer", () => {
   const config = { enabled: true, layers: { boost: false } };
   assert.equal(layerEnabled(config, "boost"), false);
-  assert.equal(layerEnabled(config, "main"), true, "未写入的层保持开启");
+  assert.equal(layerEnabled(config, "main"), true, "a layer that was not written stays enabled");
   assert.equal(layerEnabled(config, "protocol"), true);
 
   const ctx = ctxWithPreset("standard");

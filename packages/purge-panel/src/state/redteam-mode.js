@@ -9,6 +9,9 @@ export function isRedteamPresetId(value) {
   if (!text) return false;
   if (text === "redteam") return true;
   if (/^red[\s_-]*team$/i.test(text)) return true;
+  // The Chinese here is DATA, not display text: the host writes its red-team
+  // preset id and labels in Chinese, and the negative prefixes below are part
+  // of those labels. English spellings are handled by the checks around it.
   const label = text.replace(/不是红队/g, "").replace(/非红队/g, "");
   if (/红队/.test(label)) return true;
   return false;
@@ -122,6 +125,8 @@ export function looksLikeSendControl(el) {
   ]
     .filter(Boolean)
     .join(" ");
+  // Bilingual on purpose: the composer is the host's own UI, so its labels are
+  // Chinese on a Chinese host and English otherwise. Neither side is dropped.
   if (/停止|Stop/i.test(label) && !/发送|Send/i.test(label)) return false;
   if (/发送|Submit|Send(?!\s*feedback)/i.test(label)) return true;
   /* composer primary button: the primary one inside data-composer-card */

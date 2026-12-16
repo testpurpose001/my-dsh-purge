@@ -39,8 +39,8 @@ test("the bound address is allowed when trustedHostnames(bind) is passed and ref
   const withBind = new Set([BIND]);
   const headers = { host: `${BIND}:43120` };
 
-  assert.equal(decide(headers), false, "不传绑定地址时必须拒绝（这是旧 community 路由的行为）");
-  assert.equal(decide(headers, withBind), true, "传了绑定地址才放行（其余路由的行为）");
+  assert.equal(decide(headers), false, "without the bind address it must refuse (the old community route behaviour)");
+  assert.equal(decide(headers, withBind), true, "only with the bind address does it allow (the behaviour of the other routes)");
 });
 
 test("any Host other than loopback or the bound address is refused", () => {
@@ -67,7 +67,7 @@ async function bootRoutes(t, hostEntries = []) {
   process.env.DSH_HOME = home;
   delete process.env.PURGE_TRUSTED_HOSTS;
 
-  const { apply, installWebServer } = await import("../lib/index.js");
+  const { apply } = await import("../lib/index.js");
 
   class Web extends Service {
     constructor(ctx) {
@@ -96,7 +96,6 @@ async function bootRoutes(t, hostEntries = []) {
   await ctx.plugin(Connection);
   await ctx.plugin(Web);
   try { apply(ctx, { enabled: false }); } catch { /* only whether the web route is mounted matters */ }
-  if (hostEntries.length) installWebServer(ctx, {});
   await new Promise((resolve) => setTimeout(resolve, 200));
 
   t.after(async () => {
@@ -139,7 +138,7 @@ test("/dsh-purge/community no longer returns 403 under a non-loopback bind", asy
   const result = await call("/dsh-purge/community", { host: `${BIND}:43120` });
   // 401/403 are admission refusals; any other status code (including a request-layer
   // 400/500) proves the request was let through to the handler.
-  assert.notEqual(result.code, 403, "绑定地址访问 community 路由不应被准入拒绝");
+  assert.notEqual(result.code, 403, "a request to the community route via the bind address must not be denied by admission");
   assert.notEqual(result.code, 401);
 });
 

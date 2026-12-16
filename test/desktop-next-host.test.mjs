@@ -231,7 +231,7 @@ test("package swap: unpacked bypass / stale cleanup / overlay / a commit that ke
 
 test("package swap: a failed commit leaves recover.json, the old directory survives, and the new one can be retried", (t) => {
   const otherVolume = ["D:/", "E:/"].find((d) => fs.existsSync(d));
-  if (!otherVolume) return t.skip("需要第二个卷来制造 EXDEV");
+  if (!otherVolume) return t.skip("a second volume is needed to produce EXDEV");
   const root = path.join(TMP, "commit-fail");
   const dest = path.join(root, "resources", "app");
   write(path.join(dest, "keep.txt"), "original");
@@ -299,7 +299,7 @@ test("patch: a failed write reports explicitly, both the original and the backup
     // and the injection would then actually return applied: a broken fixture rather than a loose assertion.
     // revertAll clears the backup when it rolls back, so apply once more first to recreate a rollback-able original.
     await core.applyPatchesAllHosts([patch1], {});
-    assert.ok(fs.existsSync(target + ".dshpurge.bak"), "失败注入前必须已有可回滚的备份");
+    assert.ok(fs.existsSync(target + ".dshpurge.bak"), "a rollback-able backup must exist before the failure is injected");
     fs.rmSync(target);
     fs.mkdirSync(target);
     let failed = null;
@@ -310,8 +310,8 @@ test("patch: a failed write reports explicitly, both the original and the backup
       failed = { status: "throw:" + (error.code || error.message) };
     }
     assert.notEqual(failed.status, "applied");
-    assert.equal(fs.statSync(target).isDirectory(), true, "写失败不得改动目标现状");
-    assert.equal(fs.readFileSync(target + ".dshpurge.bak", "utf8"), original, "备份必须是可回滚的原文");
+    assert.equal(fs.statSync(target).isDirectory(), true, "a failed write must not change the target");
+    assert.equal(fs.readFileSync(target + ".dshpurge.bak", "utf8"), original, "the backup must be the rollback-able original");
 
     // Restore it to the unapplied state; the retry must really write (not report already).
     fs.rmdirSync(target);
@@ -391,7 +391,7 @@ test("unknown shell: neither a known identity nor the kernel package still retur
 test("NEXT: with the kernel package present, the CLI gate must not block the package swap", () => {
   const inst = withKernelPackage(makeNextInstall(path.join(TMP, "next-gate")));
   const verdict = repairOfficialCliAfterUnpack(inst.exe);
-  assert.equal(verdict.notApplicable, true, "NEXT 没有官方 runtime/cli shim，应报 notApplicable");
+  assert.equal(verdict.notApplicable, true, "NEXT has no official runtime/cli shim, so it must report notApplicable");
   assert.equal(verdict.reason, "next_family_has_no_runtime_cli");
   // For a sealed package with handoff, notApplicable must pass; before the fix not_official made it return true.
   assert.equal(
@@ -424,5 +424,20 @@ test("the family probe directory and the patch write directory must be the same 
     assert.equal(fs.existsSync(path.join(TMP, "decoy-resources")), false);
   } finally {
     Object.defineProperty(process, "resourcesPath", { value: before, configurable: true });
+  }
+});
+
+test("only positively identified community shells skip the official Desktop operations", async () => {
+  const core = await import('../lib/core.js');
+  const shell = core.ALL_PATCHES.filter(p=>p.officialShellOnly);
+  assert.ok(shell.some(p=>p.id===83));
+  for (const name of ["dsh-desktop","unrecognized-app"]) {
+    const inst = withKernelPackage(makeNextInstall(path.join(TMP,"cli-"+name), {name,withAiBase:true,main:"./lib/main.js"}));
+    const base = path.join(inst.app,"node_modules/@deepseek-ai");
+    const report = await core.patchStatus(base,shell,{surface:"desktop",dshHome:TMP});
+    assert.equal(desktopIdentity(inst.resources).kind,"bundled-cli");
+    assert.equal(shell.every(p => report[p.id]==="na"), name==="dsh-desktop");
+    const shared = core.ALL_PATCHES.filter(p=>[82,92].includes(p.id));
+    assert.equal((await core.patchDrift(base,shared,{surface:"desktop",dshHome:TMP})).checked,2);
   }
 });

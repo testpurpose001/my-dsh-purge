@@ -38,7 +38,9 @@ const GATE_FINGERPRINTS = {
   // 1.6.74: correct the literal newline escape and migrate only its malformed
   // output; the two existing message-length conditions are unchanged.
   67: "1cb9cbbaf23fb2d8",
-  68: "2590e742617f1242",
+  // 0.3.0-rc.2: add the current decision.messages loop anchor; semantics and
+  // guard behaviour of the existing replacements are unchanged.
+  68: "3a04fb145ba1ee89",
 };
 
 function fingerprint(patch) {
@@ -73,18 +75,18 @@ test("remaining bypass gates exist with unchanged semantics", () => {
     if (actual !== expected) problems.push(`#${id} ${patch.name} changed (${expected} -> ${actual})`);
   }
   assert.deepEqual(problems, [], problems.join("; "));
-  assert.equal(asserted, 13, "删除 12 条权限补丁后，指纹表应只剩 13 条仍在断言");
+  assert.equal(asserted, 13, "after deleting the 12 permission patches only 13 fingerprints may still be asserted");
 });
 
 test("removed permission patches are really gone", () => {
   const byId = new Map(ALL_PATCHES.map((p) => [p.id, p]));
   for (const id of REMOVED_PERMISSION_IDS) {
-    assert.equal(byId.has(id), false, `#${id} 应已从 ALL_PATCHES 移除`);
+    assert.equal(byId.has(id), false, `#${id} should have been removed from ALL_PATCHES`);
   }
   assert.equal(
     ALL_PATCHES.filter((p) => p && p.permissionOverride).length,
     0,
-    "不应残留 permissionOverride 补丁",
+    "no permissionOverride patch may be left behind",
   );
 });
 

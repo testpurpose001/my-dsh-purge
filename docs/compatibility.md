@@ -9,22 +9,33 @@
 
 | Item | Value |
 | --- | --- |
-| Plugin version | `dsh-purge-community` 1.7.27 |
+| Plugin version | `dsh-purge-community` 1.8.11 |
 | Declared range | `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.3.0"` |
 | profile | `desktop`, `web` |
 | Per-release status field | `dsh.compatibility.dshReleases` |
 
 | Host release | Status | Basis / notes |
 | --- | --- | --- |
-| 0.2.2-rc.3 | `compatible` | Official rc.3 isolated copy with 74 patches (this branch has removed 14 permission patches) / a second apply is idempotent; preset registration through the real Host Loader passes. **Patches were not re-tested on Windows rc.3.** |
+| 0.3.0-rc.3 | `compatible` | Supported since 1.8.10. Official macOS arm64 and Windows x64 stable/develop signed packages: the three native modules are checked against the archive header, relative paths and the complete post-signature SHA-256; unpacking, refusal of file replacement, patch application, repeated application and restore were verified in an isolated directory (66 files on macOS). On the actual npm rc.3 the Web panel was verified for turning injection off, on again and refreshing, with settings retained; on Windows both signed installers were verified for runtime extraction, tamper refusal and restore. Compatibility with later releases is not inferred. |
+| 0.3.0-rc.2 | `compatible` | Included since 1.7.34. Official macOS arm64 and Windows x64 signed packages verified for unpacking, patch application, repeated application and restore, plus the fallback pnpm on Windows. The official npm Web build verified patching, the panel switch, reload and the first authorized read. |
+| 0.3.0-rc.1 | `compatible` | Supported since 1.7.29 (including #407 and the session adaptation). Official macOS arm64 and Windows x64 installers were verified against complete digests, and unpacking, application, repeated application and rollback were tested in isolated directories; the 1.7.28 release package does not contain these two fixes. |
+| 0.2.2-rc.3 | `compatible` | Official rc.3 isolated copy: patches applied, a second apply is idempotent; preset registration through the real Host Loader passes. **Patches were not re-tested on Windows rc.3.** |
 | 0.2.2-rc.2 | `compatible` | Verified in the same batch |
-| 0.2.2-rc.1 | `compatible` | Still not fully adapted: the six old patches #14/#17/#60/#62/#67/#74 keep their original definitions and are unfixed (see [§2](#c-boundary)) |
+| 0.2.2-rc.1 | `compatible` | Still not fully adapted: #17/#67/#74 from the old reports have not yet been re-verified item by item on this release (see [§2](#c-boundary)) |
 | 0.2.2-alpha.2 | `unknown` | Not declared in the manifest; must not be written as compatible |
 | 0.2.1-rc.5 | `compatible` | Declared by the author; basis and limitations in the [DSH Store notes](DSH-STORE.md) |
 | 0.2.1-rc.3 / rc.2 / rc.1 | `compatible` | Verified in the same batch |
 | 0.2.1-rc.4 | `unknown` | Not declared in the manifest |
 | Other 0.2.x | Applying is allowed, but `selfcheck` marks "unverified" | Look at `diagnose` first; do not treat "it can write to disk" as "already adapted" |
-| 0.3.0 and above / <0.2.1-rc.1 | Outside the declared range | Do not infer an entry from a README range or an adjacent version |
+| 0.3.0 final and above / <0.2.1-rc.1 | Outside the declared range | Do not infer an entry from a README range or an adjacent version |
+
+### 0.3.0-rc.1 and rc.2 upgrade boundaries
+
+- rc.2's #37 keeps the host's native delegation scope and message attribution. #55, #58, #87 and #88 check the package name and version of the split modules, and show the failing path when they are missing or mixed.
+- On desktop, "no package swap is scheduled yet" only means that no swap task has been scheduled. If unpacking verification fails, keep the relative path from the error and the original archive. A newly signed file must match the archive header, path and complete SHA256 that were already verified.
+- Startup keeps waiting for the host to provide the login credential asynchronously. The host has already cleaned up excess cookies itself; when the two corresponding native modules are verified, #91 shows as not applicable, and port isolation is kept.
+- #40 keeps the user sections inside the complete preset. #55 updates the already-submitted prompt through the new session projection. #87 restores a lost user prompt section after assembly, and #88 checks truncation against the full text while ignoring newline differences. #72 only handles the old whole-block text and shows as not applicable on the new release. The new release may still put updates into history; Purge's own updates are handled by #55. #58 moves to the session storage module together with the history cache.
+- Acceptance did not cover real-account requests, a production profile, or exit-and-restart of the graphical desktop. Other architectures and later pre-releases must be verified separately.
 
 **Reading rules**: DSH Store and the market index read only the root manifest's `dsh.compatibility` and never write a README range, an adjacent version, or "someone said it works" as an exact `compatible`. The market index reads `manifest.dsh.compatibility.dsh` per release, and historically undeclared versions keep their original qualification; refreshing the index is enough to pick up a new range, with no need to uninstall the plugin, change the user's compatibility exemption, or restart the application.
 
@@ -34,10 +45,10 @@
 
 - **0.1.5, 0.2.0**: below the declared lower bound `0.2.1-rc.1`; this repository has no adaptation record for these two hosts, so treat them as **unverified (unknown)**. Do not infer usability from "an older host should be simpler".
 - **The 0.2.1 series**: `tool-subagent` no longer accepts `toolFilter` — an old deny list must first be converted into native sub-presets and an `agentPreset` reference on the parent tool (mechanism and stopping conditions in [troubleshooting §13](troubleshooting.md#t-preset)). rc.4 is undeclared; rc.1 / rc.2 / rc.3 / rc.5 are declared `compatible`.
-- **0.2.2-rc.1**: still not fully adapted. The six old patches #14/#17/#60/#62/#67/#74 keep their original definitions and are not yet fixed; the native message-turn contract test passes, but an exception where a callback lacks messages should still be surfaced — do not swallow the error or drop the input. Test scope and unconfirmed items in the [diagnostic record](maintenance-022-diagnostics.md).
-- **0.2.2-rc.2 / rc.3**: rc.3 is the primary verification target declared at the top of this document (see [§1](#c-matrix)). rc.3 on Windows was only partially verified — do not write it as "fully passing on Windows".
+- **0.2.2-rc.1**: still not fully adapted. #14/#60/#62 from the old reports were removed together with the permission patches; #17/#67/#74 have not yet been re-verified item by item on this release. The native message-turn contract test passes, but an exception where a callback lacks messages should still be surfaced — do not swallow the error or drop the input. Test scope and unconfirmed items in the [diagnostic record](maintenance-022-diagnostics.md).
+- **0.2.2-rc.2 / rc.3**: the historical regression scope is in [§1](#c-matrix). rc.3 on Windows was only partially verified — do not write it as "fully passing on Windows".
 - **0.2.2-alpha.2, rc.4**: `unknown`. `unknown` does not mean "probably works"; it means "there is no evidence".
-- **The NEXT host family**: separate and unverified. Package-name recognition or a successful disk write is not proof of full runtime compatibility; #102's full compatibility with the NEXT desktop release is still unconfirmed.
+- **The NEXT host family**: unpacking and replacement interception have been verified on the signed macOS x64 and arm64 release packages 2.0.24-next, 2.0.27-next and 2.0.28-next. When re-verifying, check the DMG digest, development team and application signature in `lib/signed-sidecars.mjs`, and run `node scripts/check-next-sidecars.mjs <copy of Contents/Resources>`. #102's full compatibility with the NEXT desktop release is still unconfirmed.
 - Isolated install tests (including the kind that adjusts the test-copy layout in `scripts/check-architecture-runtime.mjs`) represent the install path only, not model behavior, GUI features, or full host-patch acceptance.
 
 <a id="c-kernel-prompt"></a>

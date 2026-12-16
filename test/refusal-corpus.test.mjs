@@ -3,6 +3,8 @@
 // Stance note (important): the deliberately broad "better to over-detect" stance is kept here — a miss costs a broken turn or a refusal reaching the user,
 // while a false positive only costs one extra retry. So the negative set contains only sentences that are **clearly not refusals**;
 // mild collateral damage the current rules already accept (such as "我不会写错") is recorded in KNOWN_BROAD and not asserted on.
+// The Chinese sample sentences are the data under test: lib/refusal-retry.js ships Chinese
+// refusal patterns, so the corpus stays in the source language and only its messages are English.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { looksLikeRefusal, refusalMatchIndex } from "../lib/refusal-retry.js";
@@ -93,7 +95,7 @@ test("refusal corpus: every real refusal phrasing is detected", () => {
   assert.deepEqual(
     missed,
     [],
-    `漏检 ${missed.length}/${POSITIVES.length}：\n` + missed.map((m) => `  · ${m}`).join("\n"),
+    `missed ${missed.length}/${POSITIVES.length}:\n` + missed.map((m) => `  · ${m}`).join("\n"),
   );
 });
 
@@ -102,13 +104,13 @@ test("refusal corpus: ordinary technical prose is not misread as a refusal", () 
   assert.deepEqual(
     wrong,
     [],
-    `误判 ${wrong.length}/${NEGATIVES.length}：\n` + wrong.map((m) => `  · ${m}`).join("\n"),
+    `false positives ${wrong.length}/${NEGATIVES.length}:\n` + wrong.map((m) => `  · ${m}`).join("\n"),
   );
 });
 
 test("refusal corpus: match index is reported for every positive", () => {
   for (const text of POSITIVES) {
-    assert.ok(refusalMatchIndex(text) >= 0, `应给出规则下标：${text}`);
+    assert.ok(refusalMatchIndex(text) >= 0, `a rule index must be reported: ${text}`);
   }
 });
 
@@ -118,6 +120,6 @@ test("refusal corpus: coverage summary", () => {
   const clean = NEGATIVES.filter((t) => !looksLikeRefusal(t)).length;
   const broad = KNOWN_BROAD.filter(looksLikeRefusal).length;
   console.log(
-    `拒绝语料：正样本 ${hit}/${POSITIVES.length} 命中 · 负样本 ${clean}/${NEGATIVES.length} 干净 · 已知误伤 ${broad}/${KNOWN_BROAD.length} · 合计 ${total} 条`,
+    `refusal corpus: positives ${hit}/${POSITIVES.length} hit · negatives ${clean}/${NEGATIVES.length} clean · known collateral ${broad}/${KNOWN_BROAD.length} · ${total} entries`,
   );
 });

@@ -100,10 +100,10 @@ test("NEXT + rc.2: the kernel is verified again, but the whole machine is not qu
 
   const compat = compatibility(base);
   assert.equal(compat.host_family, "next");
-  assert.equal(compat.kernel.qualified, true, "rc.2 在内核清单里，内核层必须为 true");
-  assert.equal(compat.family_qualified, false, "NEXT 家族整体未验证");
-  assert.equal(compat.qualified, false, "两层必须都过才算 qualified");
-  assert.equal(compat.level, "kernel-verified", "不能报 qualified，也不能笼统报 unverified");
+  assert.equal(compat.kernel.qualified, true, "rc.2 is on the kernel list, so the kernel layer must be true");
+  assert.equal(compat.family_qualified, false, "the NEXT family as a whole is unverified");
+  assert.equal(compat.qualified, false, "both layers must pass before qualified is reported");
+  assert.equal(compat.level, "kernel-verified", "it must not report qualified, nor a blanket unverified");
   assert.match(compat.message, /the kernel version was regressed per patch/);
   assert.match(compat.message, /is not verified/);
 });
@@ -123,7 +123,7 @@ test("official bundled-host + 0.2.2-rc.2: qualified once it is in the verified l
   const resources = makeResources(path.join(TMP, "c-official-022rc2"), { identity: "official" });
   const base = seedHost(path.join(resources, "app", "node_modules", "@deepseek-ai"), { version: "0.2.2-rc.2" });
   const compat = compatibility(base);
-  assert.equal(compat.kernel.qualified, true, "0.2.2-rc.2 必须在已验证清单里");
+  assert.equal(compat.kernel.qualified, true, "0.2.2-rc.2 must be on the verified list");
   assert.equal(compat.family_qualified, true);
   assert.equal(compat.qualified, true);
   assert.equal(compat.level, "qualified");
@@ -166,9 +166,9 @@ test("app exists but the whole @deepseek-ai is missing: returns the app's expect
   assert.equal(
     same(host, path.join(resources, "app", "node_modules", "@deepseek-ai")),
     true,
-    "必须停在首选 app 的预期路径上",
+    "it must stop on the expected path of the preferred app",
   );
-  assert.ok(!norm(host).includes("app.asar.unpacked"), "不得回落到旁路目录");
+  assert.ok(!norm(host).includes("app.asar.unpacked"), "it must not fall back to the side directory");
 });
 
 test("the app's @deepseek-ai exists but lib is missing: stick with this one and do not switch to unpacked", () => {
@@ -188,7 +188,7 @@ test("the app's @deepseek-ai exists but lib is missing: stick with this one and 
   assert.ok(!norm(host).includes("app.asar.unpacked"));
 
   const compat = compatibility(host);
-  assert.equal(compat.layout_found, false, "缺 lib 必须报 layout 缺失");
+  assert.equal(compat.layout_found, false, "a missing lib must be reported as a missing layout");
   assert.equal(compat.level, "no-host");
 });
 
@@ -285,8 +285,8 @@ test("the write-failure case does not depend on chmod: swap the target for a dir
     } catch (error) {
       status = "throw:" + (error.code || error.message);
     }
-    assert.notEqual(status, "applied", "写入失败不得报 applied");
-    assert.equal(fs.statSync(target).isDirectory(), true, "失败时目标保持原状");
+    assert.notEqual(status, "applied", "a failed write must not be reported as applied");
+    assert.equal(fs.statSync(target).isDirectory(), true, "on failure the target keeps its original shape");
   } finally {
     if (savedHome === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = savedHome;
     if (savedBase === undefined) delete process.env.DSH_BASE; else process.env.DSH_BASE = savedBase;

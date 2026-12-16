@@ -23,12 +23,12 @@ function home() {
 
 test("permission patches removed: none of the 14 permission patches is in ALL_PATCHES", () => {
   for (const id of [6, 7, 8, 9, 10, 13, 14, 15, 16, 35, 51, 59, 60, 62]) {
-    assert.equal(patch(id), undefined, `#${id} 应已被移除`);
+    assert.equal(patch(id), undefined, `#${id} should have been removed`);
   }
   assert.equal(
     ALL_PATCHES.filter((p) => p && p.permissionOverride).length,
     0,
-    "不应再有 permissionOverride 补丁",
+    "no permissionOverride patch may be left",
   );
 });
 
@@ -40,7 +40,7 @@ test("default: context management off", () => {
 
 test("the context management switch works independently of permissionPatches", () => {
   const permOff = { permissionPatches: false, contextManagement: false };
-  assert.equal(patchEnabled(patch(17), permOff), true, "非权限补丁不受权限开关影响");
+  assert.equal(patchEnabled(patch(17), permOff), true, "a non-permission patch is not affected by the permission switch");
   assert.equal(patchEnabled(patch(18), permOff), false);
 
   const permOnCtxOff = { permissionPatches: true, contextManagement: false };
@@ -65,7 +65,7 @@ test("readTuning migrates the old extraPatches #18/#19 to contextManagement=true
     );
     const tuning = readTuning(h.root);
     assert.equal(tuning.contextManagement, true);
-    assert.deepEqual(tuning.extraPatches, [19], "清单本身不清空，CLI 仍可读");
+    assert.deepEqual(tuning.extraPatches, [19], "the list itself is not cleared, so the CLI can still read it");
   } finally {
     h.close();
   }
@@ -83,7 +83,7 @@ test("permissionPatches is readable and writable as a compatibility field but no
     writeTuning({ permissionPatches: true }, h.root);
     const back = readTuning(h.root);
     assert.equal(back.permissionPatches, true);
-    assert.equal(back.contextManagement, true, "没传的字段保持原值");
+    assert.equal(back.contextManagement, true, "a field that was not submitted keeps its original value");
   } finally {
     h.close();
   }

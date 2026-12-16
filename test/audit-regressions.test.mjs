@@ -16,7 +16,7 @@ test("when patch status cannot be read, selfcheck must not report all green", ()
   // after patchStatus throws, selfCheck passes status={} + statusError: every layer must be unknown.
   const failed = rollupLayers({}, true, { statusError: "patchStatus boom" });
   assert(failed.every((l) => l.state === "unknown" && l.ok === false));
-  assert(failed.every((l) => l.broken.length === 0), "读不到状态不等于补丁损坏");
+  assert(failed.every((l) => l.broken.length === 0), "an unreadable state is not the same as a broken patch");
   assert(failed[0].note.includes("patchStatus boom"));
   assert.equal(failed[0].status_error, "patchStatus boom");
 
@@ -55,8 +55,8 @@ test("a rename hitting a transient busy handle backs off and retries instead of 
     };
     atomicFiles(fake).atomicWriteSync(file, "new");
     assert.equal(fs.readFileSync(file, "utf8"), "new");
-    assert.equal(calls, 3, "前两次 EBUSY 后应再试一次");
-    assert.deepEqual(fs.readdirSync(root), ["state.json"], "重试不应留下临时文件");
+    assert.equal(calls, 3, "after two EBUSY failures it must try once more");
+    assert.deepEqual(fs.readdirSync(root), ["state.json"], "a retry must not leave a temp file behind");
 
     // non-busy errors are not retried: retrying a permission error is pointless.
     let fatal = 0;
@@ -89,7 +89,7 @@ test("directory rollback preserves the node_modules that backup deliberately ski
     assert.equal(
       fs.existsSync(path.join(dir, "node_modules", "yaml", "index.js")),
       true,
-      "回滚后依赖必须还在，否则插件 import yaml 直接失败",
+      "the dependency must survive the rollback; otherwise the plugin's import yaml fails outright",
     );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

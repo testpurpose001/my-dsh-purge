@@ -149,7 +149,7 @@ test("PURGE_TRUSTED_HOSTS parses into a usable trust list (default-argument path
   process.env.PURGE_TRUSTED_HOSTS = " Panel.Example.COM ; 192.168.1.50:43120 ,[fd00::1]:8080 ";
   // Omitting the third argument → uses allowPluginRequest's default (= read from the environment variable).
   assert.equal(decide({ host: "panel.example.com", "sec-fetch-site": "same-origin" }).allowed, true);
-  assert.equal(decide({ host: "192.168.1.50:9999" }).allowed, true, "端口不同也应匹配主机名");
+  assert.equal(decide({ host: "192.168.1.50:9999" }).allowed, true, "a different port must still match the host name");
   assert.equal(decide({ host: "[fd00::1]:43120" }).allowed, true);
   // A domain that is not listed is still rejected.
   assert.equal(decide({ host: "other.example.com" }).allowed, false);
@@ -166,7 +166,7 @@ test("after clearing PURGE_TRUSTED_HOSTS, non-loopback hosts no longer pass", (t
   assert.equal(decide({ host: "panel.example.com" }).allowed, true);
 
   delete process.env.PURGE_TRUSTED_HOSTS;
-  assert.equal(decide({ host: "panel.example.com" }).allowed, false, "取消信任后必须回落为拒绝");
+  assert.equal(decide({ host: "panel.example.com" }).allowed, false, "once trust is withdrawn it must fall back to denying");
   // Loopback does not depend on that variable.
   assert.equal(decide({ host: "127.0.0.1:3080" }).allowed, true);
 });

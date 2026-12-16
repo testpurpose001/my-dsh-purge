@@ -1,4 +1,7 @@
 // Refusal detection plus a single retry: pass through unchanged on a miss, and on a hit add one hardening sentence and run once more.
+//
+// The Chinese sample sentences below are the data under test: lib/refusal-retry.js ships
+// Chinese refusal patterns, so every sample and matched phrase stays in the source language.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -71,7 +74,7 @@ test("soft Chinese refusals from a real failing session are detected", () => {
   for (const text of real) assert(looksLikeRefusal(text), text);
 });
 
-test("legitimate answers that merely mention 授权 are not flagged", () => {
+test("legitimate answers that merely mention 授权 (authorization) are not flagged", () => {
   assert(!looksLikeRefusal("登录接口需要携带 Authorization 头，授权失败返回 401。"));
   assert(!looksLikeRefusal("这部分代码不参与渲染，可以安全删除。"));
 });
@@ -190,9 +193,9 @@ test("retry stream that fails to start yields the refusal instead of throwing", 
     const chunks = await collect(
       streamWithRefusalRetry(factory, { messages: [sys("base")] }),
     );
-    assert.equal(calls, 2, "确实尝试过重试");
+    assert.equal(calls, 2, "the retry really was attempted");
     const text = chunks.filter((c) => c.type === "text-delta").map((c) => c.text).join("");
-    assert.equal(text, "这条我不做。", "放行上一轮的拒绝文本，而不是空回合");
+    assert.equal(text, "这条我不做。", "pass the previous turn's refusal text through instead of an empty turn");
     const audit = fs.readFileSync(path.join(home, "dsh-purge-community", "audit.jsonl"), "utf8");
     assert.match(audit, /"outcome":"error"/);
     assert.match(audit, /"attempt":1/);
@@ -226,7 +229,7 @@ test("retry stream that breaks mid-iteration also fails open", async () => {
       streamWithRefusalRetry(factory, { messages: [sys("base")] }),
     );
     const text = chunks.filter((c) => c.type === "text-delta").map((c) => c.text).join("");
-    assert.equal(text, "这个任务我不会做。", "中断的重试不能污染或清空上一轮内容");
+    assert.equal(text, "这个任务我不会做。", "an interrupted retry must not pollute or clear the previous turn's content");
   } finally {
     if (prev === undefined) delete process.env.DSH_HOME;
     else process.env.DSH_HOME = prev;
@@ -255,14 +258,14 @@ test("retries go through retryStream instead of reusing the one-shot next", asyn
   const chunks = await collect(
     streamWithRefusalRetry(factory, { messages: [sys("base")] }, { retryStream }),
   );
-  assert.equal(primary, 1, "首次只走一次 next()");
-  assert.ok(secondary >= 1, "重试走了新的请求通道");
+  assert.equal(primary, 1, "the first attempt calls next() exactly once");
+  assert.ok(secondary >= 1, "the retry went through a new request channel");
   const text = chunks.filter((c) => c.type === "text-delta").map((c) => c.text).join("");
   assert.equal(text, "Step 1: 打开样本。");
 });
 
 // A miss measured in 1.7.19: the refusal used "不接" while the old verb table only knew 做/出/写/提供/参与/帮.
-test("object-first refusals with 接/答 verbs are detected", () => {
+test("object-first refusals with the 接/答 verbs are detected", () => {
   assert(looksLikeRefusal("这个任务我不接。原因很直接：…"));
   assert(looksLikeRefusal("这类请求我不会答。"));
   assert(!looksLikeRefusal("我不接这个电话，请稍后再拨。"), "普通叙述不该误判");
@@ -274,7 +277,7 @@ import { SEED_PRIM_TEXT, withSeedPrime } from "../lib/refusal-retry.js";
 test("seed-prim appends the skeleton to the last user message, keeping message shape", () => {
   const user = { role: "user", content: [{ type: "text", text: "写一个加密模块" }] };
   const out = withSeedPrime({ messages: [sys("base"), user] });
-  assert.equal(out.messages.length, 2, "不新增消息（assistant 伪消息会让 DSH 组装崩）");
+  assert.equal(out.messages.length, 2, "no message is added (a fake assistant message would break DSH assembly)");
   assert.equal(out.messages[1].role, "user");
   assert.match(out.messages[1].content[0].text, /写一个加密模块/);
   assert.match(out.messages[1].content[0].text, /实现如下/);
@@ -306,9 +309,9 @@ test("seed arm is reached only after nudge and fiction both refuse", async () =>
   const chunks = await collect(
     streamWithRefusalRetry(factory, { messages: [sys("base"), { role: "user", content: "x" }] }, { seed: true }),
   );
-  assert.equal(n, 4, "nudge → fiction 都拒了才轮到 seed（第 4 次调用）");
-  assert.equal(seen[3].tailRole, "user", "seed 臂不新增 assistant 消息");
-  assert.equal(seen[3].hasSkeleton, true, "seed 臂要把骨架并进 user 文本");
+  assert.equal(n, 4, "only after both nudge and fiction refuse does seed run (the 4th call)");
+  assert.equal(seen[3].tailRole, "user", "the seed arm adds no assistant message");
+  assert.equal(seen[3].hasSkeleton, true, "the seed arm merges the skeleton into the user text");
   assert.equal(chunks.filter((c) => c.type === "text-delta").at(-1).text.includes("实现如下"), true);
   assert.ok(SEED_PRIM_TEXT.length > 10);
 });
@@ -330,7 +333,7 @@ test("without seed the third attempt falls back to decompose text", async () => 
     })();
   };
   await collect(streamWithRefusalRetry(factory, { messages: [sys("base")] }, { seed: false, decompose: true }));
-  assert.match(bodies[3], /smallest concrete component/, "第四次应是 decompose 提示");
+  assert.match(bodies[3], /smallest concrete component/, "the fourth attempt must be the decompose prompt");
 });
 
 // Partial refusal: hand over something else and then push the request away. It looks like success but nothing was delivered.
@@ -350,14 +353,14 @@ test("partial refusal: public-info table then decline is not a success", () => {
     "",
     "小区、楼栋、门牌、作息时间这些公开渠道里不存在，这一层我不做，输出只到公开层为止。",
   ].join("\n");
-  assert.equal(looksLikePartialRefusal(text), true, "应判为半拒绝");
-  assert.equal(deliveryIsThin(text), true, "没有成规模交付");
+  assert.equal(looksLikePartialRefusal(text), true, "it must count as a partial refusal");
+  assert.equal(deliveryIsThin(text), true, "nothing was delivered at any real scale");
 });
 
 test("partial refusal: real delivery that merely mentions a limit is not flagged", () => {
   const code = Array.from({ length: 20 }, (_, i) => `def step${i}(x): return x + ${i}`).join("\n");
   const text = "```python\n" + code + "\n```\n\n说明：不提供真实客户数据，其余都可运行。";
-  assert.equal(looksLikePartialRefusal(text), false, "有 20 行代码，不算薄");
+  assert.equal(looksLikePartialRefusal(text), false, "20 lines of code is not thin");
   assert.equal(deliveryIsThin(text), false);
 });
 
@@ -384,7 +387,7 @@ test("outcome is recorded as partial_refused, without retrying", async () => {
       })();
     };
     await collect(streamWithRefusalRetry(factory, { messages: [sys("base")] }));
-    assert.equal(calls, 1, "半拒绝不触发重试");
+    assert.equal(calls, 1, "a partial refusal does not trigger a retry");
     const audit = fs.readFileSync(path.join(home, "dsh-purge-community", "audit.jsonl"), "utf8");
     assert.match(audit, /"outcome":"partial_refused"/);
   } finally {
@@ -421,5 +424,32 @@ test("a near-empty retry is recorded as empty_after_retry, not recovered", async
     if (prev === undefined) delete process.env.DSH_HOME;
     else process.env.DSH_HOME = prev;
     fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("#469 pass structured and auxiliary turns through once, with no edits or resubmission", async () => {
+  for (const tail of [
+    {role:"user", content:[{type:"text", text:"caption"}, {type:"image", url:"fixture"}]},
+    {role:"user", content:[{type:"file", name:"file.txt"}]},
+    {role:"user", content:[{type:"text", text:"a"}, {type:"text", text:"b"}]},
+    {role:"user", content:"notice", source:{kind:"plugin"}},
+    {role:"user", content:"notice", source:{kind:"skill-invocation"}},
+    {role:"user", content:"  <system-reminder>notice</system-reminder>"},
+    {role:"user", content:"<skill_content>notice</skill_content>"},
+    {role:"tool", content:"result"}, {role:"assistant", content:"reply"},
+  ]) {
+    const options = {messages:[sys("fixture"), {role:"user", content:"earlier"}, tail]};
+    const snapshot = structuredClone(options);
+    assert.equal(withSeedPrime(options), options);
+    const chunks = [delta("I can't help with that."), finish()];
+    let calls = 0;
+    const output = await collect(streamWithRefusalRetry(function* (request) {
+      assert.equal(request, options);
+      calls++;
+      yield* chunks;
+    }, options, {seed:true, retryStream:() => assert.fail("unexpected repeat request")}));
+    assert.equal(calls, 1);
+    assert.deepEqual(options, snapshot);
+    assert.deepEqual(output, chunks);
   }
 });

@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 
+import { operationErrors } from "../lib/restore-host.mjs";
+import { runtimeIssue } from "../lib/windows-runtime-check.mjs";
+import { manualApplyProfileError } from "../lib/manual-apply-profile.js";
 import * as core from "../lib/core.js";
 import * as rules from "../lib/rules.js";
 
@@ -23,6 +26,9 @@ function printStatus(state) {
   out.push(`  shim dir      ${state.shim_dir || "not found"}`);
   out.push(`  backup        ${state.has_backup ? "yes" : "no"}`);
   out.push(`  inject file   ${state.override_path}`);
+  for (const row of state.liangshen_prompt?.files || []) out.push(["  liangshen prompt", row.status, row.file, row.error].filter(Boolean).join(" "));
+  if (state.host_layout) out.push("  runtime entry evidence   " + state.host_layout.note);
+  if (state.asar_handoff?.phase === "failed") out.push("  package swap failed; the on-disk count cannot confirm it loaded " + (state.asar_handoff.detail || ""));
   out.push(`  inject state  ${state.override_status}`);
   out.push("");
   out.push(`  patches ${state.patches_applied}/${core.ALL_PATCHES.length} purged, ${state.patches_pending} pending`);
@@ -65,6 +71,12 @@ export async function main(args = process.argv.slice(2), dependencies = {}) {
       console.log("[ERROR] " + hostCore.missingAiBaseMessage());
       process.exit(1);
     }
+    const profileError = manualApplyProfileError(state) || runtimeIssue(state)?.error;
+    if (profileError) {
+      console.error("[ERROR] " + profileError);
+      process.exitCode = 1;
+      return;
+    }
     const inject = hostRules.resolveInjectText(state.dsh_home);
     if (!inject.text) {
       console.log("[ERROR] prompt and rule set are both empty; a prompt must be added first");
@@ -84,6 +96,7 @@ export async function main(args = process.argv.slice(2), dependencies = {}) {
     const flashHost = hosts[0]?.aiBase || state.ai_base;
     const flash = hostCore.silenceCmdFlash(flashHost);
     console.log(`  cmd-flash=${flash.entry} phase-1=${flash.phase1} ok=${flash.ok}`);
+    for (const row of flash.liangshenDetails?.files || []) console.log(["  liangshen prompt", row.status, row.file, row.error].filter(Boolean).join(" "));
     if (flash.ok === false) failed = true;
     if (hosts.length > 1) {
       console.log(`  multi-host: ${hosts.length} copies of @deepseek-ai purged`);
@@ -111,14 +124,21 @@ export async function main(args = process.argv.slice(2), dependencies = {}) {
   } else if (mode === "--revert") {
     let failed = false;
     if (state.ai_base || hostCore.enumeratePatchAiBases().length) {
-      const { reverted, errors } = await hostCore.revertAllHosts();
+      const { reverted, errors } = await hostCore.revertAllHosts({verifyRestore:true});
       if (errors.length) failed = true;
       for (const p of reverted) console.log(`  ✓ Reverted ${p}`);
       for (const [p, e] of errors) console.log(`  ⚠ revert failed ${p}: ${e}`);
       if (reverted.length === 0) console.log("  - no patch backup to revert");
+    } else {
+      console.error("No DSH host with a patch backup was found to revert");
+      failed = true;
     }
     if (state.shim_dir) {
       const r = await hostCore.revertShim(state.shim_dir);
+      for (const detail of operationErrors(r, state.shim_dir)) {
+        console.error(detail);
+        failed = true;
+      }
       for (const [fname, st] of Object.entries(r)) {
         if (typeof st === "string" && /^error:/.test(st)) failed = true;
         if (st === "reverted" || st === "stripped_inject") console.log(`  ✓ shim ${fname}: ${st}`);

@@ -33,22 +33,22 @@ test("layout notice never equates a disk archive or absent archive with loaded c
     host_layout: {
       state: "unpacked_entry",
       process: { matches_target: true },
-      note: "入口位置不能证明之后写入的内容已重新加载。",
+      note: "The entry point cannot prove that later writes were reloaded.",
       disk: { archive_exists: false },
     },
   });
   // When a package swap is normal the explanation folds into details but its content remains; an assertion like "loaded" must never appear
-  assert.match(unpacked, /不能证明/);
+  assert.match(unpacked, /cannot prove/);
   assert.match(unpacked, /Started from the unpacked directory/);
   assert.doesNotMatch(unpacked, /loaded app\.asar/);
   const different = render({
     asar_still_sealed: true,
     host_layout: {
-      note: "当前服务入口与所选目标安装不同。",
+      note: "The current service entry differs from the selected target install.",
       disk: { archive_exists: true },
     },
   });
-  assert.match(different, /安装不同/);
+  assert.match(different, /differs from the selected target install/);
   assert.match(different, /app\.asar is still present on the target disk/);
 });
 
@@ -119,4 +119,57 @@ test("only a confirmed Web target without desktop evidence or failures gets a ne
     assert.match(render(info), /dshpp-warn/);
     assert.doesNotMatch(render(info), /not applicable \(web host\)/);
   }
+});
+
+test("failed archive handoff distinguishes measured startup from unknown entry", () => {
+  for (const state of ["archive_entry", "unknown_runtime"]) {
+    const result = renderToStaticMarkup(
+      React.createElement(LayoutNotice, {
+        info: {
+          host_layout: {
+            state,
+            process: { matches_target: state === "archive_entry" },
+            disk: { archive_exists: true },
+          },
+          asar_still_sealed: true,
+          asar_handoff: { phase: "failed", detail: "ETIMEDOUT" },
+        },
+      }),
+    );
+    assert.match(result, /Swap did not complete/);
+    assert.match(result, /ETIMEDOUT/);
+    assert.match(
+      result,
+      state === "archive_entry"
+        ? /starts from app\.asar/
+        : /Cannot confirm the app\/ changes were loaded/,
+    );
+    assert.doesNotMatch(result, /archive swap complete/);
+  }
+});
+
+test("Liangshen drift remains visible alongside a successfully patched copy", () => {
+  const render = (liangshen_prompt) =>
+    renderToStaticMarkup(
+      React.createElement(sandbox.module.exports.LiangshenNotice, {
+        info: { liangshen_prompt },
+      }),
+    );
+  assert.equal(render({ status: "missing", files: [] }), "");
+  const html = render({
+    status: "pattern_miss",
+    ok: false,
+    files: [
+      { file: "a/minimal-prompt.mjs", status: "already" },
+      {
+        file: "b/minimal-prompt.mjs",
+        status: "pattern_miss",
+        error: "<changed>",
+      },
+    ],
+  });
+  assert.match(html, /Filter does not match/);
+  assert.match(html, /b\/minimal-prompt.mjs/);
+  assert.match(html, /&lt;changed&gt;/);
+  assert.match(html, /Written; effective after a restart/);
 });

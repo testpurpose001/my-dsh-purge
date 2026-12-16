@@ -18,7 +18,7 @@ test("every fixture referenced by a test resolves from the test file, not the cw
     for (const m of source.matchAll(/path\.resolve\(\s*['"]test\//g)) offenders.push(`${name}: path.resolve('test/...')`);
     for (const m of source.matchAll(/process\.cwd\(\)[^;\n]*['"]test\//g)) offenders.push(`${name}: process.cwd() + 'test/...'`);
   }
-  assert.deepEqual(offenders, [], "夹具路径要相对 import.meta.url 解析");
+  assert.deepEqual(offenders, [], "fixture paths must resolve relative to import.meta.url");
 });
 
 test("the Windows handoff fixture exists where the test looks for it", () => {

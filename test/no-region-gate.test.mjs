@@ -15,11 +15,13 @@ test("net-scope no longer ships a request gate", () => {
 test("the plugin entry never installs a region gate", () => {
   const src = fs.readFileSync(path.join(import.meta.dirname, "../lib/index.js"), "utf8");
   assert.doesNotMatch(src, /installRegionGate/);
+  // The needle is the Chinese ban sentence from the upstream range gate: it is the exact
+  // text that must never come back, so it stays in the source language.
   assert.doesNotMatch(src, /严令禁止/);
 });
 
 test("allow-list helpers stay exported for the settings card", () => {
   for (const name of ["readAllowText", "writeAllowText", "normalizeAllowText", "ownServerNote"]) {
-    assert.equal(typeof netScope[name], "function", `${name} 应保留`);
+    assert.equal(typeof netScope[name], "function", `${name} must stay exported`);
   }
 });

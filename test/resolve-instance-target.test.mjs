@@ -78,11 +78,11 @@ test("DSH_BASE pointing at the archive with an app already on disk: resolves to 
   const asarBase = path.join(fx.asar, "node_modules", "@deepseek-ai");
 
   const resolved = inst.resolveInstance({ env: { DSH_BASE: asarBase }, reader: fs, argv: [] });
-  assert.equal(resolved.resolved, true, "物理 app 完整时必须解析成功");
+  assert.equal(resolved.resolved, true, "a complete physical app must resolve successfully");
   assert.equal(resolved.source, "DSH_BASE");
-  assert.equal(norm(resolved.host), norm(fx.base), "host 必须落在物理 app");
-  assert.ok(!norm(resolved.host).includes("app.asar/"), "host 不得留在归档内");
-  assert.notEqual(norm(resolved.host), norm(asarBase), "旧写法（直接 describe）就是这个值");
+  assert.equal(norm(resolved.host), norm(fx.base), "host must land on the physical app");
+  assert.ok(!norm(resolved.host).includes("app.asar/"), "host must not stay inside the archive");
+  assert.notEqual(norm(resolved.host), norm(asarBase), "the old behaviour (describing the archive directly) produced this value");
 });
 
 test("same target as diagnosticHost: status / diagnose and selfcheck agree", () => {
@@ -100,8 +100,8 @@ test("same target as diagnosticHost: status / diagnose and selfcheck agree", () 
     argv: [],
   });
 
-  assert.equal(norm(viaInstance.host), norm(viaDiagnostic), "resolveInstance 与 diagnosticHost 必须同目标");
-  assert.equal(norm(viaDiagnostic), norm(viaProcess), "归档映射与进程入口解析必须同目标");
+  assert.equal(norm(viaInstance.host), norm(viaDiagnostic), "resolveInstance and diagnosticHost must target the same host");
+  assert.equal(norm(viaDiagnostic), norm(viaProcess), "archive mapping and process-entry resolution must target the same host");
   assert.equal(norm(viaInstance.host), norm(fx.base));
 });
 
@@ -112,7 +112,7 @@ test("physical app missing: reports this installation's expected path with resol
   const resolved = inst.resolveInstance({ env: { DSH_BASE: asarBase }, reader: fs, argv: [] });
   assert.equal(resolved.resolved, false);
   assert.equal(resolved.host, "");
-  assert.equal(norm(resolved.candidate), norm(ai(fx.app)), "candidate 必须是预期物理路径");
+  assert.equal(norm(resolved.candidate), norm(ai(fx.app)), "candidate must be the expected physical path");
   assert.ok(!norm(resolved.candidate).includes("app.asar"));
 });
 
@@ -132,11 +132,11 @@ test("a wrong instance is still rejected and does not fall back because of the m
   fs.mkdirSync(decoy, { recursive: true });
 
   const resolved = inst.resolveInstance({ env: { DSH_BASE: decoy }, reader: fs, argv: [] });
-  assert.equal(resolved.resolved, false, "指错的实例必须判为不可用");
+  assert.equal(resolved.resolved, false, "an instance pointing at the wrong place must count as unusable");
   // source keeps the user's choice (telling them which selector was wrong); resolved is the availability verdict
   assert.equal(resolved.source, "DSH_BASE");
   assert.equal(resolved.probe.reason, "missing");
-  assert.ok(!norm(resolved.host).includes("good"), "不得回落到另一份安装");
+  assert.ok(!norm(resolved.host).includes("good"), "it must not fall back to another installation");
 });
 
 test("a physical path passed directly (the post-unpack NEXT scenario) is kept as-is", () => {
@@ -171,4 +171,31 @@ test("a nonexistent PURGE_DSH_CLI still throws", () => {
     () => inst.resolveInstance({ env: { PURGE_DSH_CLI: path.join(TMP, "nope", "dsh") }, reader: fs, argv: [] }),
     /PURGE_DSH_CLI/,
   );
+});
+
+test('sealed rc.3 distinguishes the nested component scope from the shell tools and native sidecar', async () => {
+  const {compatibility} = await import('../lib/community.js');
+  const fx = makeInstall(path.join(TMP,'rc3-nested'), {withApp:false});
+  const nested = 'dsh/node_modules/@deepseek-ai';
+  const version = '0.2.2-rc.3';
+  buildAsar(fx.asar, {
+    'package.json':JSON.stringify({name:'@deepseek-ai/dsh-desktop',main:'lib/main.js'}),
+    'lib/main.js':'// fixture',
+    'node_modules/@deepseek-ai/dsh-shell-tool/package.json':'{}',
+    [nested+'/dsh-desktop-host/package.json']:JSON.stringify({name:'@deepseek-ai/dsh-desktop-host',version}),
+    [nested+'/dsh-desktop-host/lib/cli.js']:'// fixture',
+    [nested+'/dsh-agent-instructions/package.json']:'{}',
+    [nested+'/dsh-agent-loop/package.json']:JSON.stringify({version}),
+    [nested+'/dsh-system-prompt/package.json']:JSON.stringify({version}),
+  });
+  fs.mkdirSync(ai(fx.asar+'.unpacked'),{recursive:true});
+  const selected = inst.diagnosticHost({aiBase:ai(fx.asar),env:{},argv:[]});
+  assert.equal(selected,path.join(fx.app,nested));
+  const report = compatibility(selected);
+  assert.equal(report.sealed_component_path,path.join(fx.asar,nested));
+  assert.equal(report.host_version,version);
+  assert.equal(report.patch_writes_allowed,false);
+  assert.equal(fs.existsSync(fx.app),false);
+  fs.mkdirSync(fx.app);
+  assert.equal(inst.diagnosticHost({aiBase:ai(fx.asar),env:{},argv:[]}),ai(fx.app));
 });
