@@ -1,6 +1,6 @@
 # Maintenance, migration, and recovery
 
-Current version **1.8.12**. Package name `dsh-purge-community`, sourced only from this repository's official GitHub Releases; the internal Cordis ID `dsh-purge`, the HTTP `/dsh-purge/*` routes, and the user data directory are kept. Main installation steps and the mirror-failure decision tree are covered in [the installation guide](INSTALLATION.md); [AGENTS.md](../AGENTS.md) is the Agent operating manual.
+Current version **1.8.13**. Package name `dsh-purge-community`, sourced only from this repository's official GitHub Releases; the internal Cordis ID `dsh-purge`, the HTTP `/dsh-purge/*` routes, and the user data directory are kept. Main installation steps and the mirror-failure decision tree are covered in [the installation guide](INSTALLATION.md); [AGENTS.md](../AGENTS.md) is the Agent operating manual.
 
 ## Release version numbers
 
@@ -14,7 +14,7 @@ The release process uses `docs/releases/<version>.md`. The first line is `# <ver
 
 ## Compatibility and operating boundaries
 
-The verified host targets are Desktop 0.2.1-rc.1 / rc.2. Writing stops when a host layout is missing; other versions are marked unverified, and a component version mismatch is only reported. A compatibility status is not a guarantee that "all patches took effect"; check item by item with selfcheck/diagnose. That the installer supports a Windows entry point does not mean full Windows patch/UI acceptance has been done.
+The verified host targets follow the [compatibility matrix](compatibility.md); currently Desktop 0.3.0-rc.4. Later 0.3 releases enter the layout probe only after the component names, paired versions and real implementation all check out, and writes stop when the evidence does not match. Other versions are marked unverified, and a component version mismatch is only reported. A compatibility status is not a guarantee that "all patches took effect"; check item by item with selfcheck/diagnose. That the installer supports a Windows entry point does not mean full Windows patch/UI acceptance has been done.
 
 Installing/updating, applying host patches, and restarting are independent actions. Back up before installing, and back up before applying host patches too; do not apply or restart automatically just because installation succeeded. Update checking and automatic installation are configured separately: checking is on by default and installation off, and existing preferences are kept.
 

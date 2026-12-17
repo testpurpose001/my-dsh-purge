@@ -150,7 +150,11 @@ export function LiangshenNotice({ info }) {
 
 /** Disk archive and process entry are reported separately; a disk write never implies the runtime loaded it. */
 export function LayoutNotice({ info }) {
-  if (!info || (!info.asar_still_sealed && !info.host_layout)) return null;
+  if (
+    !info ||
+    (!info.asar_still_sealed && !info.host_layout && !info.asar_handoff)
+  )
+    return null;
   if (info.host_layout?.family === "tauri") {
     return h(
       "p",
@@ -163,8 +167,9 @@ export function LayoutNotice({ info }) {
     info.host_layout?.note ||
     "app.asar is still present on the target disk; the load source of the current process is not yet confirmed.";
   const handoff = info.asar_handoff
-    ? ` Archive swap: ${{ not_scheduled: "no swap scheduled yet: after you press Apply the unpacked result is verified first, and the swap is only scheduled once that passes", archive_reappeared: "the archive reappeared; an older swap record does not mean it is currently complete", backup_missing: "the original archive backup is missing, check the diagnostics", unknown_target: "target instance not determined", unreadable: "the swap record is unreadable, check the diagnostics", starting: "helper starting (not yet confirmed ready)", ready: "helper ready", waiting_for_quit: "waiting for a full quit (macOS ⌘Q / Windows system tray)", waiting_for_unlock: "waiting for the archive to unlock", moving: "preserving the original archive", complete: "swap complete, open DSH manually", already_unsealed: "archive already moved away, open DSH manually", failed: "failed, check the diagnostics and follow the recovery document", expired: "timed out waiting, apply again or follow the recovery document", helper_stopped: "the helper ended unexpectedly, apply again or follow the recovery document" }[info.asar_handoff.phase] || info.asar_handoff.phase}.`
+    ? ` Archive swap: ${{ not_scheduled: "no swap scheduled yet: after you press Apply the unpacked result is verified first, and the swap is only scheduled once that passes", archive_reappeared: "the archive reappeared; an older swap record does not mean it is currently complete", backup_missing: "the original archive backup is missing, check the diagnostics", unknown_target: "target instance not determined", unreadable: "the swap record is unreadable, check the diagnostics", starting: "the swap was requested; the helper is not confirmed ready yet (keep DSH open)", ready: "the helper is ready and verifying the archive (do not quit yet)", waiting_for_quit: "waiting for a full quit (macOS ⌘Q / Windows system tray); do not use the in-app restart and open DSH manually once the swap finishes", waiting_for_unlock: "waiting for the archive to unlock (do not reopen DSH)", moving: "preserving the original archive (do not reopen DSH)", complete: "swap complete, open DSH manually", already_unsealed: "archive already moved away, open DSH manually", failed: "failed, check the reason below and the host diagnostics", expired: "timed out waiting; check the host diagnostics, confirm the current desktop instance and press Apply to schedule the swap again", helper_stopped: "the helper stopped or its startup was not confirmed; check the startup log, then confirm the current desktop instance and press Apply to schedule the swap again" }[info.asar_handoff.phase] || info.asar_handoff.phase}.`
     : "";
+  const phase = info.asar_handoff?.phase;
   const failure = info.asar_handoff?.error;
   const detail = info.asar_handoff?.detail
     ? ` Detail: ${info.asar_handoff.detail}${failure?.win32_code != null ? ` (Windows error ${failure.win32_code})` : ""}`
@@ -209,7 +214,13 @@ export function LayoutNotice({ info }) {
     info.host_layout?.disk?.archive_exists === true
       ? " app.asar is still present on the target disk."
       : "";
-  const failed = info.asar_handoff?.phase === "failed";
+  const failed = [
+    "failed",
+    "expired",
+    "helper_stopped",
+    "unreadable",
+    "backup_missing",
+  ].includes(phase);
   const warning =
     failed && (sealed || layout?.disk?.archive_exists)
       ? layout?.state === "archive_entry" &&
@@ -219,6 +230,7 @@ export function LayoutNotice({ info }) {
       : "";
   if (
     sealed ||
+    failed ||
     !confirmed ||
     (layout?.disk?.runtime_link !== undefined &&
       layout.disk.runtime_link !== false)
@@ -226,10 +238,10 @@ export function LayoutNotice({ info }) {
     return h(
       "p",
       { className: "dshpp-warn", role: "status" },
+      handoff,
       note,
       diskNote,
       warning,
-      handoff,
       detail,
     );
   }

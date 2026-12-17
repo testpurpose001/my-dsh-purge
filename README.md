@@ -12,9 +12,9 @@ A self-hosted control set for DeepSeek Harness (commonly called the "armor-break
 [![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend Daily #18, 2026-10-21](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-Current version: **1.8.12** · Compatible with **DSH Desktop 0.3.0-rc.3** · [0.3.0-rc.1 / rc.2 / rc.3 compatibility range](docs/compatibility.md) · [English](docs/README.en.md)
+Current version: **1.8.13** · Compatible with **DSH Desktop 0.3.0-rc.4** · [0.3.0-rc.1 / rc.2 / rc.3 / rc.4 compatibility range](docs/compatibility.md) · [English](docs/README.en.md)
 
-1.8.12 adds an opt-in Agent-preset allowlist (new or unselected presets stay off), one-click save that restores only verified shared host changes, and per-session handling for log exclusion, rewind markers and ask-user waits; it also fixes possible post-reload 503s on the rules and skills endpoints and tidies the personal rules, default prompt and personal skills pages. Existing configurations keep their previous behavior; see [preset isolation](docs/preset-isolation.md). This fork keeps its own release channel and English documentation, including the changes this repository picked up from upstream 1.8.x. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.12).
+1.8.13 adds DSH 0.3.0-rc.4 support for both signed macOS channels and the npm Web build while keeping the signed native-module checks; later 0.3 releases are first probed by component package names, paired versions and real implementation shape, and writes stop when the evidence does not match. The environment page restores the read-only self-check and confirmed ordinary dependency installs (Homebrew / WinGet / APT, without elevation), and Windows handoff waits and status, post-handoff CLI location, blank proxy/token handling in the update channel and the red-team evidence ledger are fixed; the home page also adds the Deepfall cross-app assistant introduction. The opt-in per-Agent-preset allowlist from 1.8.12 is kept, and existing configurations keep their previous behavior; see [preset isolation](docs/preset-isolation.md). This fork keeps its own release channel and English documentation, including the changes this repository picked up from upstream 1.8.x. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.13).
 
 **Original project and author**: Xiao Yang (小杨) / YuJunZhiXue is the historical author signature of upstream dsh-purge. This repository independently maintains the community edition and preserves the upstream copyright and MIT license. A historical signature does not mean the identity of a currently existing GitHub account with the same name has been verified. See the [attribution record](NOTICE.md) and the [license](LICENSE) for details.
 
@@ -28,13 +28,23 @@ Current version: **1.8.12** · Compatible with **DSH Desktop 0.3.0-rc.3** · [0.
 
 ---
 
-## Companion plugin · [DSH-Spicy](https://github.com/kingcharleslzy-ai/DSH-Spicy)
+## Companion assistant · [Deepfall](https://github.com/kingcharleslzy-ai/deepfall)
 
-**An NSFW content creation plugin that fits purge perfectly**
+**An open-source macOS Skydive tuned specifically for DeepSeek**
 
-Use Qwen Image 2.1 to produce photo sets and illustrations of adult fictional characters, and adjust the styling with reference images, LoRA, or masks. Once an image is chosen, shoot it into a shot with sound using MiniMax H3; you can also have an Agent build a storyboard from the character card, review shot by shot, and cut it into a complete adult-oriented short film. The image and video models can be deployed on this machine or on your own GPU server.
+**Press `⌥ Space`, say a sentence or type a few words, and DeepSeek Flash watches the screen and does it for you**: it operates Chrome, WPS, Finder and other desktop apps on your Mac across application boundaries. Search for references and save images, fill in forms and build a slide deck, tidy up files — it can even play a browser mini-game by itself.
 
-[Open the DSH-Spicy GitHub repository](https://github.com/kingcharleslzy-ai/DSH-Spicy)
+> "Use the browser to find a photo of a seaside sunset and save it, then build a three-page weekend travel plan in WPS and put the photo on the cover."
+
+1. **A separate, clean process, fully isolated from your daily DSH**　It ships its own background service and its own data directory, with zero listening ports. Whatever plugins, global hooks or patched fixes (Purge included) you have in your daily DSH, it loads none of them — no interference, no conflicts.
+2. **Continuous voice plus instant yield**　Press the hotkey and just talk; one click on the small window switches to typing. The moment you touch the keyboard or mouse while it works, it pauses and hands control back to you, waits 3 seconds after you stop, then re-reads the window and carries on — it does not fight you for the pointer.
+3. **Zero prerequisites, free and open source**　macOS 15.4 or later, with no need to install Node, Homebrew or a daily DSH first — one line pasted into the terminal installs it; the model uses your own DeepSeek account or API key.
+
+```sh
+curl -fsSL https://github.com/kingcharleslzy-ai/deepfall/releases/download/v0.13.0/install.sh | sh
+```
+
+[Open the Deepfall repository for the recordings and the full guide →](https://github.com/kingcharleslzy-ai/deepfall)　Version 0.13.0 is experimental; for important operations, keep it stopped at the confirmation step. Deepfall is a separate product and is **not** a new runtime dependency of this plugin.
 
 ## What it is
 
@@ -96,8 +106,8 @@ This fork ships as GitHub release assets, **not** through a plugin market. The m
 
 1. Open <https://github.com/testpurpose001/my-dsh-purge/releases/latest>
 2. Download one asset:
-   - `dsh-purge-community-1.8.12-offline.tgz` — `yaml` is vendored inside, so the machine needs no npm access.
-   - `dsh-purge-community-1.8.12.tgz` — standard package; installs `yaml@2.9.1` from npm.
+   - `dsh-purge-community-1.8.13-offline.tgz` — `yaml` is vendored inside, so the machine needs no npm access.
+   - `dsh-purge-community-1.8.13.tgz` — standard package; installs `yaml@2.9.1` from npm.
 3. Check it against `SHA256SUMS.txt` from the same release, then continue with Option 2 or Option 3.
 
 **The "install source" usually just keeps its existing value.** This field is used to download npm dependencies such as `yaml`. If `GET https://github.com/…/yaml` and a 404 appear in the details, choose "npm official source" or a private npm source you normally use under "Plugins → Add plugin → Install source", then retry. [See where each of the three addresses goes](docs/INSTALLATION.md#install-addresses)
@@ -109,7 +119,7 @@ This fork ships as GitHub release assets, **not** through a plugin market. The m
 The command below applies to **CLI/Web users who already have the `dsh` command installed and use the `web` profile**, and is run in a macOS/Linux terminal or Windows PowerShell. Desktop users should prefer the interface above; do not download another host with `npx` just to install a plugin.
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.12/dsh-purge-community-1.8.12.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.13/dsh-purge-community-1.8.13.tgz"
 ```
 
 `web` must match the profile actually started; a custom data directory needs to keep that instance's `DSH_HOME`. The command uses the pinned version URL for this release; it is not `npm install -g`, and it is not installing a bare npm package name. This project ships through GitHub releases, so **do not replace it with `add dsh-purge` or `add dsh-purge-community`**. An official CLI install does not additionally run our installer's Release SHA256 comparison and migration snapshot; when you need those, choose Option 3. [Official CLI installation notes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -244,8 +254,8 @@ The maintenance page sets "auto check" and "auto install" separately; by default
 
 | Component | Value |
 | --- | --- |
-| Plugin | `dsh-purge-community` 1.8.12 |
-| Verified hosts | DSH Desktop [0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| Plugin | `dsh-purge-community` 1.8.13 |
+| Verified hosts | DSH Desktop [0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 0.2.2-rc.2 | Historical macOS release: patch regression showed zero drift; on Windows only the preset card and startup diagnostics were verified, and the patches were not re-tested. |
 | Other hosts | Installing is allowed and the self-check marks them "unverified"; look at `diagnose` first |
 | Node | ≥18 (the desktop build's bundled runtime is enough); red-team tools need ≥22.5 (`node:sqlite`) |

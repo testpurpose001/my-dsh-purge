@@ -131,7 +131,7 @@ export const zh = {
   "health.legacy.pending": "旧版权限改动待恢复",
   "health.legacy.unmatched": "旧版权限改动无法核实",
   "evidence.unknown": "无法核实",
-  "health.verdict.ok": "宿主补丁全部就位",
+  "health.verdict.ok": "磁盘写入已完成，加载状态见上方",
   "groups.unreadable": "读取失败，补丁明细暂不可用；请刷新重试。",
   "filter.all": "全部",
   "filter.pending": "待应用",
@@ -183,7 +183,7 @@ export const zh = {
   "steps.1.t": "点「应用」",
   "steps.1.d": "把开关对应的补丁写进宿主文件，写前自动备份。",
   "steps.2.t": "手动退出 DSH",
-  "steps.2.d": "由你自己退出并重新打开，本插件不会替你重启。",
+  "steps.2.d": "如需换包，请等上方提示完整退出，再手动退出。换包完成后再打开。",
   "steps.3.t": "回来核对",
   "steps.3.d": "本页数字应为全绿；又出现待应用说明宿主升级覆盖过，再点一次。",
   "steps.foot": "「本端不适用」不进分母，也不计入任何失败计数。",
@@ -323,7 +323,10 @@ export const zh = {
   "rules.title": "规则集",
   "rules.none": "无",
   "rules.reset": "还原",
-  "rules.reset.confirm": "还原全局指令文件？规则库会保留。",
+  "rules.activate.confirm":
+    "将这条规则写入全局指令 $DSH_HOME/{target}？只更新 Purge 管理的规则段，保留其他内容。切换规则时会移除旧规则段。",
+  "rules.reset.confirm":
+    "移除当前全局指令中的 Purge 规则段？其他内容和个人规则库会保留。",
   "rules.empty": "暂未创建个人规则。可新建规则，再为工作区选择使用策略。",
   "rules.pick": "选择规则",
   "policy.title": "工作区策略",
@@ -664,7 +667,7 @@ export const en = {
   "health.legacy.pending": "Legacy permission restoration pending",
   "health.legacy.unmatched": "Legacy permission changes could not be verified",
   "evidence.unknown": "Cannot verify",
-  "health.verdict.ok": "All host patches in place",
+  "health.verdict.ok": "Written to disk. Check the loading status above.",
   "groups.unreadable":
     "Read failed; patch detail is unavailable. Refresh to retry.",
   "filter.all": "All",
@@ -721,7 +724,8 @@ export const en = {
   "steps.1.d":
     "Writes the selected patches into host files, with a backup first.",
   "steps.2.t": "Quit DSH yourself",
-  "steps.2.d": "You close and reopen it; this plugin never restarts the app.",
+  "steps.2.d":
+    "For an archive swap, wait for the full quit prompt. Quit manually and reopen only after the swap finishes.",
   "steps.3.t": "Come back and check",
   "steps.3.d":
     "Everything should be green. Pending again means a host upgrade overwrote it; apply once more.",
@@ -876,8 +880,10 @@ export const en = {
   "rules.title": "Rule sets",
   "rules.none": "None",
   "rules.reset": "Restore",
+  "rules.activate.confirm":
+    "Write this rule to $DSH_HOME/{target} for all sessions? Only the Purge block changes. Switching rules removes the previous block.",
   "rules.reset.confirm":
-    "Restore global instruction files? The rule library is kept.",
+    "Remove the active Purge block from global instructions? Other content and your rule library are kept.",
   "rules.empty": "No rules",
   "rules.pick": "Select a rule",
   "policy.title": "Workspace policy",

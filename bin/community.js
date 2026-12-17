@@ -212,6 +212,11 @@ if (LEGACY[op]) {
     // When run straight from the CLI (node bin/community.js) argv points at the plugin itself, so currentHost() cannot recognise the host;
     // selfCheck accepts an empty aiBase and does its own resolution, so DSH_HOME is passed down here instead of guessing with a default.
     const report = await selfCheck(aiBase || "", process.env.DSH_HOME || findDshHome());
+    if (hostSurface(report.host) === "desktop") {
+      const { manualApplyProfileError } = await import("../lib/manual-apply-profile.js");
+      const blocked = manualApplyProfileError({ ai_base: report.host, dsh_home: home, surface: "desktop" });
+      if (blocked) report.apply_blocked = blocked;
+    }
     process.exitCode = report.state === "broken" ? 1 : 0;
     if (rawArgs.includes("--json")) result = report;
     else {
@@ -223,6 +228,7 @@ if (LEGACY[op]) {
         `  DSH ${report.host_version} · ${report.level} · host patches ${report.patch.applied}/${report.patch.total}${naNote}${missingNote}`,
         "",
       ];
+      if (report.apply_blocked) lines.push("本次自检只读。" + report.apply_blocked);
       if (report.support_note) lines.push(report.support_note);
       for (const layer of report.layers) {
         const mark = ["pending", "inferred", "unknown"].includes(layer.state) ? "⏳" : layer.ok ? "✓" : "✗";

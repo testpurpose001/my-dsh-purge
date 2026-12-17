@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge-community",
-  "version": "1.8.12",
+  "version": "1.8.13",
   "description": "A self-hosted control set for DeepSeek Harness: host patches, prompt and rule management, diagnostics, and local backup and rollback.",
   "type": "module",
   "main": "lib/index.js",
@@ -30,6 +30,7 @@
     "presets",
     "skills",
     "scripts",
+    "!scripts/redteam-setup.sh",
     "client.js",
     "cordis.patch.yml",
     "screenshots.json",
@@ -103,11 +104,11 @@
     },
     "install": {
       "preferred": "tarball",
-      "tarball": "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.12/dsh-purge-community-1.8.12.tgz",
+      "tarball": "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.13/dsh-purge-community-1.8.13.tgz",
       "git": "https://github.com/testpurpose001/my-dsh-purge.git"
     },
     "compatibility": {
-      "dsh": ">=0.2.1-rc.1 <0.3.0",
+      "dsh": ">=0.2.1-rc.1 <0.4.0-0",
       "profiles": [
         "desktop",
         "web"
@@ -124,7 +125,8 @@
         "0.2.2-rc.3": "compatible",
         "0.3.0-rc.1": "compatible",
         "0.3.0-rc.2": "compatible",
-        "0.3.0-rc.3": "compatible"
+        "0.3.0-rc.3": "compatible",
+        "0.3.0-rc.4": "compatible"
       }
     }
   },

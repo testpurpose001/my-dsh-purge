@@ -476,9 +476,10 @@ test("same two patches: details count once, legacy summaries keep errors without
       assert.match(markup, /锚点漂移/);
     } else {
       assert.match(markup, kind === "summary" ? /仅有分组摘要/ : /无法核实/);
+      // Chinese kept on purpose: this is the zh locale-table verdict (health.verdict.ok) that degraded states must not render.
       assert.doesNotMatch(
         markup,
-        /\d\s*\/\s*\d|宿主补丁全部就位|dshpp-fbtn|dshpp-skel/,
+        /\d\s*\/\s*\d|磁盘写入已完成，加载状态见上方|dshpp-fbtn|dshpp-skel/,
       );
       if (kind === "summary") assert.match(markup, /部分命中/);
       if (payload.patches?.[0]?.members) assert.match(markup, /#42: 锚点漂移/);
