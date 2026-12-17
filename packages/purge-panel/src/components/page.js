@@ -4,6 +4,7 @@
 import { h, useState, useCallback } from "../shared/react.js";
 import { PURGE_CSS, NATIVE_CSS, PAGE_CSS } from "../styles/index.js";
 import { compatibilityLevelText, useT } from "../shared/locale.js";
+import { PresetSettings } from "./preset-settings.js";
 import { InjectSettings } from "./inject-settings.js";
 import { Btn, HelpTip } from "./primitives.js";
 import { patchEvidence, patchGroupCounts } from "./patch-status.js";
@@ -16,6 +17,7 @@ import { readDrillAuth, setDock, requestDrill } from "../state/dock.js";
 
 const TABS = [
   ["status", "Status", "Host compatibility, patches, hardening self-check"],
+  ["presets", "Presets", "Choose the Agent presets that Purge applies to"],
   ["prompt", "Prompt", "Inject body and hardening boost section"],
   ["rules", "Rules", "Rule sets and workspace policy"],
   ["skills", "Skills", "DSH skill directory"],
@@ -336,18 +338,28 @@ export function PurgePage() {
       h(
         "div",
         { hidden: tab !== "status", className: "dshpp-sec" },
-        !limited && h(StatusStrip, { info }),
+        !limited && !info?.runtime_only && h(StatusStrip, { info }),
         h(PurgifySection, {
           page: "status",
           community: __COMMUNITY__,
           active: tab === "status",
           onStatus: mergeInfo,
         }),
-        info?.ok && !limited && h(StatusExtras),
+        info?.ok && !limited && !info?.runtime_only && h(StatusExtras),
         info?.ok &&
           !limited &&
           h(CommunityMaintenance, { localVersion: info?.plugin_version || "" }),
       ),
+      !limited &&
+        visited.presets &&
+        h(
+          "div",
+          { hidden: tab !== "presets", className: "dshpp-sec" },
+          h(PresetSettings, {
+            active: tab === "presets",
+            onStatus: () => select("status"),
+          }),
+        ),
       h(
         "div",
         { hidden: tab !== "prompt", className: "dshpp-sec" },

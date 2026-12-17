@@ -42,11 +42,16 @@ export function RulesSection() {
     rulesApi("status", cwd ? { cwd: cwd } : undefined)
       .then((d) => {
         if (ticket !== statusTicket.current) return;
-        if (d && d.ok) setSt(d);
-        else {
+        if (d?.ok && Array.isArray(d.rules)) {
+          setSt(d);
+          setNotice((prior) =>
+            prior.source === "load" ? { kind: "idle", text: "" } : prior,
+          );
+        } else {
           setSt({ ok: false, rules: [], active: null });
           setNotice({
             kind: "error",
+            source: "load",
             text: tr("err.rules", { error: (d && d.error) || "bad response" }),
           });
         }
@@ -56,6 +61,7 @@ export function RulesSection() {
         setSt({ ok: false, rules: [], active: null });
         setNotice({
           kind: "error",
+          source: "load",
           text: tr("err.rules", { error: e.message }),
         });
       });
@@ -139,6 +145,8 @@ export function RulesSection() {
       className: "dshpp-skel",
       style: { height: 80, margin: 12 },
     });
+  } else if (!st.ok) {
+    list = h(Btn, { onClick: loadStatus }, "Reload rules");
   } else if (!st.rules || st.rules.length === 0) {
     list = h("p", { className: "dshpp-empty" }, t("rules.empty"));
   } else {
@@ -250,6 +258,11 @@ export function RulesSection() {
           t("rules.reset"),
         ),
       ),
+    ),
+    h(
+      "p",
+      { className: "dshpp-hint" },
+      "Personal rules from $DSH_HOME/rules are managed here. The built-in Purge defaults are shown on the Prompt tab and do not use a personal rule.",
     ),
     h(
       "div",

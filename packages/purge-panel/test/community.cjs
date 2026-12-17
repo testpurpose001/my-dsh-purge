@@ -245,6 +245,9 @@ win.confirm = () => true;
       .some((x) => String(x.props.className || "").includes("dshpp-scan")),
     "original status page renders in the community build",
   );
+  // This harness renders through the Chinese "zh" table, so the section heading below stays as the
+  // Chinese literal that table produces; the shipped page shell itself uses English tab labels,
+  // which the assertions further down pin.
   assert(
     JSON.stringify(tree.toJSON()).includes("Hooks 拦截"),
     "original hooks deny section renders in the community build",

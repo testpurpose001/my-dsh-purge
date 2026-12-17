@@ -12,9 +12,9 @@ A self-hosted control set for DeepSeek Harness (commonly called the "armor-break
 [![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend Daily #18, 2026-10-21](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-Current version: **1.8.11** · Compatible with **DSH Desktop 0.3.0-rc.3** · [0.3.0-rc.1 / rc.2 / rc.3 compatibility range](docs/compatibility.md) · [English](docs/README.en.md)
+Current version: **1.8.12** · Compatible with **DSH Desktop 0.3.0-rc.3** · [0.3.0-rc.1 / rc.2 / rc.3 compatibility range](docs/compatibility.md) · [English](docs/README.en.md)
 
-1.8.11 adds per-profile "Fully disable", with "Apply" afterwards restoring from the saved configuration, and reports failed restore/disable operations as they are; it fixes plugin toggling hanging inside a session, source-layout detection, the #54 self-check, lost attachments, and Windows update diagnostics. This fork keeps its own release channel and English documentation, including the changes this repository picked up from upstream 1.8.x. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.11).
+1.8.12 adds an opt-in Agent-preset allowlist (new or unselected presets stay off), one-click save that restores only verified shared host changes, and per-session handling for log exclusion, rewind markers and ask-user waits; it also fixes possible post-reload 503s on the rules and skills endpoints and tidies the personal rules, default prompt and personal skills pages. Existing configurations keep their previous behavior; see [preset isolation](docs/preset-isolation.md). This fork keeps its own release channel and English documentation, including the changes this repository picked up from upstream 1.8.x. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.12).
 
 **Original project and author**: Xiao Yang (小杨) / YuJunZhiXue is the historical author signature of upstream dsh-purge. This repository independently maintains the community edition and preserves the upstream copyright and MIT license. A historical signature does not mean the identity of a currently existing GitHub account with the same name has been verified. See the [attribution record](NOTICE.md) and the [license](LICENSE) for details.
 
@@ -55,7 +55,15 @@ Since 1.6.39 the standalone installer shows the failing stage and the error code
 
 ### Let different presets keep their own prompts
 
-1.6.40 adds `excludePresets`: the list is empty by default and keeps the previous behavior; presets such as `roleplay` and `minimal` can be excluded from the Purge prompt injection while keeping the commands, panel, and tools. Preset switches, parallel sessions, and sub-Agents each decide for themselves, and the host fallback also honors the exclusion. For configuration examples, upgrade steps, and boundaries, see the [per-preset exclusion notes](docs/maintenance-issue-53.md). This does not revert global host patches.
+Open **Purge → Presets → Allowlist**, tick the Agent presets you allow and click "Save and apply". The list comes from the current DSH, and the selection is remembered by preset ID. Unselected, new and unrecognized presets stay off by default, and an empty list enables no session at all. An upgrade keeps the existing all-or-exclude mode, and switching the scope never turns on an injection master switch that was already off.
+
+Saving keeps the five existing desktop-shell fixes and restores the shared host changes that can be verified. When a restart is needed a dialog reminds you; save your work and fully exit and reopen DSH. Changing only the list, with no file change, needs no restart. **No separate "Restore" click is needed.** A ticked preset gets the session features; shared logic that cannot be isolated follows DSH's native behavior. See [the per-item notes](docs/preset-isolation.md).
+
+Unselected sessions handle log uploads according to the DSH settings. Existing history is not rewritten, so check the result in a new session.
+
+"Rules" manages personal rules, the default prompt is shown separately on the "Prompts" page, and "Skills" manages the DSH personal skills directory, with drill-platform-only skills stored separately. See [preset and session scope](docs/granular-injection.md) and [the legacy exclusion notes](docs/maintenance-issue-53.md).
+
+The same page still honors the older `excludePresets` list for the exclude mode: it is empty by default and keeps the previous behavior, and presets such as `roleplay` and `minimal` can be excluded from the Purge prompt injection while keeping the commands, panel and tools. Preset switches, parallel sessions and sub-Agents each decide for themselves, and the host fallback also honors the exclusion. This does not revert global host patches.
 
 ## Design principles
 
@@ -88,8 +96,8 @@ This fork ships as GitHub release assets, **not** through a plugin market. The m
 
 1. Open <https://github.com/testpurpose001/my-dsh-purge/releases/latest>
 2. Download one asset:
-   - `dsh-purge-community-1.8.11-offline.tgz` — `yaml` is vendored inside, so the machine needs no npm access.
-   - `dsh-purge-community-1.8.11.tgz` — standard package; installs `yaml@2.9.1` from npm.
+   - `dsh-purge-community-1.8.12-offline.tgz` — `yaml` is vendored inside, so the machine needs no npm access.
+   - `dsh-purge-community-1.8.12.tgz` — standard package; installs `yaml@2.9.1` from npm.
 3. Check it against `SHA256SUMS.txt` from the same release, then continue with Option 2 or Option 3.
 
 **The "install source" usually just keeps its existing value.** This field is used to download npm dependencies such as `yaml`. If `GET https://github.com/…/yaml` and a 404 appear in the details, choose "npm official source" or a private npm source you normally use under "Plugins → Add plugin → Install source", then retry. [See where each of the three addresses goes](docs/INSTALLATION.md#install-addresses)
@@ -101,7 +109,7 @@ This fork ships as GitHub release assets, **not** through a plugin market. The m
 The command below applies to **CLI/Web users who already have the `dsh` command installed and use the `web` profile**, and is run in a macOS/Linux terminal or Windows PowerShell. Desktop users should prefer the interface above; do not download another host with `npx` just to install a plugin.
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.11/dsh-purge-community-1.8.11.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.12/dsh-purge-community-1.8.12.tgz"
 ```
 
 `web` must match the profile actually started; a custom data directory needs to keep that instance's `DSH_HOME`. The command uses the pinned version URL for this release; it is not `npm install -g`, and it is not installing a bare npm package name. This project ships through GitHub releases, so **do not replace it with `add dsh-purge` or `add dsh-purge-community`**. An official CLI install does not additionally run our installer's Release SHA256 comparison and migration snapshot; when you need those, choose Option 3. [Official CLI installation notes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -236,7 +244,7 @@ The maintenance page sets "auto check" and "auto install" separately; by default
 
 | Component | Value |
 | --- | --- |
-| Plugin | `dsh-purge-community` 1.8.11 |
+| Plugin | `dsh-purge-community` 1.8.12 |
 | Verified hosts | DSH Desktop [0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 0.2.2-rc.2 | Historical macOS release: patch regression showed zero drift; on Windows only the preset card and startup diagnostics were verified, and the patches were not re-tested. |
 | Other hosts | Installing is allowed and the self-check marks them "unverified"; look at `diagnose` first |
@@ -325,13 +333,14 @@ Thanks to the original author, the code contributors, and the friends who provid
   <tr>
     <td align="center" width="120"><a href="https://github.com/qianxuno"><img src="https://avatars.githubusercontent.com/u/179305118?s=112" width="56" height="56" alt="qianxuno" /><br /><sub>qianxuno</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/testpurpose001"><img src="https://avatars.githubusercontent.com/u/358693012?s=112" width="56" height="56" alt="testpurpose001" /><br /><sub>testpurpose001</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/RedContritio"><img src="https://avatars.githubusercontent.com/u/25874478?s=112" width="56" height="56" alt="RedContritio" /><br /><sub>RedContritio</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xiaobaifly7"><img src="https://avatars.githubusercontent.com/u/196511160?s=112" width="56" height="56" alt="xiaobaifly7" /><br /><sub>xiaobaifly7</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ZhizhenS"><img src="https://avatars.githubusercontent.com/u/290656878?s=112" width="56" height="56" alt="ZhizhenS" /><br /><sub>ZhizhenS</sub></a></td>
   </tr>
 </table>

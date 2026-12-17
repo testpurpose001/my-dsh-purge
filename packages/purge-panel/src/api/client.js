@@ -88,6 +88,8 @@ export function apiTimeoutMs(p, init) {
     return method === "POST" ? 120000 : 20000;
   // status is blocked by the backend's synchronous disk writes during "Apply", so the default 20s would always abort and the UI would only show "read failed: timeout".
   if (path.indexOf("/dsh-purge/status") !== -1) return 60000;
+  // A preset POST performs the same synchronous host-file restore as Apply, so it needs its own budget.
+  if (path.includes("/dsh-purge/presets") && method === "POST") return 120000;
   if (path.indexOf("/dsh-purge/apply") !== -1) return 240000;
   if (
     path.indexOf("/dsh-purge/revert") !== -1 ||

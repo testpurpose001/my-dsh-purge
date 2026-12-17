@@ -334,6 +334,7 @@ export function PurgifySection({
           if (
             d.boot_full_quit &&
             !d.paused &&
+            !d.runtime_only &&
             !d.resume_restart_required &&
             !suppressRestartAsk.current
           )
@@ -359,10 +360,19 @@ export function PurgifySection({
   }, []);
   useEffect(() => {
     if (active) refreshStatus();
+    if (active && page === "status")
+      globalThis.window?.addEventListener?.(
+        "purge-preset-saved",
+        refreshStatus,
+      );
     return () => {
+      globalThis.window?.removeEventListener?.(
+        "purge-preset-saved",
+        refreshStatus,
+      );
       generation.current++;
     };
-  }, [active, refreshStatus]);
+  }, [active, refreshStatus, page]);
   const repairBusy = !!repair?.running;
   useEffect(() => {
     if (!repairBusy || !active) return;
@@ -825,6 +835,7 @@ export function PurgifySection({
   }, [state, waitHostAfterUninstall]);
 
   const s = state;
+  const scoped = !!s?.runtime_only;
   const paused = s?.paused;
   const limited = paused || s?.resume_restart_required;
   const incomplete = paused && s.pause_phase !== "paused";
@@ -958,26 +969,27 @@ export function PurgifySection({
         h(
           "div",
           { className: "dshpp-status-ops" },
-          h(
-            Btn,
-            {
-              kind: "primary",
-              className: "dshpp-btn-apply",
-              disabled:
-                repairBusy ||
-                !!s?.runtime_issue ||
-                patchBusy ||
-                uninstallBusy ||
-                !!s?.resume_restart_required ||
-                !!s?.pause_error ||
-                (!paused && !overrideLoaded),
-              onClick: () => doAction("apply", "action.apply"),
-            },
-            pendingAction === "apply"
-              ? t("btn.apply.busy")
-              : t("btn.apply") +
-                  (!limited && counts?.pending ? " " + counts.pending : ""),
-          ),
+          (!scoped || paused) &&
+            h(
+              Btn,
+              {
+                kind: "primary",
+                className: "dshpp-btn-apply",
+                disabled:
+                  repairBusy ||
+                  !!s?.runtime_issue ||
+                  patchBusy ||
+                  uninstallBusy ||
+                  !!s?.resume_restart_required ||
+                  !!s?.pause_error ||
+                  (!paused && !overrideLoaded),
+                onClick: () => doAction("apply", "action.apply"),
+              },
+              pendingAction === "apply"
+                ? t("btn.apply.busy")
+                : t("btn.apply") +
+                    (!limited && counts?.pending ? " " + counts.pending : ""),
+            ),
           !limited &&
             h(
               Btn,
@@ -1159,15 +1171,54 @@ export function PurgifySection({
                   ),
               ),
         ),
-      !limited && h(PatchHealth, { state: s }),
+      !limited &&
+        scoped &&
+        h(
+          "div",
+          { className: "dshpp-scope-info", role: "status" },
+          h(
+            "strong",
+            null,
+            s.preset_mode === "invalid"
+              ? "Preset configuration is invalid; session features are paused"
+              : "Allowlist mode · " + s.preset_count + " presets selected",
+          ),
+          h(
+            "p",
+            null,
+            s.shared_patch_error ||
+              (s.shared_patch_detected
+                ? "Old shared patches were detected. Open the Presets tab, press “Save and apply”, then restart DSH as prompted."
+                : s.preset_restart_required
+                  ? "Saved, waiting for a restart. Quit DSH completely and reopen it; the current process may still be using the old patches."
+                  : "Presets that are not selected use native session behaviour. Restored files take effect after you quit DSH completely and reopen it."),
+          ),
+          h(
+            "p",
+            null,
+            s.session_log_exclusion
+              ? "Log exclusion is registered. Requests that match the allowlist carry no session log; other requests follow the DSH settings."
+              : "No session-log exclusion service was detected. Check the DSH log-upload settings.",
+          ),
+          s.shell_patches?.length > 0 &&
+            h(
+              "p",
+              null,
+              "Desktop shell fixes kept · " +
+                s.shell_patches.map((id) => "#" + id).join(", ") +
+                "; shared by every preset.",
+            ),
+        ),
+      !limited && !scoped && h(PatchHealth, { state: s }),
       readSettings &&
+        !scoped &&
         h(PatchGroupSwitches, { state: s, onSaved: refreshStatus }),
       !limited &&
         h(
-          "section",
-          { className: "dshpp-fold is-open" },
+          "details",
+          { className: "dshpp-fold dshpp-patch-details" },
           h(
-            "h4",
+            "summary",
             { className: "dshpp-fold-t" },
             t("detail.title"),
             h(
@@ -1186,8 +1237,9 @@ export function PurgifySection({
           ),
           h(PatchGroups, { state: s }),
         ),
-      !limited && h(PatchApplySteps, null),
+      !limited && !scoped && h(PatchApplySteps, null),
       readSettings &&
+        !scoped &&
         h(
           "details",
           null,
@@ -1236,7 +1288,8 @@ export function PurgifySection({
             ),
           )
         : null,
-      !limited &&
+      !scoped &&
+        !limited &&
         h(
           "p",
           {

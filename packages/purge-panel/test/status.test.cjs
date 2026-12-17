@@ -40,6 +40,9 @@ function harness(fetch) {
   );
   return api;
 }
+// The harness deliberately renders through the Chinese "zh" table (see setTranslate above), so the
+// Chinese strings asserted below are the literals src/shared/locale.js really produces here; the
+// shipped panel picks its table from the host, and the English "en" table is covered separately.
 const reply = (body) => ({
   ok: true,
   status: 200,

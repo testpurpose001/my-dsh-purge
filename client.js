@@ -139,20 +139,21 @@ function apiUrl(p, context = {}) {
   }
 }
 function apiTimeoutMs(p, init) {
-  const path = String(p || "");
+  const path2 = String(p || "");
   const method = String(init && init.method || "GET").toUpperCase();
-  if (path.indexOf("/dsh-purge/community") !== -1)
+  if (path2.indexOf("/dsh-purge/community") !== -1)
     return method === "POST" ? 6e5 : 2e4;
-  if (path.indexOf("/dsh-purge/update") !== -1)
+  if (path2.indexOf("/dsh-purge/update") !== -1)
     return method === "POST" ? 18e4 : 45e3;
-  if (path.indexOf("/dsh-purge/uninstall") !== -1) return 9e4;
-  if (path.indexOf("/dsh-purge/skill") !== -1)
+  if (path2.indexOf("/dsh-purge/uninstall") !== -1) return 9e4;
+  if (path2.indexOf("/dsh-purge/skill") !== -1)
     return method === "POST" ? 12e4 : 2e4;
-  if (path.indexOf("/dsh-purge/status") !== -1) return 6e4;
-  if (path.indexOf("/dsh-purge/apply") !== -1) return 24e4;
-  if (path.indexOf("/dsh-purge/revert") !== -1 || path.indexOf("/dsh-purge/pause") !== -1)
+  if (path2.indexOf("/dsh-purge/status") !== -1) return 6e4;
+  if (path2.includes("/dsh-purge/presets") && method === "POST") return 12e4;
+  if (path2.indexOf("/dsh-purge/apply") !== -1) return 24e4;
+  if (path2.indexOf("/dsh-purge/revert") !== -1 || path2.indexOf("/dsh-purge/pause") !== -1)
     return 12e4;
-  if (path.indexOf("/dsh-purge/restart") !== -1) return 6e4;
+  if (path2.indexOf("/dsh-purge/restart") !== -1) return 6e4;
   return 2e4;
 }
 function isAbortError(e) {
@@ -1095,7 +1096,7 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
 
 .dshpp-switches {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-top: 12px;
 }
@@ -1388,8 +1389,8 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   }
 }
 
-/* Patch details become an always-visible block (no longer a collapsed shell) */
-.dshpp-fold.is-open {
+/* Patch details are an always-visible block (no longer a collapsed shell) */
+.dshpp-patch-details {
   display: block;
 }
 .dshpp-fold-t {
@@ -1585,6 +1586,172 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   font-size: 11px;
   color: var(--dshpp-mute);
   letter-spacing: 0.01em;
+}
+
+.dshpp-scope-head,
+.dshpp-scope-toolbar,
+.dshpp-scope-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.dshpp-scope-head {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.dshpp-scope-body {
+  min-width: 0;
+}
+.dshpp-scope-muted {
+  color: var(--dshpp-mute);
+  font-size: 13px;
+}
+.dshpp-scope-ok {
+  color: var(--dshpp-ok);
+  margin: 0 0 10px;
+}
+.dshpp-scope-info {
+  border-radius: 12px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--dshpp-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--dshpp-accent) 5%, transparent);
+  margin: 12px 0;
+}
+.dshpp-scope-info p {
+  margin: 4px 0;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.dshpp-scope-info button {
+  margin-top: 6px;
+}
+.dshpp-scope-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  background: var(--dshpp-bg-2);
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--dshpp-line);
+}
+.dshpp-scope-modes button {
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--dshpp-mute);
+  font: inherit;
+  padding: 8px 2px;
+  cursor: pointer;
+}
+.dshpp-scope-modes button:hover,
+.dshpp-scope-row:hover {
+  background: var(--dshpp-bg-2);
+}
+.dshpp-scope-modes button[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--dshpp-accent);
+  background: color-mix(in srgb, var(--dshpp-accent) 10%, transparent);
+}
+.dshpp-scope-toolbar {
+  margin: 22px 0 10px;
+}
+.dshpp-scope-toolbar input {
+  margin-left: auto;
+  color: inherit;
+  font: inherit;
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--dshpp-line);
+  background: transparent;
+  min-width: 0;
+}
+.dshpp-scope-list {
+  border: 1px solid var(--dshpp-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.dshpp-scope-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  overflow-wrap: anywhere;
+}
+label.dshpp-scope-row {
+  cursor: pointer;
+}
+.dshpp-scope-row + .dshpp-scope-row {
+  border-top: 1px solid var(--dshpp-line);
+}
+.dshpp-scope-row input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--dshpp-accent);
+}
+.dshpp-scope-row code {
+  display: block;
+  font-size: 12px;
+  color: var(--dshpp-mute);
+  margin-top: 2px;
+}
+.dshpp-scope-row .dshpp-chip {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.dshpp-scope-row.is-checked {
+  background: color-mix(in srgb, var(--dshpp-accent) 5%, transparent);
+}
+.dshpp-presets :focus-visible {
+  outline: 2px solid var(--dshpp-accent);
+  outline-offset: 1px;
+}
+@container purge-page (max-width: 520px) {
+  .dshpp-scope-toolbar input {
+    width: 100%;
+  }
+  .dshpp-scope-row {
+    padding: 12px;
+  }
+  .dshpp-scope-head {
+    gap: 14px;
+  }
+  .dshpp-scope-modes button {
+    font-size: 13px;
+  }
+}
+
+.dshpp-scope-dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  border-radius: 18px;
+  border: 1px solid var(--dshpp-line);
+  background: var(--dsw-alias-bg-layer-1, Canvas);
+  color: var(--dsw-alias-label-primary, CanvasText);
+  box-shadow: 0 16px 68px #0003;
+  padding: 24px;
+  margin: auto;
+  text-align: left;
+  font: inherit;
+}
+.dshpp-scope-dialog::backdrop {
+  background: rgb(0 0 0 / 36%);
+}
+.dshpp-scope-dialog h3 {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+.dshpp-scope-dialog p {
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 8px 0;
+}
+.dshpp-scope-dialog .dshpp-scope-actions {
+  justify-content: flex-end;
+  margin-top: 20px;
 }
 `;
 
@@ -10688,7 +10855,6 @@ var zh = {
   "filter.na": "\u672C\u7AEF\u4E0D\u9002\u7528",
   "filter.hint": "\u70B9\u7EC4\u6807\u9898\u5C55\u5F00\u660E\u7EC6\uFF1B\u60AC\u505C\u72B6\u6001\u770B\u539F\u56E0",
   "filter.empty": "\u8FD9\u4E2A\u8FC7\u6EE4\u6761\u4EF6\u4E0B\u6CA1\u6709\u8865\u4E01\u3002",
-  "sw.permission": "\u6743\u9650\u8865\u4E01\uFF08\u5DF2\u79FB\u9664\uFF09",
   "inject.title": "\u6CE8\u5165\u4E0E\u5206\u5C42",
   "inject.desc": "\u63A7\u5236 Purge \u63D0\u793A\u8BCD\u6CE8\u5165\u8FDB\u5165\u54EA\u4E9B\u4F1A\u8BDD\u3002\u4EE5\u4E0B\u8BBE\u7F6E\u90FD\u4E0D\u6539\u53D8\u9ED8\u8BA4\u884C\u4E3A\uFF1A\u4E0D\u586B\u5C31\u6309\u539F\u6765\u7684\u65B9\u5F0F\u5DE5\u4F5C\u3002",
   "inject.enabled": "\u542F\u7528\u6CE8\u5165",
@@ -10698,8 +10864,6 @@ var zh = {
   "inject.layer.main": "\u4E3B\u6CE8\u5165\uFF08prompt-inject.md\uFF09",
   "inject.layer.boost": "\u5C3E\u90E8\u5F3A\u5316\u6BB5",
   "inject.layer.protocol": "\u80FD\u529B\u534F\u8BAE\u8BF4\u660E",
-  "inject.presets": "\u6309\u9884\u8BBE\u6392\u9664",
-  "inject.presetsHint": "\u586B\u9884\u8BBE ID\uFF08\u4E0D\u662F\u663E\u793A\u540D\uFF09\uFF0C\u9017\u53F7\u5206\u9694\u3002\u7559\u7A7A\u8868\u793A\u4E0D\u6392\u9664\u3002",
   "inject.sessions": "\u6309\u4F1A\u8BDD\u6392\u9664",
   "inject.sessionsHint": "\u586B\u4F1A\u8BDD ID\uFF0C\u9017\u53F7\u5206\u9694\u3002\u7559\u7A7A\u8868\u793A\u4E0D\u6392\u9664\u3002",
   "inject.sessionsPlaceholder": "\u4F1A\u8BDD ID",
@@ -10710,8 +10874,6 @@ var zh = {
   "inject.off": "\u63D0\u793A\u8BCD\u6CE8\u5165\u5DF2\u5173\u95ED\u3002\u4F60\u4ECD\u53EF\u4F7F\u7528\u9762\u677F\uFF0C\u91CD\u65B0\u5F00\u542F\u65F6\u4F1A\u6CBF\u7528\u5DF2\u4FDD\u5B58\u7684\u5206\u5C42\u548C\u6392\u9664\u8BBE\u7F6E\u3002",
   "inject.retry": "\u91CD\u65B0\u8BFB\u53D6\u6CE8\u5165\u8BBE\u7F6E",
   "inject.noHost": "\u5BBF\u4E3B\u672A\u63D0\u4F9B configEditor\uFF0C\u65E0\u6CD5\u4ECE\u754C\u9762\u5199\u5165\u3002",
-  "sw.permission.desc": "\u672C\u6784\u5EFA\u5DF2\u79FB\u9664\u5168\u90E8\u6743\u9650/\u6C99\u7BB1/\u5BA1\u6279\u8865\u4E01\u3002\u6743\u9650\u8BF7\u76F4\u63A5\u7528 DSH \u539F\u751F\u8BBE\u7F6E\uFF08danger-full-access\u3001approval policy\uFF09\u3002",
-  "sw.permission.hint": "\u8FD9\u4E9B\u8865\u4E01\u4F1A\u4EE5\u7CBE\u786E\u7247\u6BB5\u6539\u5199\u5BBF\u4E3B\u6E90\u7801\uFF0C\u628A\u6C99\u7BB1 confine()\u3001\u6587\u4EF6\u5199\u56F4\u680F checkedTarget()\u3001\u63D0\u6743\u9636\u68AF\u4E0E\u5BA1\u6279\u95E8\u5168\u90E8\u62C6\u6389\u3002\u5B83\u4EEC\u7684\u6548\u679C\u53EF\u7531 DSH \u539F\u751F danger-full-access + approval policy: never \u5B8C\u5168\u8FBE\u6210\uFF0C\u800C\u5BBF\u4E3B\u6539\u5199\u4F1A\u968F\u5B98\u65B9\u66F4\u65B0\u5931\u6548\u3001\u65E0\u6CD5\u6309\u4F1A\u8BDD\u9694\u79BB\u3001\u4E14\u65E0\u6CD5\u8F7B\u91CF\u56DE\u6EDA\u3002\u56E0\u6B64\u672C\u5206\u652F\u4E0D\u518D\u63D0\u4F9B\u3002",
   "sw.context": "\u4E0A\u4E0B\u6587\u7BA1\u7406",
   "sw.context.desc": "\u5173\u6389\u91CD\u590D\u8C03\u7528\u63D0\u9192\u4E0E\u5DE5\u5177\u7ED3\u679C\u4FEE\u526A\u3002\u9ED8\u8BA4\u5173\uFF0C\u5F00\u4E86 token \u4F1A\u6DA8\u3002",
   "sw.context.hint": "\u5BF9\u5E94 #18 \u91CD\u590D\u8C03\u7528\u63D0\u9192\u3001#19 \u5DE5\u5177\u7ED3\u679C\u4FEE\u526A\u3002\u5173\u6389\u540E\u6A21\u578B\u4E0D\u518D\u6536\u5230\u91CD\u590D\u8C03\u7528\u63D0\u9192\uFF0C\u957F\u5DE5\u5177\u8F93\u51FA\u4E5F\u4E0D\u518D\u88AB\u88C1\u526A\u2014\u2014\u4EE3\u4EF7\u662F token \u6301\u7EED\u589E\u957F\uFF0C\u91CD\u5EA6\u4F1A\u8BDD\u66F4\u5BB9\u6613\u649E\u4E0A\u9650\u3002\u9ED8\u8BA4\u5173\u3002",
@@ -10765,6 +10927,7 @@ var zh = {
   "warn.noRoot.desktop": "\u5B98\u65B9\u5BA2\u6237\u7AEF\u7684\u4EE3\u7801\u5728 app.asar \u91CC\u3002\u70B9\u300C\u5E94\u7528\u300D\u4F1A\u89E3\u5F00\u5E76\u81EA\u52A8\u91CD\u542F\uFF0C\u4E0D\u7528\u53E6\u8DD1\u811A\u672C\u3002\u82E5\u4E00\u76F4\u663E\u793A\u8FD8\u6CA1\u5B9A\u4F4D\uFF0C\u5148\u5B8C\u5168\u9000\u51FA\u5BA2\u6237\u7AEF\u518D\u5F00\uFF0C\u518D\u70B9\u300C\u5E94\u7528\u300D\u3002\u7B2C\u4E09\u65B9 DSH Desktop \u76F4\u63A5\u70B9\u300C\u5E94\u7528\u300D\u3002",
   "unpack.restarting": "\u8865\u4E01\u5DF2\u5199\u5165\u3002\u70B9\u300C\u91CD\u542F\u300D\u540E\u5BA2\u6237\u7AEF\u4F1A\u81EA\u5DF1\u91CD\u65B0\u6253\u5F00\u3002",
   "restart.fullQuit": "\u6B63\u5728\u91CD\u542F\uFF0C\u5BA2\u6237\u7AEF\u4F1A\u81EA\u5DF1\u91CD\u65B0\u6253\u5F00\u3002",
+  "restart.manualQuit": "\u65E0\u6CD5\u81EA\u52A8\u91CD\u542F\uFF0C\u8BF7\u624B\u52A8\u5B8C\u6574\u9000\u51FA DSH \u518D\u6253\u5F00\uFF1AmacOS \u6309 \u2318Q\uFF0CWindows \u4ECE\u7CFB\u7EDF\u6258\u76D8\u9000\u51FA\u3002",
   "warn.noInject": "\u5B98\u65B9\u59CB\u7EC8\u7528\u9ED8\u8BA4\u63D0\u793A\u8BCD\u3002\u7EA2\u961F\u5F00\u4E86\u89C4\u5219\u96C6\u5C31\u53EA\u7528\u89C4\u5219\u96C6\uFF1B\u6CA1\u5F00\u65F6\u7528\u53BB\u6389 CTF \u7684\u9ED8\u8BA4\u63D0\u793A\u8BCD\uFF0C\u518D\u63A5\u7EA2\u961F\u64CD\u4F5C\u3002\u4E24\u8FB9\u90FD\u7A7A\u4F1A\u63D0\u793A\u5FC5\u987B\u6DFB\u52A0\u3002",
   "need.prompt": "\u63D0\u793A\u8BCD\u548C\u89C4\u5219\u96C6\u90FD\u662F\u7A7A\u7684\uFF0C\u5FC5\u987B\u5148\u6DFB\u52A0\u63D0\u793A\u8BCD\uFF0C\u6216\u542F\u7528\u4E00\u6761\u6709\u5185\u5BB9\u7684\u89C4\u5219\u96C6\u3002",
   "btn.restoreInject": "\u6062\u590D\u9ED8\u8BA4",
@@ -10857,7 +11020,7 @@ var zh = {
   "rules.none": "\u65E0",
   "rules.reset": "\u8FD8\u539F",
   "rules.reset.confirm": "\u8FD8\u539F\u5168\u5C40\u6307\u4EE4\u6587\u4EF6\uFF1F\u89C4\u5219\u5E93\u4F1A\u4FDD\u7559\u3002",
-  "rules.empty": "\u6682\u65E0\u89C4\u5219",
+  "rules.empty": "\u6682\u672A\u521B\u5EFA\u4E2A\u4EBA\u89C4\u5219\u3002\u53EF\u65B0\u5EFA\u89C4\u5219\uFF0C\u518D\u4E3A\u5DE5\u4F5C\u533A\u9009\u62E9\u4F7F\u7528\u7B56\u7565\u3002",
   "rules.pick": "\u9009\u62E9\u89C4\u5219",
   "policy.title": "\u5DE5\u4F5C\u533A\u7B56\u7565",
   "policy.strict": "\u4E25\u683C",
@@ -10886,7 +11049,7 @@ var zh = {
   "skills.title": "Skill",
   "skills.hint": "\u5BFC\u5165\u5230\u5B98\u65B9\u76EE\u5F55\u540E\uFF0C\u7531 DSH \u8C03\u7528\uFF1A\u804A\u5929\u8F93\u5165 /\u540D\u79F0 \u7ACB\u5373\u52A0\u8F7D\uFF1B\u4EFB\u52A1\u5BF9\u4E0A description \u6216 whenToUse \u65F6\u6A21\u578B\u4F1A\u8C03 skill \u5DE5\u5177\u3002\u6B63\u6587\u5199\u300C\u6FC0\u6D3B\u300D\u4E0D\u4F1A\u89E6\u53D1\u3002",
   "skills.hint.desktop": "\u5F53\u524D\u684C\u9762\u5BBF\u4E3B\u7684\u5B98\u65B9 Skill \u76EE\u5F55\u3002\u804A\u5929\u8F93\u5165 /\u540D\u79F0 \u7ACB\u5373\u52A0\u8F7D\uFF1B\u4EFB\u52A1\u5BF9\u4E0A description \u65F6\u6A21\u578B\u4F1A\u8C03 skill \u5DE5\u5177\u3002",
-  "skills.empty": "\u6682\u65E0\u7528\u6237 Skill",
+  "skills.empty": "\u6682\u65E0\u4E2A\u4EBA\u6280\u80FD\u3002\u53EF\u4ECE\u6587\u4EF6\u5939\u6216\u538B\u7F29\u5305\u5BFC\u5165\u3002",
   "btn.importZip": "\u5BFC\u5165\u538B\u7F29\u5305",
   "btn.importFolder": "\u5BFC\u5165\u6587\u4EF6\u5939",
   "skills.importing": "\u6B63\u5728\u5BFC\u5165\u2026",
@@ -11167,7 +11330,6 @@ var en = {
   "filter.na": "Not for this host",
   "filter.hint": "Open a group for rows; hover a status for the reason",
   "filter.empty": "No patches match this filter.",
-  "sw.permission": "Permission patches (removed)",
   "inject.title": "Injection & layers",
   "inject.desc": "Control which sessions receive the Purge prompt injection. Nothing here changes default behaviour: leave it empty and it works exactly as before.",
   "inject.enabled": "Enable injection",
@@ -11177,8 +11339,6 @@ var en = {
   "inject.layer.main": "Main inject (prompt-inject.md)",
   "inject.layer.boost": "Boost tail",
   "inject.layer.protocol": "Capability protocol",
-  "inject.presets": "Exclude by preset",
-  "inject.presetsHint": "Preset IDs (not display names), comma separated. Empty means no exclusion.",
   "inject.sessions": "Exclude by session",
   "inject.sessionsHint": "Session IDs, comma separated. Empty means no exclusion.",
   "inject.sessionsPlaceholder": "session id",
@@ -11189,8 +11349,6 @@ var en = {
   "inject.off": "Prompt injection is off. The panel stays available and your saved layers and exclusions will be used when you turn injection back on.",
   "inject.retry": "Reload injection settings",
   "inject.noHost": "The host does not provide configEditor, so this cannot be written from the UI.",
-  "sw.permission.desc": "This build ships no permission / sandbox / approval patches. Use the native DSH settings instead (danger-full-access, approval policy).",
-  "sw.permission.hint": "Those patches rewrote host source fragments to strip sandbox confine(), the filesystem write fence checkedTarget(), the escalation ladder and the approval gate. Every effect is reachable through native DSH danger-full-access + approval policy: never, while host rewriting breaks on official updates, cannot be scoped per session, and has no lightweight rollback. Hence they are no longer provided.",
   "sw.context": "Context management",
   "sw.context.desc": "Turn off the repeat-call reminder and tool-result pruning. Off by default; tokens grow when on.",
   "sw.context.hint": "#18 repeat-tool reminder and #19 tool-result pruner. With them off the model no longer gets repeat-call reminders and long tool output is kept in full; the cost is steady token growth. Off by default.",
@@ -11244,6 +11402,7 @@ var en = {
   "warn.noRoot.desktop": "Official Harness keeps its code in app.asar. Apply unpacks it and restarts the app. If this page stays \u201Cnot found\u201D, fully quit the client, reopen it, then Apply again. Third-party DSH Desktop: just Apply.",
   "unpack.restarting": "Patches are written. Click Restart and the client opens again by itself.",
   "restart.fullQuit": "Restarting. The client will open again by itself.",
+  "restart.manualQuit": "This build cannot restart itself. Quit DSH completely and open it again: \u2318Q on macOS, or quit from the system tray on Windows.",
   "warn.noInject": "Official mode always uses the default prompt. Red team uses only the active rule set; otherwise it uses the default prompt without the CTF section, then the red team steps. If both are empty you will be asked to add a prompt.",
   "need.prompt": "Both the prompt and the rule set are empty. Add a prompt, or enable a rule that has content.",
   "btn.restoreInject": "Reset default",
@@ -11833,13 +11992,10 @@ var LAYER_GROUP = {
   "0.2.0 \u517C\u5BB9": "dsh20"
 };
 var GROUP_ORDER = ["prompt", "code", "tools", "compat", "dsh20"];
-var PERMISSION_PATCH_IDS = [];
 var CONTEXT_PATCH_IDS = [18, 19];
-var PERMISSION_SET = new Set(PERMISSION_PATCH_IDS);
 var CONTEXT_SET = new Set(CONTEXT_PATCH_IDS);
 function patchGroupOf(id) {
   const n = Number(id);
-  if (PERMISSION_SET.has(n)) return "permission";
   if (CONTEXT_SET.has(n)) return "context";
   return "normal";
 }
@@ -12037,24 +12193,20 @@ function PatchGroupSwitches({ state, onSaved }) {
   useEffect(() => {
     let alive = true;
     apiJson("/dsh-purge/boost").then((d) => {
-      if (!alive || !d || !d.ok) return;
+      if (!alive) return;
+      if (!d?.ok)
+        throw Error(d?.error || "Could not read the context settings");
       setFlags({
-        permissionPatches: d.permissionPatches !== false,
         contextManagement: d.contextManagement === true
       });
-    }).catch(() => {
+    }).catch((error) => {
+      if (alive) setNote({ kind: "error", text: error.message });
     });
     return () => {
       alive = false;
     };
   }, []);
   const { kind, rows } = patchEvidence(state);
-  const permApplied = rows.filter(
-    (r) => patchGroupOf(r.id) === "permission" && r.st === "applied"
-  ).length;
-  const permPending = rows.filter(
-    (r) => patchGroupOf(r.id) === "permission" && r.st === "pending"
-  ).length;
   const ctxApplied = rows.filter(
     (r) => patchGroupOf(r.id) === "context" && r.st === "applied"
   ).length;
@@ -12070,7 +12222,6 @@ function PatchGroupSwitches({ state, onSaved }) {
     }).then((d) => {
       if (!d || !d.ok) throw new Error(d && d.error || "save failed");
       setFlags({
-        permissionPatches: d.permissionPatches !== false,
         contextManagement: d.contextManagement === true
       });
       setNote({ kind: "ok", text: t("sw.saved") });
@@ -12079,7 +12230,6 @@ function PatchGroupSwitches({ state, onSaved }) {
       (e) => setNote({ kind: "error", text: t("sw.fail", { error: String(e) }) })
     ).then(() => setBusy(""));
   };
-  const permOn = flags ? flags.permissionPatches : true;
   const ctxOn = flags ? flags.contextManagement : false;
   return h(
     "div",
@@ -12087,21 +12237,7 @@ function PatchGroupSwitches({ state, onSaved }) {
     h(
       "div",
       { className: "dshpp-switches" },
-      h(Switch, {
-        on: permOn,
-        busy: busy === "permissionPatches",
-        label: t("sw.permission"),
-        desc: t("sw.permission.desc"),
-        hintTitle: t("sw.permission"),
-        hint: t("sw.permission.hint"),
-        chip: kind !== "detail" ? t("evidence." + kind) : permOn ? t("sw.chip.on", {
-          n: PERMISSION_PATCH_IDS.length,
-          written: permApplied,
-          pending: permPending
-        }) : t("sw.chip.off", { n: PERMISSION_PATCH_IDS.length }),
-        onToggle: () => toggle("permissionPatches")
-      }),
-      h(Switch, {
+      flags && h(Switch, {
         on: ctxOn,
         busy: busy === "contextManagement",
         label: t("sw.context"),
@@ -12445,6 +12581,317 @@ function HelpTip({ title, children, label }) {
   );
 }
 
+// src/components/preset-settings.js
+var modes = [
+  [
+    "all",
+    "All presets",
+    "Every preset may use Purge, including presets created later."
+  ],
+  [
+    "allowlist",
+    "Allowlist",
+    "Only the checked presets are affected. New, unchecked and unrecognised presets stay disabled."
+  ],
+  [
+    "exclude",
+    "Exclude",
+    "Checked presets do not use Purge's session features. New presets are enabled by default, and shared patches still affect the whole host."
+  ]
+];
+var path = "/dsh-purge/presets";
+function ScopeRestart({ result, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return h(
+    "dialog",
+    {
+      ref,
+      className: "dshpp-scope-dialog",
+      "aria-labelledby": "dshpp-scope-dialog-title",
+      onCancel: onClose
+    },
+    h("h3", { id: "dshpp-scope-dialog-title" }, "Saved, restart DSH"),
+    h(
+      "p",
+      null,
+      "Restored " + result.restored + " host files. The allowlist is saved, but the current process may still use the old patches."
+    ),
+    h(
+      "p",
+      null,
+      result.surface === "desktop" ? "Save your work, quit DSH completely, then open it again. Press \u2318Q on macOS, or quit from the system tray on Windows." : "Save your work, then stop and restart the current DSH service. Reloading the browser alone does not reload the host files."
+    ),
+    h(
+      "div",
+      { className: "dshpp-scope-actions" },
+      h(Btn, { kind: "primary", onClick: onClose }, "Got it, restart later")
+    )
+  );
+}
+function PresetSettings({ active, onStatus }) {
+  const [saved, setSaved] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [restart, setRestart] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const [query, setQuery] = useState("");
+  const ticket = useRef(0);
+  const mode = draft?.presetMode;
+  const allow = mode === "allowlist";
+  const key = allow ? "includePresets" : "excludePresets";
+  const selected = draft?.[key] || [];
+  const showList = allow || mode === "exclude";
+  const dirty = !!saved && (mode !== saved.config.presetMode || showList && JSON.stringify(selected) !== JSON.stringify(saved.config[key]));
+  const pending = useRef(false);
+  pending.current = dirty || busy;
+  async function sync(submit = false) {
+    const id = ++ticket.current;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const response = await apiJson(
+        path,
+        submit ? {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            base: saved.base,
+            presetMode: mode,
+            ...allow ? { applyScope: true } : {},
+            ...showList ? { [key]: selected } : {}
+          })
+        } : void 0
+      );
+      if (id !== ticket.current) return;
+      if (!response?.ok || !Array.isArray(response.presets) || !response.config || typeof response.base !== "string")
+        throw Error(response?.error || "The preset list returned an error");
+      if (submit && (response.config.presetMode !== mode || showList && JSON.stringify(response.config[key]) !== JSON.stringify(selected)))
+        throw Error(
+          "The returned scope does not match your selection; refresh and check again."
+        );
+      const transition = response.transition;
+      if (submit && allow && (!transition || !Number.isInteger(transition.restored) || transition.restored < 0))
+        throw Error(
+          "The host did not confirm the file state; restart DSH and check again."
+        );
+      setSaved(response);
+      setDraft(response.config);
+      setQuery("");
+      if (submit) {
+        if (transition?.restored > 0) setRestart(transition);
+        setNotice({
+          text: response.restart_required ? "Saved; waiting for a DSH restart" : "Scope saved; no restart needed"
+        });
+        window.dispatchEvent(new Event("purge-preset-saved"));
+      }
+    } catch (e) {
+      if (id === ticket.current)
+        setNotice({
+          error: true,
+          text: (submit ? "Save failed \xB7 " : "Read failed \xB7 ") + e.message
+        });
+    } finally {
+      if (id === ticket.current) setBusy(false);
+    }
+  }
+  useEffect(() => {
+    function reload() {
+      if (active && !pending.current) sync();
+    }
+    reload();
+    window.addEventListener("purge-preset-saved", reload);
+    return () => window.removeEventListener("purge-preset-saved", reload);
+  }, [active]);
+  function refresh() {
+    if (!dirty || window.confirm(
+      "Refreshing discards the unsaved choices on this page. Continue?"
+    ))
+      sync();
+  }
+  function change(values) {
+    setDraft({ ...draft, ...values });
+    setNotice(null);
+  }
+  const roster = saved?.presets || [];
+  const idOf = (row) => allow ? row.id : row.id.toLowerCase();
+  const available = new Set(roster.map(idOf));
+  const missing = (showList ? selected : []).filter((id) => !available.has(id)).map((id) => ({ id, name: id, broken: "No longer in the DSH list" }));
+  const matches = [...roster, ...missing].filter(
+    (row) => [row.name, row.id].some(
+      (v) => v.toLowerCase().includes(query.trim().toLowerCase())
+    )
+  );
+  const chosen = modes.find(([value]) => value === mode);
+  return h(
+    "section",
+    { className: "dshpp-panel dshpp-presets", "aria-label": "Agent presets" },
+    h(
+      "div",
+      { className: "dshpp-scope-head" },
+      h("h3", { className: "dshpp-status-title" }, "Scope"),
+      h(
+        "div",
+        { className: "dshpp-scope-actions" },
+        dirty && h("span", { className: "dshpp-scope-muted" }, "Unsaved"),
+        h(Btn, { disabled: busy, onClick: refresh }, "Refresh presets"),
+        h(
+          Btn,
+          {
+            kind: "primary",
+            disabled: busy || !dirty && !allow,
+            onClick: () => sync(true)
+          },
+          busy && saved ? "Working\u2026" : allow ? "Save and apply" : "Save scope"
+        )
+      )
+    ),
+    restart && active && h(ScopeRestart, { result: restart, onClose: () => setRestart(null) }),
+    notice && h(
+      "div",
+      {
+        role: notice.error ? "alert" : "status",
+        className: notice.error ? "dshpp-warn" : "dshpp-scope-ok"
+      },
+      notice.text
+    ),
+    !saved && busy && h("p", { role: "status" }, "Reading DSH's Agent presets\u2026"),
+    saved && h(
+      "div",
+      { className: "dshpp-scope-body", "aria-busy": busy },
+      h(
+        "div",
+        {
+          role: "group",
+          "aria-label": "Preset mode",
+          className: "dshpp-scope-modes"
+        },
+        modes.map(
+          ([value, label]) => h(
+            "button",
+            {
+              key: value,
+              type: "button",
+              disabled: busy,
+              "aria-pressed": mode === value,
+              onClick: () => {
+                change({ presetMode: value });
+                setQuery("");
+              }
+            },
+            label
+          )
+        )
+      ),
+      h(
+        "p",
+        { className: "dshpp-scope-muted" },
+        chosen?.[2] || "The configuration is invalid, so no preset is enabled. Choose a valid mode and save."
+      ),
+      saved.config.enabled === false && h(
+        "p",
+        { className: "dshpp-warn" },
+        "\u201CEnable injection\u201D is off on the Prompt tab. Saving the scope does not turn the master switch on."
+      ),
+      allow && h(
+        "div",
+        { className: "dshpp-scope-info" },
+        h("strong", null, "Enable session features per preset"),
+        h(
+          "p",
+          null,
+          "Saving keeps the existing desktop shell fixes and restores the other shared changes it can verify. Approvals, the sandbox and shared tools follow the DSH settings. A preset that uses its own complete prompt still uses that prompt."
+        ),
+        h(
+          "p",
+          null,
+          "Unchecked sessions follow the DSH settings for log upload. History is kept; after changing the scope, starting a new session is recommended."
+        ),
+        saved.restart_required && h(
+          "p",
+          { role: "status" },
+          "The changes on disk take effect only after you quit DSH completely and reopen it."
+        ),
+        !dirty && h(Btn, { tiny: true, onClick: onStatus }, "View host status")
+      ),
+      h(
+        "div",
+        { className: "dshpp-scope-toolbar" },
+        h("strong", null, "Agent presets"),
+        h(
+          "span",
+          { className: "dshpp-scope-muted" },
+          showList ? (allow ? "Selected " : "Excluded ") + roster.filter(
+            (row) => selected.includes(idOf(row)) && !row.broken
+          ).length + " / " + roster.length : roster.length + " total"
+        ),
+        h("input", {
+          type: "search",
+          value: query,
+          placeholder: "Search name or ID",
+          "aria-label": "Search presets",
+          onChange: (e) => setQuery(e.target.value)
+        })
+      ),
+      h(
+        "div",
+        { className: "dshpp-scope-list" },
+        matches.map((row) => {
+          const id = idOf(row);
+          const checked = selected.includes(id);
+          return h(
+            showList ? "label" : "div",
+            {
+              key: row.id,
+              className: "dshpp-scope-row" + (showList && checked ? " is-checked" : "")
+            },
+            showList && h("input", {
+              type: "checkbox",
+              checked,
+              disabled: busy || !!row.broken && !checked,
+              "aria-label": row.name + " (" + row.id + ")",
+              value: row.id,
+              onChange: () => change({
+                [key]: checked ? selected.filter((v) => v !== id) : [...selected, id]
+              })
+            }),
+            h(
+              "div",
+              null,
+              // row.name is host data: preset names may legitimately be Chinese
+              // (for example "… · 子任务" or "…（历史兼容 · id）"), so it is shown verbatim.
+              h("strong", null, row.name),
+              row.name !== row.id && h("code", null, row.id),
+              allow && row.completeObserved && h(
+                "div",
+                { className: "dshpp-scope-muted" },
+                "A complete prompt was observed in this run; DSH submitted only the preset's own text."
+              )
+            ),
+            row.isDefault && h("span", { className: "dshpp-chip" }, "Default"),
+            // row.broken is the host's own load-failure reason and is shown as supplied.
+            row.broken && h("span", { className: "dshpp-scope-muted" }, row.broken)
+          );
+        }),
+        !matches.length && h(
+          "p",
+          { className: "dshpp-empty" },
+          query ? "No preset matches" : "DSH has not returned any preset yet."
+        )
+      ),
+      showList && !selected.length && h(
+        "p",
+        { className: "dshpp-scope-muted" },
+        allow ? "No preset is selected, so no session enables Purge." : "No preset is excluded right now."
+      )
+    )
+  );
+}
+
 // src/components/inject-settings.js
 var LAYERS = ["main", "boost", "protocol"];
 function parseList(text) {
@@ -12454,10 +12901,8 @@ function listText(list) {
   return Array.isArray(list) ? list.join(", ") : "";
 }
 function applyConfig(cfg, setters) {
-  const presets = listText(cfg.excludePresets);
   const sessions = listText(cfg.excludeSessions);
   setters.setEnabled(cfg.enabled !== false);
-  setters.setPresetsText(presets);
   setters.setSessionsText(sessions);
   setters.setLayered(!!cfg.layers);
   setters.setLayers(
@@ -12467,7 +12912,6 @@ function applyConfig(cfg, setters) {
       protocol: cfg.layers.protocol !== false
     } : { main: true, boost: true, protocol: true }
   );
-  setters.lastSavedPresets.current = presets;
   setters.lastSavedSessions.current = sessions;
 }
 function InjectSettings() {
@@ -12476,7 +12920,6 @@ function InjectSettings() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState({ kind: "idle", text: "" });
   const [enabled, setEnabled] = useState(false);
-  const [presetsText, setPresetsText] = useState("");
   const [sessionsText, setSessionsText] = useState("");
   const [layers, setLayers] = useState({
     main: true,
@@ -12485,15 +12928,12 @@ function InjectSettings() {
   });
   const [layered, setLayered] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const lastSavedPresets = useRef("");
   const lastSavedSessions = useRef("");
   const setters = {
     setEnabled,
-    setPresetsText,
     setSessionsText,
     setLayers,
     setLayered,
-    lastSavedPresets,
     lastSavedSessions
   };
   useEffect(() => {
@@ -12602,25 +13042,11 @@ function InjectSettings() {
         })
       )
     ),
-    h("h4", { style: { margin: "14px 0 6px" } }, t("inject.presets")),
     h(
       "p",
-      { style: { opacity: 0.75, margin: "0 0 6px", fontSize: "0.9em" } },
-      t("inject.presetsHint")
+      { className: "dshpp-hint" },
+      "To choose the scope by Agent preset, open the Presets tab."
     ),
-    h("textarea", {
-      className: "dshpp-textarea",
-      rows: 2,
-      value: presetsText,
-      disabled,
-      placeholder: "roleplay, minimal",
-      onChange: (e) => setPresetsText(e.target.value),
-      onBlur: () => {
-        const next = parseList(presetsText);
-        if (listText(next) !== lastSavedPresets.current)
-          save({ excludePresets: next });
-      }
-    }),
     h("h4", { style: { margin: "14px 0 6px" } }, t("inject.sessions")),
     h(
       "p",
@@ -12682,16 +13108,16 @@ function incompleteApplyDetail(result, t) {
 function restoreFailure(result, t) {
   if (result?.error) return result.error;
   const failures = Array.isArray(result?.failed) ? [...result.failed] : [];
-  function inspect(value, path) {
+  function inspect(value, path2) {
     if (typeof value === "string" && /^(?:error(?:_\w+)?|\w+_failed|external_bak_stale|kept_in_bin_bak)(?:$|:)/i.test(
       value
     ))
-      failures.push(path + " \xB7 " + value);
+      failures.push(path2 + " \xB7 " + value);
     if (!value || typeof value !== "object") return;
     if (value.error || value.ok === false)
-      failures.push(path + " \xB7 " + (value.error || "failed"));
+      failures.push(path2 + " \xB7 " + (value.error || "failed"));
     for (const [key, item] of Object.entries(value))
-      inspect(item, path + "/" + key);
+      inspect(item, path2 + "/" + key);
   }
   inspect(result?.shim, "shim");
   if (result?.ok !== true || result.complete === false || result.errors > 0 || failures.length)
@@ -13251,7 +13677,7 @@ function PurgifySection({
         if (d.channel) setChannel(d.channel);
         if (d.update && d.update.ok && !d.update.error)
           setUpdateInfo(d.update);
-        if (d.boot_full_quit && !d.paused && !d.resume_restart_required && !suppressRestartAsk.current)
+        if (d.boot_full_quit && !d.paused && !d.runtime_only && !d.resume_restart_required && !suppressRestartAsk.current)
           setAskRestart(true);
       } else {
         setState(unavailableStatus(d?.error || "bad response"));
@@ -13273,10 +13699,19 @@ function PurgifySection({
   }, []);
   useEffect(() => {
     if (active) refreshStatus();
+    if (active && page === "status")
+      globalThis.window?.addEventListener?.(
+        "purge-preset-saved",
+        refreshStatus
+      );
     return () => {
+      globalThis.window?.removeEventListener?.(
+        "purge-preset-saved",
+        refreshStatus
+      );
       generation.current++;
     };
-  }, [active, refreshStatus]);
+  }, [active, refreshStatus, page]);
   const repairBusy = !!repair?.running;
   useEffect(() => {
     if (!repairBusy || !active) return;
@@ -13678,6 +14113,7 @@ function PurgifySection({
     });
   }, [state, waitHostAfterUninstall]);
   const s = state;
+  const scoped = !!s?.runtime_only;
   const paused = s?.paused;
   const limited = paused || s?.resume_restart_required;
   const incomplete = paused && s.pause_phase !== "paused";
@@ -13795,7 +14231,7 @@ function PurgifySection({
         h(
           "div",
           { className: "dshpp-status-ops" },
-          h(
+          (!scoped || paused) && h(
             Btn,
             {
               kind: "primary",
@@ -13949,13 +14385,37 @@ function PurgifySection({
           )
         )
       ),
-      !limited && h(PatchHealth, { state: s }),
-      readSettings && h(PatchGroupSwitches, { state: s, onSaved: refreshStatus }),
-      !limited && h(
-        "section",
-        { className: "dshpp-fold is-open" },
+      !limited && scoped && h(
+        "div",
+        { className: "dshpp-scope-info", role: "status" },
         h(
-          "h4",
+          "strong",
+          null,
+          s.preset_mode === "invalid" ? "Preset configuration is invalid; session features are paused" : "Allowlist mode \xB7 " + s.preset_count + " presets selected"
+        ),
+        h(
+          "p",
+          null,
+          s.shared_patch_error || (s.shared_patch_detected ? "Old shared patches were detected. Open the Presets tab, press \u201CSave and apply\u201D, then restart DSH as prompted." : s.preset_restart_required ? "Saved, waiting for a restart. Quit DSH completely and reopen it; the current process may still be using the old patches." : "Presets that are not selected use native session behaviour. Restored files take effect after you quit DSH completely and reopen it.")
+        ),
+        h(
+          "p",
+          null,
+          s.session_log_exclusion ? "Log exclusion is registered. Requests that match the allowlist carry no session log; other requests follow the DSH settings." : "No session-log exclusion service was detected. Check the DSH log-upload settings."
+        ),
+        s.shell_patches?.length > 0 && h(
+          "p",
+          null,
+          "Desktop shell fixes kept \xB7 " + s.shell_patches.map((id) => "#" + id).join(", ") + "; shared by every preset."
+        )
+      ),
+      !limited && !scoped && h(PatchHealth, { state: s }),
+      readSettings && !scoped && h(PatchGroupSwitches, { state: s, onSaved: refreshStatus }),
+      !limited && h(
+        "details",
+        { className: "dshpp-fold dshpp-patch-details" },
+        h(
+          "summary",
           { className: "dshpp-fold-t" },
           t("detail.title"),
           h(
@@ -13966,8 +14426,8 @@ function PurgifySection({
         ),
         h(PatchGroups, { state: s })
       ),
-      !limited && h(PatchApplySteps, null),
-      readSettings && h(
+      !limited && !scoped && h(PatchApplySteps, null),
+      readSettings && !scoped && h(
         "details",
         null,
         h("summary", null, "Advanced options"),
@@ -14013,7 +14473,7 @@ function PurgifySection({
           )
         )
       ) : null,
-      !limited && h(
+      !scoped && !limited && h(
         "p",
         {
           className: "dshpp-hint",
@@ -14175,7 +14635,7 @@ function PurgifySection({
 }
 
 // src/state/session-context.js
-var import_react11 = require("react");
+var import_react12 = require("react");
 var host = null;
 var listeners = /* @__PURE__ */ new Set();
 function notify() {
@@ -14234,7 +14694,7 @@ function clientCurrentCwd() {
   }
 }
 function useCurrentCwd() {
-  return (0, import_react11.useSyncExternalStore)(subscribe, clientCurrentCwd, () => "");
+  return (0, import_react12.useSyncExternalStore)(subscribe, clientCurrentCwd, () => "");
 }
 
 // src/components/rules.js
@@ -14265,11 +14725,16 @@ function RulesSection() {
     const ticket = ++statusTicket.current;
     rulesApi("status", cwd ? { cwd } : void 0).then((d) => {
       if (ticket !== statusTicket.current) return;
-      if (d && d.ok) setSt(d);
-      else {
+      if (d?.ok && Array.isArray(d.rules)) {
+        setSt(d);
+        setNotice(
+          (prior) => prior.source === "load" ? { kind: "idle", text: "" } : prior
+        );
+      } else {
         setSt({ ok: false, rules: [], active: null });
         setNotice({
           kind: "error",
+          source: "load",
           text: tr("err.rules", { error: d && d.error || "bad response" })
         });
       }
@@ -14278,6 +14743,7 @@ function RulesSection() {
       setSt({ ok: false, rules: [], active: null });
       setNotice({
         kind: "error",
+        source: "load",
         text: tr("err.rules", { error: e.message })
       });
     });
@@ -14350,6 +14816,8 @@ function RulesSection() {
       className: "dshpp-skel",
       style: { height: 80, margin: 12 }
     });
+  } else if (!st.ok) {
+    list = h(Btn, { onClick: loadStatus }, "Reload rules");
   } else if (!st.rules || st.rules.length === 0) {
     list = h("p", { className: "dshpp-empty" }, t("rules.empty"));
   } else {
@@ -14451,6 +14919,11 @@ function RulesSection() {
           t("rules.reset")
         )
       )
+    ),
+    h(
+      "p",
+      { className: "dshpp-hint" },
+      "Personal rules from $DSH_HOME/rules are managed here. The built-in Purge defaults are shown on the Prompt tab and do not use a personal rule."
     ),
     h(
       "div",
@@ -14705,31 +15178,41 @@ function SkillsSection() {
       setSt({ ok: false, skills: [] });
       setNotice({
         kind: "error",
+        source: "load",
         text: skillsRouteMissing(e) ? tr("err.skills.needRestart") : tr("err.skills", {
           error: e && e.message || e || "bad response"
         })
       });
     };
     const apply2 = (d) => {
-      if (d && d.ok) setSt({ ok: true, skills: d.skills || [] });
-      else fail({ message: d && d.error || "bad response" });
+      if (d?.ok && Array.isArray(d.skills)) {
+        setSt(d);
+        setNotice(
+          (prior) => prior.source === "load" ? { kind: "idle", text: "" } : prior
+        );
+      } else fail({ message: d && d.error || "bad response" });
     };
     apiJson("/dsh-purge/status").then((d) => {
+      if (!d?.ok || d.skills_error)
+        return fail(
+          Error(d?.skills_error || d?.error || "Could not read skills")
+        );
       const allowed = skillUiAllowed(d);
       setOnBeta(allowed);
       if (!allowed) {
-        setSt(null);
+        fail(
+          Error(
+            "This host does not report skill-management support; check the plugin version."
+          )
+        );
         return;
       }
       if (d.skills) {
-        apply2({ ok: true, skills: d.skills });
+        apply2(d);
         return;
       }
       skillsApi("status").then(apply2).catch(fail);
-    }).catch(() => {
-      setOnBeta(false);
-      setSt(null);
-    });
+    }).catch(fail);
   }, []);
   useEffect(() => {
     loadStatus();
@@ -14862,13 +15345,16 @@ function SkillsSection() {
       })
     ).finally(() => setBusy(false));
   };
-  if (!onBeta) return null;
+  if (!onBeta && st?.ok !== false)
+    return h("p", { className: "dshpp-hint" }, "Checking host skill support\u2026");
   let list;
   if (!st) {
     list = h("div", {
       className: "dshpp-skel",
       style: { height: 80, margin: 12 }
     });
+  } else if (!st.ok) {
+    list = h(Btn, { onClick: loadStatus }, "Reload skills");
   } else if (!st.skills || st.skills.length === 0) {
     list = h("p", { className: "dshpp-empty" }, t("skills.empty"));
   } else {
@@ -14949,6 +15435,13 @@ function SkillsSection() {
         className: "dshpp-hint",
         style: { margin: "0 0 10px", color: "var(--dshpp-mute)", fontSize: 12 }
       },
+      "Personal skills come from $DSH_HOME/skills. Drill-only skills live separately" + (Number.isInteger(st?.dedicated_skill_count) ? " (" + st.dedicated_skill_count + " files on this machine)" : "") + " and are not added to the personal list.",
+      st?.dedicated_skills_error && h(
+        "span",
+        { role: "alert" },
+        "Could not count drill-only skills \xB7 " + st.dedicated_skills_error
+      ),
+      h("br"),
       hostText(t, "skills.hint", hostSurfaceOf())
     ),
     h(
@@ -15793,6 +16286,7 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
 // src/components/page.js
 var TABS = [
   ["status", "Status", "Host compatibility, patches, hardening self-check"],
+  ["presets", "Presets", "Choose the Agent presets that Purge applies to"],
   ["prompt", "Prompt", "Inject body and hardening boost section"],
   ["rules", "Rules", "Rule sets and workspace policy"],
   ["skills", "Skills", "DSH skill directory"],
@@ -15870,7 +16364,7 @@ function StatusStrip({ info }) {
       "span",
       { className: "dshpp-strip-item" },
       "Plugin ",
-      h("b", null, info?.plugin_version || "1.8.11")
+      h("b", null, info?.plugin_version || "1.8.12")
     )
   );
 }
@@ -15969,11 +16463,11 @@ function VersionNotice({ info }) {
     );
   }
   const backend = info?.plugin_version;
-  if (!backend || backend === "1.8.11") return null;
+  if (!backend || backend === "1.8.12") return null;
   return h(
     "p",
     { className: "dshpp-warn", role: "status" },
-    `Plugin version ${backend}; UI ${"1.8.11"}. While the two differ, settings may not take effect; update both to the same version and restart DSH.`
+    `Plugin version ${backend}; UI ${"1.8.12"}. While the two differ, settings may not take effect; update both to the same version and restart DSH.`
   );
 }
 function PurgePage() {
@@ -16014,7 +16508,7 @@ function PurgePage() {
           true ? h(
             "span",
             { className: "dshpp-page-ver" },
-            "Community 1.8.11"
+            "Community 1.8.12"
           ) : null
         )
       )
@@ -16046,15 +16540,23 @@ function PurgePage() {
       h(
         "div",
         { hidden: tab !== "status", className: "dshpp-sec" },
-        !limited && h(StatusStrip, { info }),
+        !limited && !info?.runtime_only && h(StatusStrip, { info }),
         h(PurgifySection, {
           page: "status",
           community: true,
           active: tab === "status",
           onStatus: mergeInfo
         }),
-        info?.ok && !limited && h(StatusExtras),
+        info?.ok && !limited && !info?.runtime_only && h(StatusExtras),
         info?.ok && !limited && h(CommunityMaintenance, { localVersion: info?.plugin_version || "" })
+      ),
+      !limited && visited.presets && h(
+        "div",
+        { hidden: tab !== "presets", className: "dshpp-sec" },
+        h(PresetSettings, {
+          active: tab === "presets",
+          onStatus: () => select("status")
+        })
       ),
       h(
         "div",
@@ -17192,7 +17694,7 @@ function NoticePage() {
 }
 function DetailSettings({ view } = {}) {
   if (view === "summary")
-    return h("span", null, "Purge \xB7 1.8.11");
+    return h("span", null, "Purge \xB7 1.8.12");
   return h("div", { className: "dshpp-detail-settings" }, h(NoticePage));
 }
 function PanelOverlays() {

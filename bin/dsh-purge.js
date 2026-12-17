@@ -66,6 +66,12 @@ export async function main(args = process.argv.slice(2), dependencies = {}) {
   console.log("");
 
   if (mode === "--apply") {
+    const {profileRuntimeOnly} = await import("../lib/profile-scope.mjs");
+    if (profileRuntimeOnly(state.dsh_home)) {
+      console.error("[ERROR] shared host patches cannot be applied in allowlist mode; save the preset scope from the panel instead.");
+      process.exitCode = 1;
+      return;
+    }
     let failed = false;
     if (!state.ai_base) {
       console.log("[ERROR] " + hostCore.missingAiBaseMessage());

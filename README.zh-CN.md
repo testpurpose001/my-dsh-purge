@@ -12,9 +12,9 @@
 [![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend 日榜第 18 名，2026 年 10 月 21 日](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-当前版本 **1.8.11** · 适配 **DSH Desktop 0.3.0-rc.3** · [0.3.0-rc.1 / rc.2 / rc.3 兼容范围](docs/compatibility.md) · [English](docs/README.en.md)
+当前版本 **1.8.12** · 适配 **DSH Desktop 0.3.0-rc.3** · [0.3.0-rc.1 / rc.2 / rc.3 兼容范围](docs/compatibility.md) · [English](docs/README.en.md)
 
-1.8.11 新增按 profile「完全停用」与停用后「应用」按已保存配置恢复，还原/停用失败如实报告；修复会话内切换插件卡死、源码布局识别、#54 自检、附件丢失与 Windows 更新诊断。[发行说明](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.11)。
+1.8.12 新增按 Agent 预设白名单启用 Purge（新/未选预设默认不启用），可一键保存并仅还原已核实的共享宿主改动、按会话处理日志排除/回退标记/提问等待；修复规则与技能接口重载后可能 503，整理个人规则、默认提示词与个人技能页。已有配置沿用原有行为，详情见[预设隔离说明](docs/preset-isolation.md)。[发行说明](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.12)。
 
 **原项目与作者**：小杨 / YuJunZhiXue 是历史上游 dsh-purge 的作者署名。本仓库独立维护社区版，保留上游版权和 MIT 许可证。历史署名不代表对当前同名 GitHub 账号身份的核实。详见[署名记录](NOTICE.md)与[许可证](LICENSE)。
 
@@ -55,7 +55,13 @@ dsh-purge Community 是一个跑在你自己机器上的 Harness 附加组件。
 
 ### 让不同预设保留自己的提示词
 
-1.6.40 新增 `excludePresets`：默认空列表，保持原有行为；可将 `roleplay`、`minimal` 等预设排除在 Purge 提示词注入之外，保留命令、面板与工具。切换预设、并行会话和子 Agent 各自判断，宿主兜底也遵守排除。配置示例、升级步骤与边界见 [按预设排除说明](docs/maintenance-issue-53.md)。这不会撤销全局宿主补丁。
+打开 **Purge → 预设 → 白名单**，勾选允许的 Agent 预设并点「保存并生效」。列表取自当前 DSH，按预设 ID 记住选择。未选、新建或无法识别的预设默认不启用，空名单不启用任何会话。升级沿用已有的全部或排除模式，切换范围不会打开已关闭的注入总开关。
+
+保存时保留已有的 5 项桌面外壳修复，并还原可以核实的共享宿主改动。需要重启时会弹窗提醒，请保存工作后完整退出并重开 DSH。只改名单且没有文件变更时无需重启。**无需另点「还原」**。勾选的预设使用会话功能，无法隔离的共享逻辑沿用 DSH 原生行为。详见[逐项说明](docs/preset-isolation.md)。
+
+未勾选的会话按 DSH 设置处理日志上传。已有历史不会被改写，建议新建会话核对。
+
+「规则」管理个人规则，默认提示词单独显示在「提示词」页。「技能」管理 DSH 的个人技能目录，演练台专用技能独立存放。详情见[预设和会话范围](docs/granular-injection.md)和[旧版排除说明](docs/maintenance-issue-53.md)。
 
 ## 设计原则
 
@@ -88,8 +94,8 @@ dsh-purge Community 是一个跑在你自己机器上的 Harness 附加组件。
 
 1. 打开 <https://github.com/testpurpose001/my-dsh-purge/releases/latest>。
 2. 下载其中一个附件：
-   - `dsh-purge-community-1.8.11-offline.tgz` —— 已内置 `yaml`，目标机器无需访问 npm。
-   - `dsh-purge-community-1.8.11.tgz` —— 标准包，会从 npm 安装 `yaml@2.9.1`。
+   - `dsh-purge-community-1.8.12-offline.tgz` —— 已内置 `yaml`，目标机器无需访问 npm。
+   - `dsh-purge-community-1.8.12.tgz` —— 标准包，会从 npm 安装 `yaml@2.9.1`。
 3. 用同一 Release 里的 `SHA256SUMS.txt` 核对，然后走方式二或方式三。
 
 **「安装源」通常保持原值即可。** 这个字段用来下载 `yaml` 等 npm 依赖。若详情里出现 `GET https://github.com/…/yaml` 和 404，请在「插件 → 添加插件 → 安装源」选择「npm 官方源」或你平时可用的私有 npm 源，然后重试。[查看三个地址各填哪里](docs/INSTALLATION.md#install-addresses)
@@ -103,7 +109,7 @@ dsh-purge Community 是一个跑在你自己机器上的 Harness 附加组件。
 下面命令适用于**已经安装 `dsh` 命令、且使用 `web` profile 的 CLI/Web 用户**，在 macOS/Linux 终端或 Windows PowerShell 中运行。桌面版用户优先用上面的界面；不要为了安装插件再用 `npx` 下载另一套宿主。
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.11/dsh-purge-community-1.8.11.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.12/dsh-purge-community-1.8.12.tgz"
 ```
 
 `web` 必须与实际启动的 profile 一致；自定义数据目录需要沿用该实例的 `DSH_HOME`。命令使用本次发行的固定版本 URL；不是 `npm install -g`，也不是安装裸 npm 包名。本项目通过 GitHub 发行，**不要替换成 `add dsh-purge` 或 `add dsh-purge-community`**。官方 CLI 的安装不会额外运行我们安装器的 Release SHA256 比对及迁移快照；需要这些功能时选方式三。[官方 CLI 安装说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -238,7 +244,7 @@ macOS 用 ⌘Q 退出，Windows 从系统托盘退出。插件不会代你重启
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-community` 1.8.11 |
+| 插件 | `dsh-purge-community` 1.8.12 |
 | 已验证宿主 | DSH Desktop [0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 0.2.2-rc.2 | 历史 macOS 版本补丁回归零漂移；Windows 仅验证预设卡片与启动诊断，未复测补丁。 |
 | 其它宿主 | 允许安装，自检会标「未验证」；先看 `diagnose` |
@@ -327,13 +333,14 @@ npm run smoke            # 发行包冒烟
   <tr>
     <td align="center" width="120"><a href="https://github.com/qianxuno"><img src="https://avatars.githubusercontent.com/u/179305118?s=112" width="56" height="56" alt="qianxuno" /><br /><sub>qianxuno</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/testpurpose001"><img src="https://avatars.githubusercontent.com/u/358693012?s=112" width="56" height="56" alt="testpurpose001" /><br /><sub>testpurpose001</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/RedContritio"><img src="https://avatars.githubusercontent.com/u/25874478?s=112" width="56" height="56" alt="RedContritio" /><br /><sub>RedContritio</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xiaobaifly7"><img src="https://avatars.githubusercontent.com/u/196511160?s=112" width="56" height="56" alt="xiaobaifly7" /><br /><sub>xiaobaifly7</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ZhizhenS"><img src="https://avatars.githubusercontent.com/u/290656878?s=112" width="56" height="56" alt="ZhizhenS" /><br /><sub>ZhizhenS</sub></a></td>
   </tr>
 </table>
