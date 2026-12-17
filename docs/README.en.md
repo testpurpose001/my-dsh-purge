@@ -11,7 +11,7 @@ A self-hosted add-on for DeepSeek Harness: prompt and configuration management �
 [![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend daily rank 18 on October 21, 2026](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-Current version 1.8.13 · supports **DSH Desktop 0.3.0-rc.4** · [0.3.0-rc.1 / rc.2 / rc.3 / rc.4 compatibility](compatibility.md)
+Current version 1.8.14 · supports **DSH Desktop 0.3.0-rc.4** · [0.3.0-rc.1 / rc.2 / rc.3 / rc.4 compatibility](compatibility.md)
 
 **Original project and author:** independently maintained from dsh-purge by YuJunZhiXue. The original upstream repository is no longer reachable (GitHub returns 404), so this fork is its own release source. Original attribution, copyright and the MIT license are retained; this community distribution is not an official upstream release.
 
@@ -76,7 +76,7 @@ Local learning, personal projects, automation experiments and maintenance work. 
 This fork ships as GitHub release assets, not through a plugin market. The upstream index installs the upstream build, not this one.
 
 1. Open <https://github.com/testpurpose001/my-dsh-purge/releases/latest>.
-2. Download `dsh-purge-community-1.8.13-offline.tgz` (yaml is vendored, so no npm access is needed) or `dsh-purge-community-1.8.13.tgz`.
+2. Download `dsh-purge-community-1.8.14-offline.tgz` (yaml is vendored, so no npm access is needed) or `dsh-purge-community-1.8.14.tgz`.
 3. Check it against `SHA256SUMS.txt` from the same release, then install it with the CLI or the community installer.
 
 There is no published catalog index for this fork. Publish the release assets and point install buttons at the versioned TGZ URL from <https://github.com/testpurpose001/my-dsh-purge/releases/latest>.
@@ -87,7 +87,7 @@ Leave the npm registry at its working value. If pnpm requests `github.com/…/ya
 - CLI/Web users who already have `dsh` on PATH and use the `web` profile can use the official command below. Desktop users should not download another npx host to install into their existing desktop profile.
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.13/dsh-purge-community-1.8.13.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.14/dsh-purge-community-1.8.14.tgz"
 ```
 
 Use the actual instance's profile and `DSH_HOME`. This project distributes via GitHub; do not substitute bare npm package names. The official command does not run our extra Release SHA256 check, migration snapshot or rollback wrapper.
@@ -118,7 +118,7 @@ Quit and reopen DSH manually after each action. A partial restore reports the fi
 
 On the development branch, the Purge composer undo button, setting, and slash command are retired. Legacy HTTP calls, draft restoration and existing conversation history remain supported. Use the undo entry supplied by your host or a separate plugin when available.
 
-1.8.13 adds DSH 0.3.0-rc.4 support for both signed macOS channels and Web while retaining signed native-file checks. Later 0.3 releases are probed by component identity, matched versions and known implementation shapes; any mismatch stops writes. The environment page restores read-only self-checks and confirmed ordinary dependency installs (Homebrew / WinGet / APT, without elevation), without the legacy setup script. Windows handoff waits and status, post-handoff CLI location, update-channel whitespace handling and the red-team evidence ledger are fixed; the home page also introduces Deepfall, the opt-in per-Agent-preset allowlist from 1.8.12 is kept, and existing configurations keep their behavior (see [preset isolation](preset-isolation.md)). This fork keeps its own release channel and English documentation. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.13).
+1.8.14 fixes Apply being refused with `runtime: not_official` after an official DSH update relocates the app; no host patch, prompt or default changed. 1.8.13 adds DSH 0.3.0-rc.4 support for both signed macOS channels and Web while retaining signed native-file checks. Later 0.3 releases are probed by component identity, matched versions and known implementation shapes; any mismatch stops writes. The environment page restores read-only self-checks and confirmed ordinary dependency installs (Homebrew / WinGet / APT, without elevation), without the legacy setup script. Windows handoff waits and status, post-handoff CLI location, update-channel whitespace handling and the red-team evidence ledger are fixed; the home page also introduces Deepfall, the opt-in per-Agent-preset allowlist from 1.8.12 is kept, and existing configurations keep their behavior (see [preset isolation](preset-isolation.md)). This fork keeps its own release channel and English documentation. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.13).
 
 Two separate preferences (check / install), default check-only every six hours. Installing never restarts the app — you decide when to reopen it.
 
@@ -126,7 +126,7 @@ Two separate preferences (check / install), default check-only every six hours. 
 
 Historical macOS tests on 0.2.2-rc.2 found no patch drift. Windows coverage for that version was limited to preset cards and startup diagnostics. The built-in rewind button has been retired.
 
-Plugin `dsh-purge-community` 1.8.13 · verified on DSH Desktop [0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
+Plugin `dsh-purge-community` 1.8.14 · verified on DSH Desktop [0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
 
 ## Troubleshooting
 

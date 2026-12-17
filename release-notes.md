@@ -1,3 +1,8 @@
+# 1.8.14
+
+- **Apply no longer refused after an official DSH update relocates the app.** When the desktop moved from a custom folder into the per-user Programs directory, `desktop-install.txt` still named the old folder; the desktop lookup returned no executable, the post-unpack CLI repair answered `not_official`, and Apply failed with "Desktop CLI runtime repair failed; original archive retained". An explicitly remembered install folder that yields no executable now falls through to the running executable, and the remembered path is refreshed the next time a handoff is recorded.
+- No host patch, anchor, default prompt, tuning default or configuration format changed. Host patches stay at 73 (63 applicable on a DSH Desktop 0.3.0-rc.4 install). Tests: 996 total, 945 pass, 3 environment-only failures on the maintainer's Windows machine (two symlink-privilege cases, one PowerShell execution-policy case), 48 skipped.
+
 # 1.8.13
 
 - **DSH 0.3.0-rc.4 support (PR #505, with #503 by @mindydora8023-prog)**: both signed macOS arm64 stable / develop application copies gain the archive headers and full SHA-256 of their three native modules, which fixes v1.8.12 failing to apply on rc.4 because of a file-length mismatch; replaced or mixed files are still refused. Windows x64 stable / develop register the signed runtime and the tamper-refusal record; the rc.4 Web release joins the version bound and the compatibility matrix. No verification was relaxed, and rc.5 or the final release is not inferred as compatible.

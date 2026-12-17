@@ -12,9 +12,9 @@
 [![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend 日榜第 18 名，2026 年 10 月 21 日](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-当前版本 **1.8.13** · 适配 **DSH Desktop 0.3.0-rc.4** · [0.3.0-rc.1 / rc.2 / rc.3 / rc.4 兼容范围](docs/compatibility.md) · [English](docs/README.en.md)
+当前版本 **1.8.14** · 适配 **DSH Desktop 0.3.0-rc.4** · [0.3.0-rc.1 / rc.2 / rc.3 / rc.4 兼容范围](docs/compatibility.md) · [English](docs/README.en.md)
 
-1.8.13 适配 DSH 0.3.0-rc.4 的 macOS 双签名渠道与 Web，保留原生签名文件校验；对后续 0.3 版本先核对组件、成对版本和实际实现，证据不符时停止写入。环境适配页补回只读自检和经确认的普通依赖安装（Homebrew / WinGet / APT，不提权），修复 Windows 换包等待与状态、换包后 CLI 定位、更新通道空白代理/密钥保存及红队证据账本的记录与读取；首页新增 Deepfall 跨应用操作介绍。本仓库保留自己的发行渠道与中文文档，并同步上游 1.8.x 的相关改动，详情见[预设隔离说明](docs/preset-isolation.md)。[发行说明](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.13)。
+1.8.14 修复官方 DSH 更新把程序迁到新目录后 Apply 报 `runtime: not_official` 的问题：记住的安装目录已不含可执行文件时改用正在运行的程序，不再挡住补丁应用。宿主补丁、提示词与默认值均未改动。1.8.13 适配 DSH 0.3.0-rc.4 的 macOS 双签名渠道与 Web，保留原生签名文件校验；对后续 0.3 版本先核对组件、成对版本和实际实现，证据不符时停止写入。环境适配页补回只读自检和经确认的普通依赖安装（Homebrew / WinGet / APT，不提权），修复 Windows 换包等待与状态、换包后 CLI 定位、更新通道空白代理/密钥保存及红队证据账本的记录与读取；首页新增 Deepfall 跨应用操作介绍。本仓库保留自己的发行渠道与中文文档，并同步上游 1.8.x 的相关改动，详情见[预设隔离说明](docs/preset-isolation.md)。[发行说明](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.13)。
 
 **原项目与作者**：小杨 / YuJunZhiXue 是历史上游 dsh-purge 的作者署名。本仓库独立维护社区版，保留上游版权和 MIT 许可证。历史署名不代表对当前同名 GitHub 账号身份的核实。详见[署名记录](NOTICE.md)与[许可证](LICENSE)。
 
@@ -102,8 +102,8 @@ dsh-purge Community 是一个跑在你自己机器上的 Harness 附加组件。
 
 1. 打开 <https://github.com/testpurpose001/my-dsh-purge/releases/latest>。
 2. 下载其中一个附件：
-   - `dsh-purge-community-1.8.13-offline.tgz` —— 已内置 `yaml`，目标机器无需访问 npm。
-   - `dsh-purge-community-1.8.13.tgz` —— 标准包，会从 npm 安装 `yaml@2.9.1`。
+   - `dsh-purge-community-1.8.14-offline.tgz` —— 已内置 `yaml`，目标机器无需访问 npm。
+   - `dsh-purge-community-1.8.14.tgz` —— 标准包，会从 npm 安装 `yaml@2.9.1`。
 3. 用同一 Release 里的 `SHA256SUMS.txt` 核对，然后走方式二或方式三。
 
 **「安装源」通常保持原值即可。** 这个字段用来下载 `yaml` 等 npm 依赖。若详情里出现 `GET https://github.com/…/yaml` 和 404，请在「插件 → 添加插件 → 安装源」选择「npm 官方源」或你平时可用的私有 npm 源，然后重试。[查看三个地址各填哪里](docs/INSTALLATION.md#install-addresses)
@@ -117,7 +117,7 @@ dsh-purge Community 是一个跑在你自己机器上的 Harness 附加组件。
 下面命令适用于**已经安装 `dsh` 命令、且使用 `web` profile 的 CLI/Web 用户**，在 macOS/Linux 终端或 Windows PowerShell 中运行。桌面版用户优先用上面的界面；不要为了安装插件再用 `npx` 下载另一套宿主。
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.13/dsh-purge-community-1.8.13.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.14/dsh-purge-community-1.8.14.tgz"
 ```
 
 `web` 必须与实际启动的 profile 一致；自定义数据目录需要沿用该实例的 `DSH_HOME`。命令使用本次发行的固定版本 URL；不是 `npm install -g`，也不是安装裸 npm 包名。本项目通过 GitHub 发行，**不要替换成 `add dsh-purge` 或 `add dsh-purge-community`**。官方 CLI 的安装不会额外运行我们安装器的 Release SHA256 比对及迁移快照；需要这些功能时选方式三。[官方 CLI 安装说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -252,7 +252,7 @@ macOS 用 ⌘Q 退出，Windows 从系统托盘退出。插件不会代你重启
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-community` 1.8.13 |
+| 插件 | `dsh-purge-community` 1.8.14 |
 | 已验证宿主 | DSH Desktop [0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 0.2.2-rc.2 | 历史 macOS 版本补丁回归零漂移；Windows 仅验证预设卡片与启动诊断，未复测补丁。 |
 | 其它宿主 | 允许安装，自检会标「未验证」；先看 `diagnose` |
