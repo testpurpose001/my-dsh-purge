@@ -68,6 +68,15 @@ test('renamed bundled hosts are recognized before and after archive handoff',t=>
   assert.equal(isDesktopExecutable(f.exe),true);
   assert.equal(findDesktopAppExecutable({executable:f.exe,env:{}}),f.exe);
 });
+test('a remembered install folder that moved away does not hide the running desktop',t=>{
+  const f=fixture(t);archive(f,true);
+  const stale=path.join(f.root,'moved-away-install');
+  const input={execPath:f.exe,resourcesPath:f.resources,argv:[],env:{DSH_DESKTOP_INSTALL:stale}};
+  assert.equal(isDesktopExecutable(f.exe),true);
+  // An official update relocated the app; the old folder is gone. The running executable still counts.
+  assert.equal(findDesktopAppExecutable(input),f.exe);
+  assert.equal(findDesktopAppExecutable({...input,env:{}}),f.exe);
+});
 test('wrong package identity, missing CLI and external component links are rejected',t=>{
   const f=fixture(t);unpacked(f);const dir=path.join(f.resources,'app',component),manifest=path.join(dir,'package.json');
   fs.writeFileSync(manifest,'{"name":"unrelated"}');assert.equal(isDesktopExecutable(f.exe),false);
