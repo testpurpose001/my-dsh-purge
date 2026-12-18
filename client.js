@@ -16593,7 +16593,7 @@ function StatusStrip({ info }) {
       "span",
       { className: "dshpp-strip-item" },
       "Plugin ",
-      h("b", null, info?.plugin_version || "1.8.13")
+      h("b", null, info?.plugin_version || "1.8.14")
     )
   );
 }
@@ -16700,11 +16700,11 @@ function VersionNotice({ info }) {
     );
   }
   const backend = info?.plugin_version;
-  if (!backend || backend === "1.8.13") return null;
+  if (!backend || backend === "1.8.14") return null;
   return h(
     "p",
     { className: "dshpp-warn", role: "status" },
-    `Plugin version ${backend}; UI ${"1.8.13"}. While the two differ, settings may not take effect; update both to the same version and restart DSH.`
+    `Plugin version ${backend}; UI ${"1.8.14"}. While the two differ, settings may not take effect; update both to the same version and restart DSH.`
   );
 }
 function PurgePage() {
@@ -16745,7 +16745,7 @@ function PurgePage() {
           true ? h(
             "span",
             { className: "dshpp-page-ver" },
-            "Community 1.8.13"
+            "Community 1.8.14"
           ) : null
         )
       )
@@ -17931,7 +17931,7 @@ function NoticePage() {
 }
 function DetailSettings({ view } = {}) {
   if (view === "summary")
-    return h("span", null, "Purge \xB7 1.8.13");
+    return h("span", null, "Purge \xB7 1.8.14");
   return h("div", { className: "dshpp-detail-settings" }, h(NoticePage));
 }
 function PanelOverlays() {
