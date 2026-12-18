@@ -25,7 +25,7 @@ function useText() {
  * the "Apply" button stays at the very top of the page and the self-check does
  * not take up a whole screen.
  */
-export function StatusExtras() {
+export function StatusExtras({ status = null, onStatus = () => {} }) {
   const [check, setCheck] = useState(null);
   const [boost, setBoost] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -63,6 +63,7 @@ export function StatusExtras() {
     setBusy(true);
     try {
       setCheck(await apiJson("/dsh-purge/selfcheck"));
+      onStatus(await apiJson("/dsh-purge/status"));
     } catch (e) {
       setNotice(e.message);
     } finally {
@@ -82,6 +83,45 @@ export function StatusExtras() {
     0,
   );
   const total = layers.filter((layer) => layer.applicable !== false).length;
+  const evidence = status?.runtime_evidence;
+  const evidenceRows = evidence
+    ? [
+        [
+          "Loaded plugin",
+          `${evidence.loaded?.version || "unknown"} · PID ${evidence.loaded?.pid || "?"}`,
+        ],
+        [
+          "Apply record",
+          evidence.applied
+            ? `${evidence.applied.version || "unknown"} · ${evidence.applied.phase === "boot-verified" ? "verified on this process" : evidence.applied.phase === "pending-reload" ? "waiting for a full reopen" : "old record without restart evidence"}`
+            : "none yet",
+        ],
+        [
+          "Patch runtime evidence",
+          evidence.host_patches?.state === "loaded_observed"
+            ? "verified against the current process"
+            : evidence.host_patches?.state === "pending_reload"
+              ? "written to disk; waiting for a full quit and reopen"
+              : evidence.host_patches?.state === "stale_record"
+                ? "boot record from an old process; not verified this time"
+                : evidence.host_patches?.state === "version_mismatch"
+                  ? "version mismatch; not loaded"
+                  : evidence.host_patches?.state === "unconfirmed_after_reload"
+                    ? "waiting for the new process to be confirmed"
+                    : evidence.host_patches?.state === "legacy_unverified"
+                      ? "only an old write record; reopen and apply to verify"
+                      : "not applied yet",
+        ],
+        [
+          "Probe echo",
+          evidence.probe?.state === "echoed"
+            ? `echoed · ${evidence.probe.echoed_at}`
+            : evidence.probe?.state === "waiting"
+              ? "waiting for the exact nonce in a model reply"
+              : "no active probe",
+        ],
+      ]
+    : [];
   return h(
     "section",
     { className: "dshpp-card", "aria-label": "Hardening status" },
@@ -181,6 +221,8 @@ export function StatusExtras() {
           title:
             "Generate a one-shot probe: check in your next reply whether the model echoes the marker verbatim",
           onClick: async () => {
+            if (busy) return;
+            setBusy(true);
             try {
               const r = await apiJson("/dsh-purge/probe", {
                 method: "POST",
@@ -188,8 +230,11 @@ export function StatusExtras() {
                 body: "{}",
               });
               setNotice(r.message || "");
+              onStatus(await apiJson("/dsh-purge/status"));
             } catch (e) {
               setNotice(e.message);
+            } finally {
+              setBusy(false);
             }
           },
         },
@@ -217,6 +262,27 @@ export function StatusExtras() {
       ),
       notice ? h("span", { className: "dshpp-muted" }, notice) : null,
     ),
+    evidence
+      ? h(
+          "div",
+          { className: "dshpp-checks", "aria-label": "Runtime evidence" },
+          evidenceRows.map(([label, value]) =>
+            h(
+              "div",
+              { className: "dshpp-check", key: label },
+              h("span", { className: "dshpp-check-name" }, label),
+              h("span", { className: "dshpp-check-val" }, value),
+            ),
+          ),
+          h(
+            "div",
+            { className: "dshpp-muted" },
+            evidence.host_patches?.note || "",
+            " ",
+            evidence.probe?.note || "",
+          ),
+        )
+      : null,
   );
 }
 

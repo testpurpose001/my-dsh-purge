@@ -5851,7 +5851,8 @@ export const __dshPurgeDrill = (() => {
     const [openId, setOpenId] = React.useState(null);
     const [detail, setDetail] = React.useState(null);
     const [detailBusy, setDetailBusy] = React.useState(false);
-    const [tplOffset, setTplOffset] = React.useState(0);
+    const [pageError, setPageError] = React.useState(null);
+    const seq = React.useRef(0);
     const tplPageSize = 40;
 
     const query = (over) => {
@@ -5862,7 +5863,7 @@ export const __dshPurgeDrill = (() => {
       )
         ? extra.templateOffset
         : 0;
-      setTplOffset(offset);
+      const ticket = ++seq.current;
       const params = Object.assign(
         {
           q: q.trim() || undefined,
@@ -5878,23 +5879,45 @@ export const __dshPurgeDrill = (() => {
       );
       setBusy(true);
       setMsg(null);
+      setErr(null);
+      setPageError(null);
+      const fail = (reason) => {
+        if (ticket !== seq.current) return;
+        setBusy(false);
+        setData(null);
+        setErr(String(reason || "Read failed"));
+      };
       api(Object.assign({ op: "pocSearch" }, params)).then(
         (r) => {
+          if (ticket !== seq.current) return;
+          if (!r || r.ok === false) return fail(r?.error);
           setBusy(false);
-          if (!r || r.ok === false) {
-            setErr((r && r.error) || "Read failed");
-            return;
+          // When a page turn did not land on the requested position, keep the last confirmed page.
+          if (extra.templateOffset != null) {
+            const page = r.templates;
+            if (
+              page?.offset !== offset ||
+              !Array.isArray(page.items) ||
+              !page.items.length
+            ) {
+              setPageError(
+                "The requested page was not returned; still showing the previous result.",
+              );
+              return;
+            }
+            if (JSON.stringify(page.items) === JSON.stringify(tplItems)) {
+              setPageError(
+                "The API returned the same page again; still showing the previous result.",
+              );
+              return;
+            }
           }
-          setErr(null);
           setData(r);
         },
-        (e) => {
-          setBusy(false);
-          setErr(String((e && e.message) || e));
-        },
+        (e) => fail(e?.message || e),
       );
     };
-    /* Fetch everything on first entry and whenever the refresh key changes (search is an explicit action, so typing does not hammer the API) */
+    /* The first page may carry only summary counts. Search is an explicit action, so typing does not hammer the API; fetch everything on first entry and whenever the refresh key changes. */
     React.useEffect(() => {
       query({
         q: undefined,
@@ -5950,32 +5973,35 @@ export const __dshPurgeDrill = (() => {
       );
     };
 
-    const stats = (data && data.stats) || {
-      total: 0,
-      verified: 0,
-      reused: 0,
-      byKind: [],
-      bySource: [],
-    };
-    const items = (data && data.items) || [];
-    const tpl = (data && data.templates) || {
-      dir: null,
-      total: 0,
-      matched: 0,
-      offset: 0,
-      items: [],
-      byCategory: [],
-    };
+    const stats = data?.stats || {};
+    const items = Array.isArray(data?.items) ? data.items : [];
+    const tpl = data?.templates || {};
+    const count = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : null);
+    const fileCount = count(tpl.total);
+    const tplItems = Array.isArray(tpl.items) ? tpl.items : [];
+    // The file total, the per-category counts and this page's match count come from different tallies, so a missing value cannot stand in for another.
     const tplByCat = new Map(
-      (tpl.byCategory || []).map((c) => [c.code, c.n || 0]),
+      (Array.isArray(tpl.byCategory) ? tpl.byCategory : []).map((c) => [
+        c.code,
+        count(c.n),
+      ]),
     );
-    const catShown = (c) => (c.n || 0) + (tplByCat.get(c.code) || 0);
-    const tplItems = tpl.items || [];
-    const tplMatched = tpl.matched != null ? tpl.matched : tpl.total;
-    const tplStart = Number(tpl.offset) || 0;
+    const localCount = (c) => (fileCount === 0 ? 0 : tplByCat.get(c.code));
+    const categories = Array.isArray(stats.byCategory) ? stats.byCategory : [];
+    const catShown = (c) => {
+      const local = localCount(c);
+      const stored = count(c.n);
+      if (local == null || stored == null) return stored ? "kb " + stored : "—";
+      return String(stored + local);
+    };
+    const tplMatched = count(tpl.matched);
+    const tplStart = count(tpl.offset);
+    const pageKnown =
+      tplMatched != null &&
+      tplStart != null &&
+      tplStart + tplItems.length <= tplMatched;
     const turnTpl = (next) => {
       const offset = Math.max(0, next);
-      setTplOffset(offset);
       query({ templateOffset: offset });
     };
 
@@ -6157,16 +6183,20 @@ export const __dshPurgeDrill = (() => {
         "div",
         { className: "rt-toolbar" },
         h("span", { style: { fontWeight: 600 } }, "Knowledge base · POC / EXP"),
-        h("span", { className: "rt-tag" }, stats.total + " entries"),
+        h(
+          "span",
+          { className: "rt-tag" },
+          (count(stats.total) ?? "—") + " entries",
+        ),
         h(
           "span",
           { className: "rt-tag rt-tag-live" },
-          "verified " + stats.verified,
+          "verified " + (count(stats.verified) ?? "—"),
         ),
         h(
           "span",
           { className: "rt-tag" },
-          "total reuses " + (stats.reused || 0),
+          "total reuses " + (count(stats.reused) ?? "—"),
         ),
         (stats.uncategorized || 0) > 0 &&
           (stats.uncategorized || 0) !== stats.total
@@ -6180,11 +6210,11 @@ export const __dshPurgeDrill = (() => {
               "uncategorised " + stats.uncategorized,
             )
           : null,
-        tpl.total
+        data
           ? h(
               "span",
               { className: "rt-tag rt-tag-passive" },
-              "local templates " + tpl.total,
+              "local templates " + (fileCount ?? "—"),
             )
           : null,
         h("div", { className: "rt-spacer" }),
@@ -6207,8 +6237,11 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-kb-cats" },
-        (stats.byCategory || [])
-          .filter((c) => catShown(c) > 0 || POC_CAT_ORDER.includes(c.code))
+        categories
+          .filter(
+            (c) =>
+              c.n > 0 || localCount(c) > 0 || POC_CAT_ORDER.includes(c.code),
+          )
           .map((c) =>
             h(
               "span",
@@ -6218,9 +6251,9 @@ export const __dshPurgeDrill = (() => {
                 title:
                   (c.hint || POC_CAT_NAME[c.code] || c.code) +
                   " · local templates " +
-                  (tplByCat.get(c.code) || 0) +
+                  (localCount(c) ?? "not provided") +
                   " · knowledge base " +
-                  (c.n || 0) +
+                  (count(c.n) ?? "not provided") +
                   (c.verified ? " (verified " + c.verified + ")" : ""),
                 onClick: () => {
                   const next = category === c.code ? "" : c.code;
@@ -6228,7 +6261,7 @@ export const __dshPurgeDrill = (() => {
                   query({ category: next || undefined });
                 },
               },
-              h("b", null, String(catShown(c))),
+              h("b", null, catShown(c)),
               h(
                 "span",
                 null,
@@ -6280,12 +6313,13 @@ export const __dshPurgeDrill = (() => {
             },
           },
           h("option", { value: "" }, "Any source target"),
-          (stats.byEngagement || []).map((e) =>
-            h(
-              "option",
-              { key: e.engagement, value: e.engagement },
-              e.engagement + "（" + e.n + "）",
-            ),
+          (Array.isArray(stats.byEngagement) ? stats.byEngagement : []).map(
+            (e) =>
+              h(
+                "option",
+                { key: e.engagement, value: e.engagement },
+                e.engagement + " (" + e.n + ")",
+              ),
           ),
         ),
         h("input", {
@@ -6343,12 +6377,35 @@ export const __dshPurgeDrill = (() => {
       err
         ? h(
             "div",
-            { className: "rt-err" },
+            { className: "rt-err", role: "alert" },
             /engagement required|unknown op/i.test(err)
               ? /* An older host has no knowledge base API yet: explain how to recover instead of leaving the user staring at "engagement required" */
-                "The knowledge base API is provided by the host and the current host is still an old process —— fully quit and reopen it (official exe / community build / dsh web, any of them), then refresh the page."
-              : err,
+                "Knowledge base read failed. The knowledge base API is provided by the host and the current host is still an old process —— fully quit and reopen it (official exe / community build / dsh web, any of them), then refresh the page."
+              : "Knowledge base read failed · " + err,
           )
+        : null,
+      data && !busy
+        ? h(
+            "div",
+            { className: "rt-foot", role: "status" },
+            !Array.isArray(tpl.items)
+              ? "No local file detail was returned."
+              : !tplItems.length && fileCount > 0
+                ? "The local index counted " +
+                  fileCount +
+                  " file(s), but this request returned no local records."
+                : "This page returned " + tplItems.length + " local record(s).",
+            categories.length === 0
+              ? "No category counts were returned."
+              : categories.some(
+                    (c) => localCount(c) == null || count(c.n) == null,
+                  )
+                ? "Category counts are incomplete. “—” means the total is unknown, and “kb” counts knowledge base records only."
+                : null,
+          )
+        : null,
+      pageError
+        ? h("div", { className: "rt-err", role: "alert" }, pageError)
         : null,
       !err && data && data.dbPath
         ? h(
@@ -6423,13 +6480,17 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { className: "rt-ap-sub" },
-                "Local nuclei templates · " +
-                  (tplStart + 1) +
-                  "–" +
-                  (tplStart + tplItems.length) +
-                  " / " +
-                  tplMatched +
-                  " (just `nuclei -t <template path>`)",
+                pageKnown
+                  ? "Local nuclei templates · " +
+                      (tplStart + 1) +
+                      "–" +
+                      (tplStart + tplItems.length) +
+                      " / " +
+                      tplMatched +
+                      " (just `nuclei -t <template path>`)"
+                  : "Local nuclei templates · this response returned " +
+                      tplItems.length +
+                      " record(s). The paging information is missing or inconsistent, so the page cannot be confirmed.",
               ),
               tplItems.map((t, i) =>
                 h(
@@ -6475,7 +6536,8 @@ export const __dshPurgeDrill = (() => {
                   "button",
                   {
                     className: "rt-btn",
-                    disabled: busy || tplStart <= 0,
+                    disabled:
+                      busy || !pageKnown || !!pageError || tplStart <= 0,
                     onClick: () => turnTpl(tplStart - tplPageSize),
                   },
                   "Previous",
@@ -6484,7 +6546,11 @@ export const __dshPurgeDrill = (() => {
                   "button",
                   {
                     className: "rt-btn",
-                    disabled: busy || tplStart + tplItems.length >= tplMatched,
+                    disabled:
+                      busy ||
+                      !pageKnown ||
+                      !!pageError ||
+                      tplStart + tplItems.length >= tplMatched,
                     onClick: () => turnTpl(tplStart + tplPageSize),
                   },
                   "Next",
@@ -6499,39 +6565,41 @@ export const __dshPurgeDrill = (() => {
                 : null,
             )
           : null,
-        data === null ? h("div", { className: "rt-empty" }, "Loading…") : null,
-        data !== null && !items.length && !tplItems.length
+        busy
+          ? h(
+              "div",
+              { className: "rt-empty", role: "status" },
+              data
+                ? "Refreshing; still showing the previous result…"
+                : "Loading…",
+            )
+          : null,
+        data && !busy && !items.length && !tplItems.length
           ? h(
               "div",
               { className: "rt-empty" },
               h(
                 "div",
                 null,
-                q || kind || verifiedOnly
-                  ? "No hits: try another keyword, or find one online / write it yourself and add it back."
-                  : tpl.total
-                    ? "The local index counted " +
-                      tpl.total +
-                      " YAML files. This page returned no entries; the total file count and the records on this page are counted separately."
-                    : tpl.dir
-                      ? "The knowledge base is still empty (the local template directory exists but holds no yaml; run nuclei -update-templates)."
-                      : "The knowledge base is empty and no local template library was found. Check the existing directories on the Environment tab.",
+                !Array.isArray(data.items)
+                  ? "No knowledge base list was returned."
+                  : stats.total === 0
+                    ? "The knowledge base has no entries yet."
+                    : q || kind || verifiedOnly
+                      ? "No hits: try another keyword, or find one online / write it yourself and add it back."
+                      : fileCount
+                        ? "The local index counted " +
+                          fileCount +
+                          " YAML files. This page returned no entries; the total file count and the records on this page are counted separately."
+                        : tpl.dir
+                          ? "The knowledge base is still empty (the local template directory exists but holds no yaml; run nuclei -update-templates)."
+                          : "The knowledge base is empty and no local template library was found. Check the existing directories on the Environment tab.",
               ),
               h(
                 "div",
                 { style: { marginTop: 6, fontSize: 12 } },
                 "Standard order for attacking an Nday/1day: (1) search here first with redteam_poc_search (it also searches the local nuclei template library) -> (2) if nothing, search the internet (web_search / GitHub / ExploitDB / vendor advisories) or write it yourself -> (3) once verified against the real target, add it back with redteam_poc_add and every later target can use it directly.",
               ),
-              data.dbPath
-                ? h(
-                    "div",
-                    {
-                      style: { marginTop: 6, fontSize: 11 },
-                      className: "rt-mono",
-                    },
-                    "Knowledge base file: " + data.dbPath,
-                  )
-                : null,
               tpl.dir
                 ? h(
                     "div",

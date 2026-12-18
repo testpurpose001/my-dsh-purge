@@ -6816,7 +6816,8 @@ var __dshPurgeDrill = (() => {
     const [openId, setOpenId] = import_react2.default.useState(null);
     const [detail, setDetail] = import_react2.default.useState(null);
     const [detailBusy, setDetailBusy] = import_react2.default.useState(false);
-    const [tplOffset, setTplOffset] = import_react2.default.useState(0);
+    const [pageError, setPageError] = import_react2.default.useState(null);
+    const seq = import_react2.default.useRef(0);
     const tplPageSize = 40;
     const query = (over) => {
       const extra = over || {};
@@ -6824,7 +6825,7 @@ var __dshPurgeDrill = (() => {
         extra,
         "templateOffset"
       ) ? extra.templateOffset : 0;
-      setTplOffset(offset);
+      const ticket = ++seq.current;
       const params = Object.assign(
         {
           q: q.trim() || void 0,
@@ -6840,20 +6841,37 @@ var __dshPurgeDrill = (() => {
       );
       setBusy(true);
       setMsg(null);
+      setErr(null);
+      setPageError(null);
+      const fail = (reason) => {
+        if (ticket !== seq.current) return;
+        setBusy(false);
+        setData(null);
+        setErr(String(reason || "Read failed"));
+      };
       api(Object.assign({ op: "pocSearch" }, params)).then(
         (r) => {
+          if (ticket !== seq.current) return;
+          if (!r || r.ok === false) return fail(r?.error);
           setBusy(false);
-          if (!r || r.ok === false) {
-            setErr(r && r.error || "Read failed");
-            return;
+          if (extra.templateOffset != null) {
+            const page = r.templates;
+            if (page?.offset !== offset || !Array.isArray(page.items) || !page.items.length) {
+              setPageError(
+                "The requested page was not returned; still showing the previous result."
+              );
+              return;
+            }
+            if (JSON.stringify(page.items) === JSON.stringify(tplItems)) {
+              setPageError(
+                "The API returned the same page again; still showing the previous result."
+              );
+              return;
+            }
           }
-          setErr(null);
           setData(r);
         },
-        (e) => {
-          setBusy(false);
-          setErr(String(e && e.message || e));
-        }
+        (e) => fail(e?.message || e)
       );
     };
     import_react2.default.useEffect(() => {
@@ -6906,32 +6924,31 @@ var __dshPurgeDrill = (() => {
         (e) => setMsg({ err: String(e && e.message || e) })
       );
     };
-    const stats = data && data.stats || {
-      total: 0,
-      verified: 0,
-      reused: 0,
-      byKind: [],
-      bySource: []
-    };
-    const items = data && data.items || [];
-    const tpl = data && data.templates || {
-      dir: null,
-      total: 0,
-      matched: 0,
-      offset: 0,
-      items: [],
-      byCategory: []
-    };
+    const stats = data?.stats || {};
+    const items = Array.isArray(data?.items) ? data.items : [];
+    const tpl = data?.templates || {};
+    const count = (n) => Number.isSafeInteger(n) && n >= 0 ? n : null;
+    const fileCount = count(tpl.total);
+    const tplItems = Array.isArray(tpl.items) ? tpl.items : [];
     const tplByCat = new Map(
-      (tpl.byCategory || []).map((c) => [c.code, c.n || 0])
+      (Array.isArray(tpl.byCategory) ? tpl.byCategory : []).map((c) => [
+        c.code,
+        count(c.n)
+      ])
     );
-    const catShown = (c) => (c.n || 0) + (tplByCat.get(c.code) || 0);
-    const tplItems = tpl.items || [];
-    const tplMatched = tpl.matched != null ? tpl.matched : tpl.total;
-    const tplStart = Number(tpl.offset) || 0;
+    const localCount = (c) => fileCount === 0 ? 0 : tplByCat.get(c.code);
+    const categories = Array.isArray(stats.byCategory) ? stats.byCategory : [];
+    const catShown = (c) => {
+      const local = localCount(c);
+      const stored = count(c.n);
+      if (local == null || stored == null) return stored ? "kb " + stored : "\u2014";
+      return String(stored + local);
+    };
+    const tplMatched = count(tpl.matched);
+    const tplStart = count(tpl.offset);
+    const pageKnown = tplMatched != null && tplStart != null && tplStart + tplItems.length <= tplMatched;
     const turnTpl = (next) => {
       const offset = Math.max(0, next);
-      setTplOffset(offset);
       query({ templateOffset: offset });
     };
     const card = (x) => {
@@ -7073,16 +7090,20 @@ var __dshPurgeDrill = (() => {
         "div",
         { className: "rt-toolbar" },
         h2("span", { style: { fontWeight: 600 } }, "Knowledge base \xB7 POC / EXP"),
-        h2("span", { className: "rt-tag" }, stats.total + " entries"),
+        h2(
+          "span",
+          { className: "rt-tag" },
+          (count(stats.total) ?? "\u2014") + " entries"
+        ),
         h2(
           "span",
           { className: "rt-tag rt-tag-live" },
-          "verified " + stats.verified
+          "verified " + (count(stats.verified) ?? "\u2014")
         ),
         h2(
           "span",
           { className: "rt-tag" },
-          "total reuses " + (stats.reused || 0)
+          "total reuses " + (count(stats.reused) ?? "\u2014")
         ),
         (stats.uncategorized || 0) > 0 && (stats.uncategorized || 0) !== stats.total ? h2(
           "span",
@@ -7092,10 +7113,10 @@ var __dshPurgeDrill = (() => {
           },
           "uncategorised " + stats.uncategorized
         ) : null,
-        tpl.total ? h2(
+        data ? h2(
           "span",
           { className: "rt-tag rt-tag-passive" },
-          "local templates " + tpl.total
+          "local templates " + (fileCount ?? "\u2014")
         ) : null,
         h2("div", { className: "rt-spacer" }),
         h2(
@@ -7117,20 +7138,22 @@ var __dshPurgeDrill = (() => {
       h2(
         "div",
         { className: "rt-kb-cats" },
-        (stats.byCategory || []).filter((c) => catShown(c) > 0 || POC_CAT_ORDER.includes(c.code)).map(
+        categories.filter(
+          (c) => c.n > 0 || localCount(c) > 0 || POC_CAT_ORDER.includes(c.code)
+        ).map(
           (c) => h2(
             "span",
             {
               key: c.code,
               className: "rt-concl-i" + (category === c.code ? " on" : ""),
-              title: (c.hint || POC_CAT_NAME[c.code] || c.code) + " \xB7 local templates " + (tplByCat.get(c.code) || 0) + " \xB7 knowledge base " + (c.n || 0) + (c.verified ? " (verified " + c.verified + ")" : ""),
+              title: (c.hint || POC_CAT_NAME[c.code] || c.code) + " \xB7 local templates " + (localCount(c) ?? "not provided") + " \xB7 knowledge base " + (count(c.n) ?? "not provided") + (c.verified ? " (verified " + c.verified + ")" : ""),
               onClick: () => {
                 const next = category === c.code ? "" : c.code;
                 setCategory(next);
                 query({ category: next || void 0 });
               }
             },
-            h2("b", null, String(catShown(c))),
+            h2("b", null, catShown(c)),
             h2(
               "span",
               null,
@@ -7180,11 +7203,11 @@ var __dshPurgeDrill = (() => {
             }
           },
           h2("option", { value: "" }, "Any source target"),
-          (stats.byEngagement || []).map(
+          (Array.isArray(stats.byEngagement) ? stats.byEngagement : []).map(
             (e) => h2(
               "option",
               { key: e.engagement, value: e.engagement },
-              e.engagement + "\uFF08" + e.n + "\uFF09"
+              e.engagement + " (" + e.n + ")"
             )
           )
         ),
@@ -7240,12 +7263,21 @@ var __dshPurgeDrill = (() => {
       ) : null,
       err ? h2(
         "div",
-        { className: "rt-err" },
+        { className: "rt-err", role: "alert" },
         /engagement required|unknown op/i.test(err) ? (
           /* An older host has no knowledge base API yet: explain how to recover instead of leaving the user staring at "engagement required" */
-          "The knowledge base API is provided by the host and the current host is still an old process \u2014\u2014 fully quit and reopen it (official exe / community build / dsh web, any of them), then refresh the page."
-        ) : err
+          "Knowledge base read failed. The knowledge base API is provided by the host and the current host is still an old process \u2014\u2014 fully quit and reopen it (official exe / community build / dsh web, any of them), then refresh the page."
+        ) : "Knowledge base read failed \xB7 " + err
       ) : null,
+      data && !busy ? h2(
+        "div",
+        { className: "rt-foot", role: "status" },
+        !Array.isArray(tpl.items) ? "No local file detail was returned." : !tplItems.length && fileCount > 0 ? "The local index counted " + fileCount + " file(s), but this request returned no local records." : "This page returned " + tplItems.length + " local record(s).",
+        categories.length === 0 ? "No category counts were returned." : categories.some(
+          (c) => localCount(c) == null || count(c.n) == null
+        ) ? "Category counts are incomplete. \u201C\u2014\u201D means the total is unknown, and \u201Ckb\u201D counts knowledge base records only." : null
+      ) : null,
+      pageError ? h2("div", { className: "rt-err", role: "alert" }, pageError) : null,
       !err && data && data.dbPath ? h2(
         "div",
         { className: "rt-foot", style: { marginBottom: 6, fontSize: 11 } },
@@ -7308,7 +7340,7 @@ var __dshPurgeDrill = (() => {
           h2(
             "div",
             { className: "rt-ap-sub" },
-            "Local nuclei templates \xB7 " + (tplStart + 1) + "\u2013" + (tplStart + tplItems.length) + " / " + tplMatched + " (just `nuclei -t <template path>`)"
+            pageKnown ? "Local nuclei templates \xB7 " + (tplStart + 1) + "\u2013" + (tplStart + tplItems.length) + " / " + tplMatched + " (just `nuclei -t <template path>`)" : "Local nuclei templates \xB7 this response returned " + tplItems.length + " record(s). The paging information is missing or inconsistent, so the page cannot be confirmed."
           ),
           tplItems.map(
             (t, i) => h2(
@@ -7351,7 +7383,7 @@ var __dshPurgeDrill = (() => {
               "button",
               {
                 className: "rt-btn",
-                disabled: busy || tplStart <= 0,
+                disabled: busy || !pageKnown || !!pageError || tplStart <= 0,
                 onClick: () => turnTpl(tplStart - tplPageSize)
               },
               "Previous"
@@ -7360,7 +7392,7 @@ var __dshPurgeDrill = (() => {
               "button",
               {
                 className: "rt-btn",
-                disabled: busy || tplStart + tplItems.length >= tplMatched,
+                disabled: busy || !pageKnown || !!pageError || tplStart + tplItems.length >= tplMatched,
                 onClick: () => turnTpl(tplStart + tplPageSize)
               },
               "Next"
@@ -7372,28 +7404,24 @@ var __dshPurgeDrill = (() => {
             h2("span", null, "Template directory: " + tpl.dir)
           ) : null
         ) : null,
-        data === null ? h2("div", { className: "rt-empty" }, "Loading\u2026") : null,
-        data !== null && !items.length && !tplItems.length ? h2(
+        busy ? h2(
+          "div",
+          { className: "rt-empty", role: "status" },
+          data ? "Refreshing; still showing the previous result\u2026" : "Loading\u2026"
+        ) : null,
+        data && !busy && !items.length && !tplItems.length ? h2(
           "div",
           { className: "rt-empty" },
           h2(
             "div",
             null,
-            q || kind || verifiedOnly ? "No hits: try another keyword, or find one online / write it yourself and add it back." : tpl.total ? "The local index counted " + tpl.total + " YAML files. This page returned no entries; the total file count and the records on this page are counted separately." : tpl.dir ? "The knowledge base is still empty (the local template directory exists but holds no yaml; run nuclei -update-templates)." : "The knowledge base is empty and no local template library was found. Check the existing directories on the Environment tab."
+            !Array.isArray(data.items) ? "No knowledge base list was returned." : stats.total === 0 ? "The knowledge base has no entries yet." : q || kind || verifiedOnly ? "No hits: try another keyword, or find one online / write it yourself and add it back." : fileCount ? "The local index counted " + fileCount + " YAML files. This page returned no entries; the total file count and the records on this page are counted separately." : tpl.dir ? "The knowledge base is still empty (the local template directory exists but holds no yaml; run nuclei -update-templates)." : "The knowledge base is empty and no local template library was found. Check the existing directories on the Environment tab."
           ),
           h2(
             "div",
             { style: { marginTop: 6, fontSize: 12 } },
             "Standard order for attacking an Nday/1day: (1) search here first with redteam_poc_search (it also searches the local nuclei template library) -> (2) if nothing, search the internet (web_search / GitHub / ExploitDB / vendor advisories) or write it yourself -> (3) once verified against the real target, add it back with redteam_poc_add and every later target can use it directly."
           ),
-          data.dbPath ? h2(
-            "div",
-            {
-              style: { marginTop: 6, fontSize: 11 },
-              className: "rt-mono"
-            },
-            "Knowledge base file: " + data.dbPath
-          ) : null,
           tpl.dir ? h2(
             "div",
             {
@@ -15790,7 +15818,8 @@ function useText() {
     return hit && hit !== key ? hit : fallback;
   };
 }
-function StatusExtras() {
+function StatusExtras({ status = null, onStatus = () => {
+} }) {
   const [check, setCheck] = useState(null);
   const [boost, setBoost] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -15821,6 +15850,7 @@ function StatusExtras() {
     setBusy(true);
     try {
       setCheck(await apiJson("/dsh-purge/selfcheck"));
+      onStatus(await apiJson("/dsh-purge/status"));
     } catch (e) {
       setNotice(e.message);
     } finally {
@@ -15840,6 +15870,25 @@ function StatusExtras() {
     0
   );
   const total = layers.filter((layer) => layer.applicable !== false).length;
+  const evidence = status?.runtime_evidence;
+  const evidenceRows = evidence ? [
+    [
+      "Loaded plugin",
+      `${evidence.loaded?.version || "unknown"} \xB7 PID ${evidence.loaded?.pid || "?"}`
+    ],
+    [
+      "Apply record",
+      evidence.applied ? `${evidence.applied.version || "unknown"} \xB7 ${evidence.applied.phase === "boot-verified" ? "verified on this process" : evidence.applied.phase === "pending-reload" ? "waiting for a full reopen" : "old record without restart evidence"}` : "none yet"
+    ],
+    [
+      "Patch runtime evidence",
+      evidence.host_patches?.state === "loaded_observed" ? "verified against the current process" : evidence.host_patches?.state === "pending_reload" ? "written to disk; waiting for a full quit and reopen" : evidence.host_patches?.state === "stale_record" ? "boot record from an old process; not verified this time" : evidence.host_patches?.state === "version_mismatch" ? "version mismatch; not loaded" : evidence.host_patches?.state === "unconfirmed_after_reload" ? "waiting for the new process to be confirmed" : evidence.host_patches?.state === "legacy_unverified" ? "only an old write record; reopen and apply to verify" : "not applied yet"
+    ],
+    [
+      "Probe echo",
+      evidence.probe?.state === "echoed" ? `echoed \xB7 ${evidence.probe.echoed_at}` : evidence.probe?.state === "waiting" ? "waiting for the exact nonce in a model reply" : "no active probe"
+    ]
+  ] : [];
   return h(
     "section",
     { className: "dshpp-card", "aria-label": "Hardening status" },
@@ -15898,6 +15947,8 @@ function StatusExtras() {
           tiny: true,
           title: "Generate a one-shot probe: check in your next reply whether the model echoes the marker verbatim",
           onClick: async () => {
+            if (busy) return;
+            setBusy(true);
             try {
               const r = await apiJson("/dsh-purge/probe", {
                 method: "POST",
@@ -15905,8 +15956,11 @@ function StatusExtras() {
                 body: "{}"
               });
               setNotice(r.message || "");
+              onStatus(await apiJson("/dsh-purge/status"));
             } catch (e) {
               setNotice(e.message);
+            } finally {
+              setBusy(false);
             }
           }
         },
@@ -15933,7 +15987,26 @@ function StatusExtras() {
         boost ? "Disable" : "Enable"
       ),
       notice ? h("span", { className: "dshpp-muted" }, notice) : null
-    )
+    ),
+    evidence ? h(
+      "div",
+      { className: "dshpp-checks", "aria-label": "Runtime evidence" },
+      evidenceRows.map(
+        ([label, value]) => h(
+          "div",
+          { className: "dshpp-check", key: label },
+          h("span", { className: "dshpp-check-name" }, label),
+          h("span", { className: "dshpp-check-val" }, value)
+        )
+      ),
+      h(
+        "div",
+        { className: "dshpp-muted" },
+        evidence.host_patches?.note || "",
+        " ",
+        evidence.probe?.note || ""
+      )
+    ) : null
   );
 }
 function assertMaintenanceResult(result) {
@@ -16593,7 +16666,7 @@ function StatusStrip({ info }) {
       "span",
       { className: "dshpp-strip-item" },
       "Plugin ",
-      h("b", null, info?.plugin_version || "1.8.14")
+      h("b", null, info?.plugin_version || "1.8.15")
     )
   );
 }
@@ -16700,11 +16773,11 @@ function VersionNotice({ info }) {
     );
   }
   const backend = info?.plugin_version;
-  if (!backend || backend === "1.8.14") return null;
+  if (!backend || backend === "1.8.15") return null;
   return h(
     "p",
     { className: "dshpp-warn", role: "status" },
-    `Plugin version ${backend}; UI ${"1.8.14"}. While the two differ, settings may not take effect; update both to the same version and restart DSH.`
+    `Plugin version ${backend}; UI ${"1.8.15"}. While the two differ, settings may not take effect; update both to the same version and restart DSH.`
   );
 }
 function PurgePage() {
@@ -16745,7 +16818,7 @@ function PurgePage() {
           true ? h(
             "span",
             { className: "dshpp-page-ver" },
-            "Community 1.8.14"
+            "Community 1.8.15"
           ) : null
         )
       )
@@ -16784,7 +16857,7 @@ function PurgePage() {
           active: tab === "status",
           onStatus: mergeInfo
         }),
-        info?.ok && !limited && !info?.runtime_only && h(StatusExtras),
+        info?.ok && !limited && !info?.runtime_only && h(StatusExtras, { status: info, onStatus: mergeInfo }),
         info?.ok && !limited && h(CommunityMaintenance, { localVersion: info?.plugin_version || "" })
       ),
       !limited && visited.presets && h(
@@ -17931,7 +18004,7 @@ function NoticePage() {
 }
 function DetailSettings({ view } = {}) {
   if (view === "summary")
-    return h("span", null, "Purge \xB7 1.8.14");
+    return h("span", null, "Purge \xB7 1.8.15");
   return h("div", { className: "dshpp-detail-settings" }, h(NoticePage));
 }
 function PanelOverlays() {

@@ -1,6 +1,6 @@
 # Installation, upgrade, and troubleshooting
 
-Current version **1.8.14**. For users and for Agents assisting with installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. Full Windows host patching and UI acceptance are recorded separately from installer tests; an installer that passes does not prove every feature works.
+Current version **1.8.15**. For users and for Agents assisting with installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. Full Windows host patching and UI acceptance are recorded separately from installer tests; an installer that passes does not prove every feature works.
 
 ## Before installing
 
@@ -296,6 +296,10 @@ After obtaining a release package containing this fix and verifying SHA256 as de
 ### Windows official desktop update handoff (main branch)
 
 After DSH confirms that an official desktop update was installed, the community version looks for the handoff helper in the desktop and web profiles, accepting both package names `dsh-purge-community` and `dsh-purge`. A normal single-file update first compares the SHA512 provided by the official updater, the target version, and DeepSeek's Authenticode publisher, waits for the desktop to exit normally, and then runs the installer. The whole process does not automatically rewrite the updated host.
+
+Release TGZ archives that contain `lib/official-installer.exe` get the helper from the Windows build job, which writes it into the `SHA256SUMS` manifest. The helper verifies the signature and waits for the installation to finish using the .NET Framework and system commands from Windows PowerShell 5.1; it does not load PowerShell script files and does not change the execution policy. Git or source-ZIP installs that were never built still use the original script helper, which may be unable to hand over under `Restricted`. Developers can run `node scripts/build-official-installer.mjs` in the Windows build directory and then package.
+
+If the manifest or the helper is missing, a digest does not match, or Windows application control blocks execution, the handoff stops. Check the release package's integrity and your security software records, verify the old links against the [in-place upgrade notes](#windows-in-place-upgrade-413) when needed, and then update with the matching official signed installer or another administrator-approved method.
 
 If the version is unchanged after updating, look at the last record in `<DSH_HOME>/logs/official-installer/update-*/result.jsonl`. `waiting-for-exit` means the helper is still waiting for the original desktop process to exit, `failed` records the failure reason, and `installed` means the installer returned success and the target EXE's FileVersion also matches expectations. Split-package and privilege-requiring installs are handled directly by the official DSH updater; check the official installer logs.
 
