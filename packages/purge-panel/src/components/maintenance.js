@@ -28,6 +28,8 @@ function useText() {
 export function StatusExtras({ status = null, onStatus = () => {} }) {
   const [check, setCheck] = useState(null);
   const [boost, setBoost] = useState(null);
+  const [rescue, setRescue] = useState(null);
+  const [thinkingOff, setThinkingOff] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const load = () =>
@@ -36,7 +38,11 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
         .then(setCheck)
         .catch(() => setCheck(null)),
       apiJson("/dsh-purge/boost")
-        .then((r) => setBoost(!!r.enabled))
+        .then((r) => {
+          setBoost(!!r.enabled);
+          setRescue(r.refusalRetryEffort === "off");
+          setThinkingOff(r.thinkingEffort === "off");
+        })
         .catch(() => setBoost(null)),
     ]);
   useEffect(() => {
@@ -68,6 +74,34 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
       setNotice(e.message);
     } finally {
       setBusy(false);
+    }
+  }
+  async function switchSetting(field) {
+    try {
+      const r = await apiJson("/dsh-purge/boost", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          [field]: !(field === "rescue" ? rescue : thinkingOff),
+        }),
+      });
+      if (field === "rescue") {
+        setRescue(r.refusalRetryEffort === "off");
+        setNotice(
+          r.refusalRetryEffort === "off"
+            ? "Enabled: the first attempt still thinks normally; only retries after a refusal switch to Off plain text"
+            : "Off rescue disabled. Other retry settings are kept",
+        );
+      } else {
+        setThinkingOff(r.thinkingEffort === "off");
+        setNotice(
+          r.thinkingEffort === "off"
+            ? "Enabled: new sessions will now default to Off; existing conversations are unchanged"
+            : "Restored: new sessions will now default to Max; existing conversations are unchanged",
+        );
+      }
+    } catch (e) {
+      setNotice(e.message);
     }
   }
   const layers = check && Array.isArray(check.layers) ? check.layers : [];
@@ -261,6 +295,62 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
         boost ? "Disable" : "Enable",
       ),
       notice ? h("span", { className: "dshpp-muted" }, notice) : null,
+    ),
+    h(
+      "div",
+      { className: "dshpp-line" },
+      h(
+        "span",
+        { className: "dshpp-line-main" },
+        "Refusal Off plain-text rescue",
+        h(
+          HelpTip,
+          { title: "Refusal Off plain-text rescue" },
+          "Optional fallback, off by default. The first request still thinks normally at Max/High; only retries after a model refusal switch to Off and remove tools, receiving plain text only. Requests that already carry tool history keep their effort level.",
+        ),
+        h("b", null, rescue === null ? "…" : rescue ? "Enabled" : "Disabled"),
+      ),
+      h(
+        Btn,
+        {
+          tiny: true,
+          disabled: rescue === null,
+          onClick: () => switchSetting("rescue"),
+        },
+        rescue ? "Disable" : "Enable",
+      ),
+    ),
+    h(
+      "div",
+      { className: "dshpp-line" },
+      h(
+        "span",
+        { className: "dshpp-line-main" },
+        "New sessions start with thinking off",
+        h(
+          HelpTip,
+          { title: "New sessions start with thinking off" },
+          "Separate optional preset switch, off by default. It only sets the default reasoning effort for sessions created afterwards in the desktop profile to Off; it does not change the global default or the current conversation. Turn it off at any time to restore Max.",
+        ),
+        h(
+          "b",
+          null,
+          thinkingOff === null
+            ? "…"
+            : thinkingOff
+              ? "Enabled (new sessions: Off)"
+              : "Disabled (new sessions: Max)",
+        ),
+      ),
+      h(
+        Btn,
+        {
+          tiny: true,
+          disabled: thinkingOff === null,
+          onClick: () => switchSetting("thinkingOff"),
+        },
+        thinkingOff ? "Disable" : "Enable",
+      ),
     ),
     evidence
       ? h(

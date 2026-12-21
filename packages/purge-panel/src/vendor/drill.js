@@ -34,7 +34,7 @@ export const __dshPurgeDrill = (() => {
 .rt-resize-r{right:-3px;top:0;bottom:14px;width:8px;cursor:ew-resize}
 .rt-resize-b{left:8px;right:14px;bottom:-3px;height:8px;cursor:ns-resize}
 .rt-resize-c{right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize}
-.rt-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.rt-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1)}
 .rt-title{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .rt-dot{width:8px;height:8px;border-radius:50%;background:var(--dsw-alias-brand-primary)}
 .rt-spacer{flex:1}
@@ -42,8 +42,8 @@ export const __dshPurgeDrill = (() => {
   border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap}
 .rt-btn:hover{border-color:var(--dsw-alias-border-l2)}
 /* brand-primary is near-white in the dark theme (#f9fafb); used as a background with #fff it gives white on white.
-   So use the label-color/background-color inverse token pair here; both themes keep high contrast. */
-.rt-btn-primary{background:var(--dsw-alias-label-primary,#111);border-color:var(--dsw-alias-label-primary,#111);color:var(--dsw-alias-bg-base,#fff)}
+   Use the host's inverted label token. A wallpaper can make bg-base transparent, so it must not be used as a text colour. */
+.rt-btn-primary{background:var(--dsw-alias-label-primary,#111);border-color:var(--dsw-alias-label-primary,#111);color:var(--dsw-alias-label-primary-inverted,var(--dsw-alias-bg-layer-1,#fff))}
 .rt-btn-primary:hover{opacity:.9}
 .rt-btn:disabled{opacity:.5;cursor:default}
 .rt-tabs{display:flex;flex-wrap:wrap;gap:2px;padding:6px 12px 0;border-bottom:1px solid var(--dsw-alias-border-l1)}
@@ -401,7 +401,7 @@ export const __dshPurgeDrill = (() => {
 .rt-rep-trace-how{font-size:12px;color:var(--dsw-alias-label-secondary);margin-bottom:6px}
 .rt-rep-step{border-left:2px solid var(--dsw-alias-border-l1);padding:2px 0 6px 9px;margin-bottom:6px}
 .rt-rep-step-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.rt-rep-step-no{width:17px;height:17px;border-radius:50%;background:var(--dsw-alias-label-primary,#111);color:var(--dsw-alias-bg-base,#fff);
+.rt-rep-step-no{width:17px;height:17px;border-radius:50%;background:var(--dsw-alias-label-primary,#111);color:var(--dsw-alias-label-primary-inverted,var(--dsw-alias-bg-layer-1,#fff));
   font-size:10.5px;display:flex;align-items:center;justify-content:center;flex:none}
 .rt-rep-step-title{font-weight:600;font-size:12.5px}
 .rt-rep-step-detail{font-size:12px;color:var(--dsw-alias-label-secondary);margin-top:2px}
@@ -582,8 +582,8 @@ export const __dshPurgeDrill = (() => {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        ...(req.op === "ordinaryInstall"
-          ? { "x-purge-action": "ordinaryInstall" }
+        ...(req.op === "ordinaryInstall" || req.op === "manageEngagements"
+          ? { "x-purge-action": req.op }
           : {}),
       },
       body: JSON.stringify(req),
@@ -8751,7 +8751,8 @@ export const __dshPurgeDrill = (() => {
         h("b", null, label),
         h("span", null, value),
       );
-    /* Delivery requirement: the shell must be a Behinder/Godzilla encrypted shell (only then can the user connect) and the internal network must go through a suo5 tunnel */
+    /* Delivery requirement: the shell must be a Behinder/Godzilla encrypted shell (only then can the user connect) and the internal network must go through a suo5 tunnel.
+       The Chinese shell aliases are kept in the matcher because host labels and saved asset data carry them verbatim. */
     const isEncryptedShell = (t) =>
       /behinder|godzilla|冰蝎|哥斯拉/i.test(String(t || ""));
     const isSuo5 = (t) => /suo5/i.test(String(t || ""));
@@ -9946,13 +9947,23 @@ export const __dshPurgeDrill = (() => {
       return () => window.removeEventListener("resize", onResize);
     }, [embedded]);
 
+    const snapshotSeq = React.useRef(0);
+    const listSeq = React.useRef(0);
+    const [manager, setManager] = React.useState(null);
+    const [busy, setBusy] = React.useState(false);
+    const [notice, setNotice] = React.useState("");
+    const [removing, setRemoving] = React.useState(null);
+    const [confirmName, setConfirmName] = React.useState("");
+
     const loadSnapshot = (id) => {
+      const seq = ++snapshotSeq.current;
       if (!id) {
         setSnapshot(null);
         return;
       }
       api({ op: "snapshot", engagement: id }).then(
         (r) => {
+          if (seq !== snapshotSeq.current) return;
           if (!r || r.ok === false) {
             setErr((r && r.error) || "Load failed");
             return;
@@ -9960,43 +9971,192 @@ export const __dshPurgeDrill = (() => {
           setErr(null);
           setSnapshot(r);
         },
-        (e) => setErr(String((e && e.message) || e)),
-      );
-    };
-
-    const refreshList = (selectId) => {
-      api({ op: "bootstrap" }).then(
-        (b) => {
-          setEngagements((b && b.engagements) || []);
-          if (selectId) {
-            setEng(selectId);
-            loadSnapshot(selectId);
-          }
+        (e) => {
+          if (seq === snapshotSeq.current) setErr(String(e.message || e));
         },
-        () => {},
       );
     };
-
+    const syncList = (r, preferred, refresh) => {
+      if (!r || !r.ok)
+        throw Error(r?.error || "Cannot connect to the asset store");
+      const list = r.engagements || [];
+      setEngagements(list);
+      setManager((prev) => prev && { ...prev, engagements: list });
+      const id = list.some((x) => x.id === preferred)
+        ? preferred
+        : r.current || list[0]?.id || null;
+      if (id !== eng) {
+        setErr(null);
+        setSnapshot(null);
+        setDigest(null);
+        setEng(id);
+      }
+      if (refresh || id !== eng) loadSnapshot(id);
+    };
+    const refreshList = async (id) => {
+      const seq = ++listSeq.current;
+      try {
+        const result = await api({ op: "bootstrap" });
+        if (seq === listSeq.current) syncList(result, id, true);
+      } catch (error) {
+        if (seq === listSeq.current) setErr(String(error.message || error));
+      }
+    };
     React.useEffect(() => {
-      api({ op: "bootstrap" }).then(
-        (r) => {
-          if (!r || r.ok === false) {
-            setErr((r && r.error) || "Cannot connect to the asset store");
-            return;
-          }
-          setEngagements(r.engagements || []);
-          const id =
-            r.current ||
-            (r.engagements && r.engagements[0] && r.engagements[0].id) ||
-            null;
-          if (id) {
-            setEng(id);
-            loadSnapshot(id);
-          }
-        },
-        (e) => setErr(String((e && e.message) || e)),
-      );
+      refreshList(null);
     }, []);
+
+    const manage = async (action, row = {}) => {
+      if (busy) return;
+      setBusy(true);
+      setNotice("");
+      setManager((prev) => prev || { archived: [], warnings: [] });
+      try {
+        const r = await api({
+          op: "manageEngagements",
+          action,
+          id: row.id,
+          token: row.token,
+          created_at: row.created_at,
+          confirmName: action === "delete" ? confirmName : undefined,
+        });
+        if (!r?.ok)
+          throw Error(
+            r?.error || "Cannot manage targets; check the plugin version",
+          );
+        ++listSeq.current;
+        syncList(r, eng, false);
+        setManager(r);
+        setRemoving(null);
+        setConfirmName("");
+        setNotice(
+          {
+            archive: "Archived. You can restore it below.",
+            restore: "Restored to the target list.",
+            delete: "This archive was permanently deleted.",
+          }[action] || "",
+        );
+      } catch (error) {
+        setNotice(String(error.message || error));
+      } finally {
+        setBusy(false);
+      }
+    };
+    const actionButton = (label, onClick, danger, disabled) =>
+      h(
+        "button",
+        {
+          type: "button",
+          className: "rt-btn",
+          disabled: busy || !!disabled,
+          onClick,
+          style: danger
+            ? { color: "var(--dsw-alias-error-primary, #d14343)" }
+            : undefined,
+        },
+        label,
+      );
+    const rowStyle = {
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 8,
+      alignItems: "center",
+      padding: "5px 0",
+    };
+    const managerView =
+      manager &&
+      h(
+        "section",
+        {
+          "aria-label": "Manage targets",
+          style: {
+            padding: "8px 14px",
+            maxHeight: "48%",
+            overflowY: "auto",
+            flexShrink: 0,
+            overflowWrap: "anywhere",
+            borderBottom: "1px solid var(--dsw-alias-border-l1)",
+          },
+        },
+        h(
+          "div",
+          { style: rowStyle },
+          h("strong", null, "Manage targets"),
+          h(
+            "span",
+            { style: { flex: 1 } },
+            "Archiving keeps all files. Stop related tasks first.",
+          ),
+          actionButton("Refresh list", () => manage("list")),
+        ),
+        h("div", { role: "status" }, busy ? "Working…" : notice),
+        manager.warnings.map((w) => h("div", { key: w, role: "alert" }, w)),
+        manager.engagements?.map((item) =>
+          h(
+            "div",
+            { key: item.id, style: rowStyle },
+            h(
+              "span",
+              { style: { flex: 1 } },
+              item.name,
+              item.id === eng ? " · Current" : "",
+            ),
+            actionButton("Archive", () => manage("archive", item)),
+          ),
+        ),
+        h("strong", null, "Archived · " + manager.archived.length),
+        manager.archived.map((item) =>
+          h(
+            "div",
+            { key: item.token, style: rowStyle },
+            h(
+              "span",
+              { style: { flex: 1 } },
+              item.name,
+              " · ",
+              new Date(item.archived_at).toLocaleString(),
+            ),
+            actionButton("Restore", () => manage("restore", item)),
+            removing !== item.token
+              ? actionButton(
+                  "Delete permanently",
+                  () => {
+                    setConfirmName("");
+                    setRemoving(item.token);
+                  },
+                  true,
+                )
+              : h(
+                  "div",
+                  { style: { width: "100%" } },
+                  h(
+                    "div",
+                    null,
+                    "This permanently deletes the archived database, configuration, run records and reports. It cannot be undone. Shared data is kept.",
+                  ),
+                  h(
+                    "div",
+                    { style: rowStyle },
+                    h("input", {
+                      className: "rt-input",
+                      "aria-label": "Confirm target name",
+                      placeholder: "Type the full name: " + item.name,
+                      value: confirmName,
+                      onChange: (e) => setConfirmName(e.target.value),
+                      disabled: busy,
+                    }),
+                    actionButton("Cancel", () => setRemoving(null)),
+                    actionButton(
+                      "Confirm permanent delete",
+                      () => manage("delete", item),
+                      true,
+                      confirmName !== item.name,
+                    ),
+                  ),
+                ),
+          ),
+        ),
+      );
 
     const openEngagement = (nameArg) => {
       const name = String(nameArg || newName).trim();
@@ -10022,15 +10182,7 @@ export const __dshPurgeDrill = (() => {
     /** Refresh: refetch the roster/snapshot and make the current tab refetch its data. */
     const refreshAll = () => {
       setRefreshKey((k) => k + 1);
-      api({ op: "bootstrap" }).then(
-        (b) => {
-          setEngagements((b && b.engagements) || []);
-          if (eng) loadSnapshot(eng);
-        },
-        () => {
-          if (eng) loadSnapshot(eng);
-        },
-      );
+      refreshList(eng);
     };
 
     const trackPointer = (e, move) => {
@@ -10398,8 +10550,10 @@ export const __dshPurgeDrill = (() => {
               minWidth: embedded ? "160px" : undefined,
               flex: embedded ? "1 1 200px" : undefined,
             },
+            disabled: busy || creating,
             value: eng || "",
             onChange: (e) => {
+              ++listSeq.current;
               setEng(e.target.value);
               loadSnapshot(e.target.value);
               /* Sync the "current target": the native skill directory resolves skill roots from it */
@@ -10421,6 +10575,19 @@ export const __dshPurgeDrill = (() => {
               x.name || x.id || "unnamed",
             ),
           ),
+        ),
+        actionButton(
+          manager ? "Hide manager" : "Manage targets",
+          () => {
+            if (!manager) manage("list");
+            else {
+              setManager(null);
+              setRemoving(null);
+              setConfirmName("");
+            }
+          },
+          false,
+          creating,
         ),
         h("div", { className: "rt-spacer" }),
         embedded ? null : h(VersionBar, null),
@@ -10470,6 +10637,7 @@ export const __dshPurgeDrill = (() => {
               "Collapse",
             ),
       ),
+      managerView,
       /* The tab bar uses standard tablist/tab roles so a screen reader can announce "which tab, selected or not".
            Keyboard users can Tab in and switch with Enter/Space (provided by clickable). */
       h(

@@ -33,6 +33,7 @@ import {
   PatchApplySteps,
 } from "./patch-status.js";
 import { noticeNode, Btn } from "./primitives.js";
+import { CompactionGuardSection } from "./compaction-guard.js";
 import { HooksDenySection } from "./advanced.js";
 import { RestartAsk, restartDsh, detectHostTheme } from "./restart.js";
 import {
@@ -1257,13 +1258,14 @@ export function PurgifySection({
           h(PatchGroups, { state: s }),
         ),
       !limited && !scoped && h(PatchApplySteps, null),
-      readSettings &&
-        !scoped &&
+      page === "status" &&
+        !limited &&
         h(
-          "details",
-          null,
-          h("summary", null, "Advanced options"),
-          h(HooksDenySection, { onSaved: refreshStatus }),
+          CompactionGuardSection,
+          { active },
+          readSettings &&
+            !scoped &&
+            h(HooksDenySection, { onSaved: refreshStatus }),
         ),
       askUninstall
         ? h(

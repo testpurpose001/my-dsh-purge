@@ -12,9 +12,9 @@ A self-hosted control set for DeepSeek Harness (commonly called the "armor-break
 [![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend Daily #18, 2026-10-21](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-Current version: **1.8.16** · Compatible with **DSH Desktop 0.3.0-rc.4** · [0.3.0-rc.1 / rc.2 / rc.3 / rc.4 compatibility range](docs/compatibility.md) · [English](docs/README.en.md)
+Current version: **1.8.19** · Compatible with **DSH Desktop 0.3.0-rc.4** · [0.3.0-rc.1 / rc.2 / rc.3 / rc.4 compatibility range](docs/compatibility.md) · [English](docs/README.en.md)
 
-1.8.16 restores automatic refusal retry on DSH 0.3 fresh sessions and after a time-context refresh, where the reminder tail the host appends used to turn a normal turn into an auxiliary round: only a consecutive run of known host reminders — each a complete `<system-reminder>…</system-reminder>` single-text message — after a plain-text user message is accepted, the retry updates the system prompt only and never rewrites, deletes, reorders or re-sends any user, reminder, attachment, tool or history message, and the `seed` arm, which appends text to the user body, is skipped on reminder tails. It also incorporates merged fixes for owning Web CLI verification, subagent settings across DSH schemas, the Windows official-update handoff helper with clearer failure diagnostics, and refusal skip-reason auditing. Default prompts and tuning defaults are unchanged. 1.8.15 builds on the 0.3.0-rc.4 support from 1.8.13 with clearer runtime evidence, more reliable probes and a refreshed status page, plus shadow-only refusal-audit prototypes that stay off by default, and merged fixes for keeping global instructions when rules are updated, skill/archive/Android-backup file safety, red-team address parsing, and panel list counts and read failures. 1.8.14 fixes Apply being refused with `runtime: not_official` after an official DSH update relocates the application: a remembered install folder that no longer holds an executable is ignored and the running executable is used. No host patch, prompt or default changed. 1.8.13 adds DSH 0.3.0-rc.4 support for both signed macOS channels and the npm Web build while keeping the signed native-module checks; later 0.3 releases are first probed by component package names, paired versions and real implementation shape, and writes stop when the evidence does not match. The environment page restores the read-only self-check and confirmed ordinary dependency installs (Homebrew / WinGet / APT, without elevation), and Windows handoff waits and status, post-handoff CLI location, blank proxy/token handling in the update channel and the red-team evidence ledger are fixed; the home page also adds the Deepfall cross-app assistant introduction. The opt-in per-Agent-preset allowlist from 1.8.12 is kept, and existing configurations keep their previous behavior; see [preset isolation](docs/preset-isolation.md). This fork keeps its own release channel and English documentation, including the changes this repository picked up from upstream 1.8.x. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.16).
+1.8.19 merges upstream 1.8.16–1.8.18 into this fork. Native compaction is the default again: Purge no longer intercepts summaries, generates a fallback handoff or changes model requests by default, and the old auto-fallback and observe-only modes become explicit, mutually exclusive choices under "Status → Advanced options" that take effect when switched. Local fallback runs only when the user explicitly picks `fallback`, only for a compaction that native summarisation explicitly refused or that exceeded the context or output limit, and uses existing body and checkpoint fragments to let the original session continue; it never calls another model and does not replace timeout, rate limiting or cancellation. Observe-only records failure categories only, with no body text, at most 64 entries, clearable. Two default-off switches are added: plain-text rescue inside existing refusal retries, and new sessions starting with thinking off; the CLI gains `retry rescue on|off`, `thinking off|low|high|max` and `doctor`. The update check recognises GitHub-digested release assets and re-checks the tag and file digest before install when the checksum list is missing, and Windows stops with a reason when a package declares an update helper without the executable. Also included: transparent-theme contrast fixes, drill-console target management (archive and restore; permanent delete only for archived items after typing the full name), a child-process output fix for other plugins, preset-owned Web compaction engines, concurrent-session isolation, compaction events and notices scoped to the live session, surfaced persistence errors, native-prompt whitelists per provider/model/routing group, Windows backups without hard links that reject truncated copies, the verified installer-worker check for packaged desktop updates and Windows handoff archive/entry re-checks, plus ASAR header-mismatch and signed sidecar diagnostics. Upstream's 1.8.16 and 1.8.17 public packages lacked the checksum list and the Windows update helper; this release's full package ships both. The default reasoning effort, default prompt, tuning defaults, host patch count and compatibility claim are unchanged. Earlier fork releases: 1.8.16 restores automatic refusal retry on DSH 0.3 fresh sessions and after a time-context refresh, where the reminder tail the host appends used to turn a normal turn into an auxiliary round: only a consecutive run of known host reminders — each a complete `<system-reminder>…</system-reminder>` single-text message — after a plain-text user message is accepted, the retry updates the system prompt only and never rewrites, deletes, reorders or re-sends any user, reminder, attachment, tool or history message, and the `seed` arm, which appends text to the user body, is skipped on reminder tails. It also incorporates merged fixes for owning Web CLI verification, subagent settings across DSH schemas, the Windows official-update handoff helper with clearer failure diagnostics, and refusal skip-reason auditing. Default prompts and tuning defaults are unchanged. 1.8.15 builds on the 0.3.0-rc.4 support from 1.8.13 with clearer runtime evidence, more reliable probes and a refreshed status page, plus shadow-only refusal-audit prototypes that stay off by default, and merged fixes for keeping global instructions when rules are updated, skill/archive/Android-backup file safety, red-team address parsing, and panel list counts and read failures. 1.8.14 fixes Apply being refused with `runtime: not_official` after an official DSH update relocates the application: a remembered install folder that no longer holds an executable is ignored and the running executable is used. No host patch, prompt or default changed. 1.8.13 adds DSH 0.3.0-rc.4 support for both signed macOS channels and the npm Web build while keeping the signed native-module checks; later 0.3 releases are first probed by component package names, paired versions and real implementation shape, and writes stop when the evidence does not match. The environment page restores the read-only self-check and confirmed ordinary dependency installs (Homebrew / WinGet / APT, without elevation), and Windows handoff waits and status, post-handoff CLI location, blank proxy/token handling in the update channel and the red-team evidence ledger are fixed; the home page also adds the Deepfall cross-app assistant introduction. The opt-in per-Agent-preset allowlist from 1.8.12 is kept, and existing configurations keep their previous behavior; see [preset isolation](docs/preset-isolation.md). This fork keeps its own release channel and English documentation, including the changes this repository picked up from upstream 1.8.x. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.19).
 
 **Original project and author**: Xiao Yang (小杨) / YuJunZhiXue is the historical author signature of upstream dsh-purge. This repository independently maintains the community edition and preserves the upstream copyright and MIT license. A historical signature does not mean the identity of a currently existing GitHub account with the same name has been verified. See the [attribution record](NOTICE.md) and the [license](LICENSE) for details.
 
@@ -28,23 +28,38 @@ Current version: **1.8.16** · Compatible with **DSH Desktop 0.3.0-rc.4** · [0.
 
 ---
 
-## Companion assistant · [Deepfall](https://github.com/kingcharleslzy-ai/deepfall)
+## Deepfall — Open-Source macOS Skydive, Built for DeepSeek
 
-**An open-source macOS Skydive tuned specifically for DeepSeek**
+**A slim bar at the top of your screen. Press `⌥ Space`, say or type what you need, and it works your Mac for you.**
 
-**Press `⌥ Space`, say a sentence or type a few words, and DeepSeek Flash watches the screen and does it for you**: it operates Chrome, WPS, Finder and other desktop apps on your Mac across application boundaries. Search for references and save images, fill in forms and build a slide deck, tidy up files — it can even play a browser mini-game by itself.
+<table width="100%">
+<tr>
+<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.16.0/assets/09-hero-workspace.png" width="100%" alt="Deepfall at work: the bar at the top of the screen shows it running with a red Stop button while the browser below searches on its own"><br><sub>Sits up top, gets work done</sub></td>
+<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.16.0/assets/v014-onboarding-welcome.png" width="100%" alt="First-launch welcome screen: the whale icon, the Deepfall name and three key points, with the five setup steps along the top"><br><sub>Five-step guided setup</sub></td>
+<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.16.0/assets/v016-settings-permissions.png" width="100%" alt="Settings, System Permissions: the two grants needed for computer control and the optional microphone, Calendar and Reminders all show as allowed; Desktop, Downloads and Documents are asked for only when needed"><br><sub>Native settings, clear permissions</sub></td>
+</tr>
+</table>
 
-> "Use the browser to find a photo of a seaside sunset and save it, then build a three-page weekend travel plan in WPS and put the photo on the cover."
+- **Works in the background, never fights you for the mouse**　Find a picture and set it as your wallpaper, build a three-slide deck in WPS, fill in a sheet, add events to Apple Calendar and Reminders. Keep chatting and browsing in other apps; it only stops, and hands control back, when you touch the app it is using.
+- **Installs like any Mac app**　About 2.3 MB and notarized by Apple. Drag it into Applications, open it and click through a five-step guided setup. No Terminal, and no Node or DSH needed first.
+- **Stays out of your Purge setup**　It runs on its own and loads none of your plugins. Put private apps on the block list and it leaves them alone; it never force-quits your apps, and one click in Settings removes it completely.
+- **Free, open source, straight to DeepSeek**　Use your own DeepSeek account or API key, and switch between voice and typing any time.
 
-1. **A separate, clean process, fully isolated from your daily DSH**　It ships its own background service and its own data directory, with zero listening ports. Whatever plugins, global hooks or patched fixes (Purge included) you have in your daily DSH, it loads none of them — no interference, no conflicts.
-2. **Continuous voice plus instant yield**　Press the hotkey and just talk; one click on the small window switches to typing. The moment you touch the keyboard or mouse while it works, it pauses and hands control back to you, waits 3 seconds after you stop, then re-reads the window and carries on — it does not fight you for the pointer.
-3. **Zero prerequisites, free and open source**　macOS 15.4 or later, with no need to install Node, Homebrew or a daily DSH first — one line pasted into the terminal installs it; the model uses your own DeepSeek account or API key.
+<p align="center">
+<a href="https://github.com/kingcharleslzy-ai/deepfall/releases/download/v0.16.0/Deepfall-0.16.0.dmg"><strong>⬇ Download Deepfall 0.16.0 (.dmg)</strong></a>　　<a href="https://github.com/kingcharleslzy-ai/deepfall"><strong>See the full demo and setup guide →</strong></a><br>
+<sub>v0.16.0 · notarized by Apple · Apple silicon and Intel · macOS 15.4 or later</sub>
+</p>
+
+<details>
+<summary>Prefer Terminal? One line installs it too</summary>
 
 ```sh
-curl -fsSL https://github.com/kingcharleslzy-ai/deepfall/releases/download/v0.13.0/install.sh | sh
+curl -fsSL https://github.com/kingcharleslzy-ai/deepfall/releases/download/v0.16.0/install.sh | sh
 ```
 
-[Open the Deepfall repository for the recordings and the full guide →](https://github.com/kingcharleslzy-ai/deepfall)　Version 0.13.0 is experimental; for important operations, keep it stopped at the confirmation step. Deepfall is a separate product and is **not** a new runtime dependency of this plugin.
+</details>
+
+<sub>The interface is mostly Chinese; instructions in English are understood. Start in windows that hold nothing private and let it stop before important actions. DeepSeek usage is billed to your own account. Deepfall is a separate product and is **not** a new runtime dependency of this plugin.</sub>
 
 ## What it is
 
@@ -106,8 +121,8 @@ This fork ships as GitHub release assets, **not** through a plugin market. The m
 
 1. Open <https://github.com/testpurpose001/my-dsh-purge/releases/latest>
 2. Download one asset:
-   - `dsh-purge-community-1.8.16-offline.tgz` — `yaml` is vendored inside, so the machine needs no npm access.
-   - `dsh-purge-community-1.8.16.tgz` — standard package; installs `yaml@2.9.1` from npm.
+   - `dsh-purge-community-1.8.19-offline.tgz` — `yaml` is vendored inside, so the machine needs no npm access.
+   - `dsh-purge-community-1.8.19.tgz` — standard package; installs `yaml@2.9.1` from npm.
 3. Check it against `SHA256SUMS.txt` from the same release, then continue with Option 2 or Option 3.
 
 **The "install source" usually just keeps its existing value.** This field is used to download npm dependencies such as `yaml`. If `GET https://github.com/…/yaml` and a 404 appear in the details, choose "npm official source" or a private npm source you normally use under "Plugins → Add plugin → Install source", then retry. [See where each of the three addresses goes](docs/INSTALLATION.md#install-addresses)
@@ -119,7 +134,7 @@ This fork ships as GitHub release assets, **not** through a plugin market. The m
 The command below applies to **CLI/Web users who already have the `dsh` command installed and use the `web` profile**, and is run in a macOS/Linux terminal or Windows PowerShell. Desktop users should prefer the interface above; do not download another host with `npx` just to install a plugin.
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.16/dsh-purge-community-1.8.16.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.19/dsh-purge-community-1.8.19.tgz"
 ```
 
 `web` must match the profile actually started; a custom data directory needs to keep that instance's `DSH_HOME`. The command uses the pinned version URL for this release; it is not `npm install -g`, and it is not installing a bare npm package name. This project ships through GitHub releases, so **do not replace it with `add dsh-purge` or `add dsh-purge-community`**. An official CLI install does not additionally run our installer's Release SHA256 comparison and migration snapshot; when you need those, choose Option 3. [Official CLI installation notes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -254,7 +269,7 @@ The maintenance page sets "auto check" and "auto install" separately; by default
 
 | Component | Value |
 | --- | --- |
-| Plugin | `dsh-purge-community` 1.8.16 |
+| Plugin | `dsh-purge-community` 1.8.19 |
 | Verified hosts | DSH Desktop [0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 0.2.2-rc.2 | Historical macOS release: patch regression showed zero drift; on Windows only the preset card and startup diagnostics were verified, and the patches were not re-tested. |
 | Other hosts | Installing is allowed and the self-check marks them "unverified"; look at `diagnose` first |
@@ -330,28 +345,33 @@ Thanks to the original author, the code contributors, and the friends who provid
     <td align="center" width="120"><a href="https://github.com/djs11eee-png"><img src="https://avatars.githubusercontent.com/u/357155267?s=112" width="56" height="56" alt="djs11eee-png" /><br /><sub>djs11eee-png</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/dropcake333"><img src="https://avatars.githubusercontent.com/u/291205689?s=112" width="56" height="56" alt="dropcake333" /><br /><sub>dropcake333</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/fomaper"><img src="https://avatars.githubusercontent.com/u/38674512?s=112" width="56" height="56" alt="fomaper" /><br /><sub>fomaper</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/Gaoshou101"><img src="https://avatars.githubusercontent.com/u/188431084?s=112" width="56" height="56" alt="Gaoshou101" /><br /><sub>Gaoshou101</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/FreeXMelody"><img src="https://avatars.githubusercontent.com/u/25904979?s=112" width="56" height="56" alt="FreeXMelody" /><br /><sub>FreeXMelody</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/Gaoshou101"><img src="https://avatars.githubusercontent.com/u/188431084?s=112" width="56" height="56" alt="Gaoshou101" /><br /><sub>Gaoshou101</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/itsgoodday"><img src="https://avatars.githubusercontent.com/u/300702050?s=112" width="56" height="56" alt="itsgoodday" /><br /><sub>itsgoodday</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Kilig1058674225"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="Kilig1058674225" /><br /><sub>Kilig1058674225</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Legeo969"><img src="https://avatars.githubusercontent.com/u/79903511?s=112" width="56" height="56" alt="Legeo969" /><br /><sub>Legeo969</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/LinyiAIGC"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="LinyiAIGC" /><br /><sub>LinyiAIGC</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/lyufeng000"><img src="https://avatars.githubusercontent.com/u/168790556?s=112" width="56" height="56" alt="lyufeng000" /><br /><sub>lyufeng000</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/Musan-34"><img src="https://avatars.githubusercontent.com/u/279201993?s=112" width="56" height="56" alt="Musan-34" /><br /><sub>Musan-34</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/Musan-34"><img src="https://avatars.githubusercontent.com/u/279201993?s=112" width="56" height="56" alt="Musan-34" /><br /><sub>Musan-34</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/nanirise"><img src="https://avatars.githubusercontent.com/u/222086913?s=112" width="56" height="56" alt="nanirise" /><br /><sub>nanirise</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/polang233"><img src="https://avatars.githubusercontent.com/u/104189797?s=112" width="56" height="56" alt="polang233" /><br /><sub>polang233</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/qianxuno"><img src="https://avatars.githubusercontent.com/u/179305118?s=112" width="56" height="56" alt="qianxuno" /><br /><sub>qianxuno</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/RedContritio"><img src="https://avatars.githubusercontent.com/u/25874478?s=112" width="56" height="56" alt="RedContritio" /><br /><sub>RedContritio</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/testpurpose001"><img src="https://avatars.githubusercontent.com/u/358693012?s=112" width="56" height="56" alt="testpurpose001" /><br /><sub>testpurpose001</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/ShuoweiFu"><img src="https://avatars.githubusercontent.com/u/203367377?s=112" width="56" height="56" alt="ShuoweiFu" /><br /><sub>ShuoweiFu</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/testpurpose001"><img src="https://avatars.githubusercontent.com/u/358693012?s=112" width="56" height="56" alt="testpurpose001" /><br /><sub>testpurpose001</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/uettypi"><img src="https://avatars.githubusercontent.com/u/186441686?s=112" width="56" height="56" alt="uettypi" /><br /><sub>uettypi</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xiaobaifly7"><img src="https://avatars.githubusercontent.com/u/196511160?s=112" width="56" height="56" alt="xiaobaifly7" /><br /><sub>xiaobaifly7</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
+  </tr>
+  <tr>
     <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ZhizhenS"><img src="https://avatars.githubusercontent.com/u/290656878?s=112" width="56" height="56" alt="ZhizhenS" /><br /><sub>ZhizhenS</sub></a></td>
   </tr>
@@ -366,3 +386,6 @@ A DSH Store application must fill in **Plugin path: `.`**, installing the root d
 
 
 Since 1.7.20, `excludeSessions` (excluding injection by session id) and `layers` (turning main/boost/protocol off per layer) are available, with the corresponding UI on the panel's "Prompt" page; both are optional, and leaving them unset keeps the behavior byte-identical to before. See [per-session exclusion and per-layer switches](docs/granular-injection.md) for details.
+
+
+[Context compaction](docs/compaction-guard.md) is left to DSH by default. When you need to continue in the original session, you can turn on "Auto-fallback (local)" under "Status". When the native summary is refused or exceeds its limits, the local excerpt is written into the current session after DSH verifies it and may miss details. For troubleshooting, choose "Only record compaction failures" under "Status → Advanced options". Allowlist mode handles only the presets you ticked.

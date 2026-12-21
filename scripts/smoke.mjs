@@ -1,4 +1,5 @@
 import { removeTreeNoFollowSync } from "../lib/remove-tree.js";
+import { installerWorker, verifyUpdateHelpers } from "../lib/official-installer.mjs";
 // Release-package smoke test: needs no real DSH host; proves the built tgz can at least be imported and parsed.
 // CI runs it after npm pack; a local `npm run smoke` does the same.
 import fs from "node:fs";
@@ -25,6 +26,20 @@ try {
   const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8"));
 
   if (pkg.name !== sourceManifest.name || pkg.version !== sourceManifest.version) throw Error("Packed artifact does not match current manifest");
+
+  const lib = path.join(pkgDir, "lib");
+  if (fs.lstatSync(path.join(lib, "official-installer.source"), {throwIfNoEntry:false})) {
+    throw Error("The TGZ must not contain the source marker lib/official-installer.source");
+  }
+  // Development smoke also runs before the Windows build. A release must
+  // select a verified EXE from the extracted archive without launching it.
+  if (process.argv.includes("--release")) {
+    verifyUpdateHelpers([path.join(lib, "official-installer.mjs")]);
+    if (installerWorker(lib).command !== path.join(lib, "official-installer.exe")) {
+      throw Error("The release package must use the standalone update helper official-installer.exe");
+    }
+    ok("The release package contains the standalone update helper and its SHA256 matches the manifest");
+  }
 
   // The standalone bootstrap invokes migrate before npm has installed yaml or peers.
   const bootstrapHome = path.join(tmp,"bootstrap-home"), profile = path.join(bootstrapHome,"profiles/desktop");

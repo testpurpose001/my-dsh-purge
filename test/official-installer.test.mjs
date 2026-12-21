@@ -181,6 +181,23 @@ test("#473 distinguish a worker that never logged, a missing component and an ex
   assert.doesNotMatch(source, /-ExecutionPolicy/i);
 });
 
+test("#539 an unbuilt package stops before runtime preparation, even with both scripts present", async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "installer-package-"));
+  t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
+  fs.copyFileSync(new URL("../lib/official-installer.mjs", import.meta.url), path.join(dir, "official-installer.mjs"));
+  fs.writeFileSync(path.join(dir, "desktop-runtime.mjs"),
+    'export function prepareWindowsUpgrade() { throw Error("unexpected runtime preparation"); }');
+  fs.writeFileSync(path.join(dir, "official-installer.json"), '{"sha256":null}');
+  fs.writeFileSync(path.join(dir, "official-installer-launch.jsw"), "launcher");
+  fs.writeFileSync(path.join(dir, "official-installer.ps1"), "script");
+  const {handoffOfficialInstaller: handoff} = await import(pathToFileURL(path.join(dir, "official-installer.mjs")).href);
+  const file = path.join(dir, "setup.exe");
+  const download = {file, versionInfo:{version:"v2"}, fileInfo:{info:{sha512:"A".repeat(86)+"=="}}};
+  const owner = {candidate:"v2", updater:{installerPath:file, downloadedUpdateHelper:download}};
+  await assert.rejects(handoff(owner, path.join(dir, "desktop.exe"), dir), /release package.*official-installer\.exe/);
+  assert.equal(fs.existsSync(path.join(dir, "logs")), false);
+});
+
 test("#528 only the explicit source manifest selects the legacy launcher", t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "installer-manifest-"));
   t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
@@ -191,6 +208,11 @@ test("#528 only the explicit source manifest selects the legacy launcher", t => 
   const select = () => installerWorker(dir);
   assert.throws(select, /official update component missing or unreadable.*official-installer\.json/);
   fs.writeFileSync(manifest, '{"sha256":null}');
+  const marker = path.join(dir, "official-installer.source");
+  assert.throws(select, /release package.*official-installer\.exe/);
+  fs.writeFileSync(marker, "invalid");
+  assert.throws(select, /release package.*official-installer\.exe/);
+  fs.copyFileSync(new URL("../lib/official-installer.source", import.meta.url), marker);
   assert.throws(select, /official update component missing or unreadable.*official-installer-launch\.jsw/);
   fs.writeFileSync(launcher, "launcher");
   fs.writeFileSync(script, "script");
@@ -198,6 +220,10 @@ test("#528 only the explicit source manifest selects the legacy launcher", t => 
     assert.deepEqual(select().files, [launcher, script]);
     assert.equal(select().env.DSH_UPDATE_WORKER, script);
   }
+  fs.writeFileSync(worker, "worker");
+  assert.throws(select, /official update helper exists but its manifest has no SHA256/);
+  fs.unlinkSync(worker);
+  fs.unlinkSync(marker);
   const sha256 = createHash("sha256").update("worker").digest("hex");
   fs.writeFileSync(manifest, JSON.stringify({sha256}));
   assert.throws(select, /official update component missing or unreadable.*official-installer\.exe/);
