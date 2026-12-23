@@ -1,3 +1,3 @@
-cc41f408c4af6c73a37a644687865d17e96c62ad9f2c9df57b943f9c93ae0f30  dsh-purge-community-1.8.24.tgz
-cc41f408c4af6c73a37a644687865d17e96c62ad9f2c9df57b943f9c93ae0f30  dsh-purge-community.tgz
-03fe8e8d0b2ec8b47317b67853263f9a5e7225f7e56eb9ad81a1cdbb3bdae563  dsh-purge-community-1.8.24-offline.tgz
+af727a60d68279cf081bfd673799aa12eae56a5e1139758d74a9b88aea9ad537  dsh-purge-community-1.8.24.tgz
+af727a60d68279cf081bfd673799aa12eae56a5e1139758d74a9b88aea9ad537  dsh-purge-community.tgz
+cd570518e057f25325fbc1c51d2f4bd9e88c627169a553bee352ea0200f18980  dsh-purge-community-1.8.24-offline.tgz
