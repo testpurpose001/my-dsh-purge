@@ -1,3 +1,7 @@
+import {
+  categoryCounts,
+  validCount as count,
+} from "../shared/category-counts.js";
 import { apiUrl } from "../api/client.js";
 import React from "react";
 import {
@@ -5976,24 +5980,9 @@ export const __dshPurgeDrill = (() => {
     const stats = data?.stats || {};
     const items = Array.isArray(data?.items) ? data.items : [];
     const tpl = data?.templates || {};
-    const count = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : null);
-    const fileCount = count(tpl.total);
+    const { fileCount, localCount, catShown, conflict } = categoryCounts(tpl);
     const tplItems = Array.isArray(tpl.items) ? tpl.items : [];
-    // The file total, the per-category counts and this page's match count come from different tallies, so a missing value cannot stand in for another.
-    const tplByCat = new Map(
-      (Array.isArray(tpl.byCategory) ? tpl.byCategory : []).map((c) => [
-        c.code,
-        count(c.n),
-      ]),
-    );
-    const localCount = (c) => (fileCount === 0 ? 0 : tplByCat.get(c.code));
     const categories = Array.isArray(stats.byCategory) ? stats.byCategory : [];
-    const catShown = (c) => {
-      const local = localCount(c);
-      const stored = count(c.n);
-      if (local == null || stored == null) return stored ? "kb " + stored : "—";
-      return String(stored + local);
-    };
     const tplMatched = count(tpl.matched);
     const tplStart = count(tpl.offset);
     const pageKnown =
@@ -6395,13 +6384,15 @@ export const __dshPurgeDrill = (() => {
                   fileCount +
                   " file(s), but this request returned no local records."
                 : "This page returned " + tplItems.length + " local record(s).",
-            categories.length === 0
-              ? "No category counts were returned."
-              : categories.some(
-                    (c) => localCount(c) == null || count(c.n) == null,
-                  )
-                ? "Category counts are incomplete. “—” means the total is unknown, and “kb” counts knowledge base records only."
-                : null,
+            conflict
+              ? "The local category counts conflict. For affected categories only the known knowledge base record count is shown; the total is unknown."
+              : categories.length === 0
+                ? "No category counts were returned."
+                : categories.some(
+                      (c) => localCount(c) == null || count(c.n) == null,
+                    )
+                  ? "Category counts are incomplete. “—” means the total is unknown, and “kb” counts knowledge base records only."
+                  : null,
           )
         : null,
       pageError

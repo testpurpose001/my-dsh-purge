@@ -127,7 +127,9 @@ if (LEGACY[op]) {
       const next = sub === "enable"
         ? [...new Set([...current, ...ids])].sort((a, b) => a - b)
         : current.filter((id) => !ids.includes(id));
-      const saved = writeTuning({ extraPatches: next }, home);
+      // A panel-only enable has no legacy IDs to remove from the list.
+      const disableGroup = sub === "disable" && ids.includes(18) && ids.includes(19);
+      const saved = writeTuning({ extraPatches: next, ...(disableGroup && {contextManagement: false}) }, home);
       logAudit("patches_setting", { action: sub, ids: ids.join(","), effective: saved.extraPatches.join(",") }, home);
       result = { ok: true, extraPatches: saved.extraPatches, restart_required: false, hint: sub === "enable" ? "click \"Apply\" once to write it into the host, then quit and reopen" : "disabling only affects future \"Apply\" runs; to genuinely remove it from the host, click \"Revert\" once" };
     } else {
@@ -135,7 +137,7 @@ if (LEGACY[op]) {
         ok: true,
         optIn,
         extraPatches: current,
-        hint: "purge-community patches enable 18,19 | disable 18",
+        hint: "purge-community patches enable 18,19 | disable 18,19",
         note: "off by default: enabling it turns off the repeated-call reminder and tool-result pruning, so context grows larger in long sessions",
       };
     }

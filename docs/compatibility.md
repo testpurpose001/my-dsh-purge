@@ -9,14 +9,15 @@
 
 | Item | Value |
 | --- | --- |
-| Plugin version | `dsh-purge-community` 1.8.23 |
+| Plugin version | `dsh-purge-community` 1.8.24 |
 | Declared range | `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.4.0-0"` |
 | profile | `desktop`, `web` |
 | Per-release status field | `dsh.compatibility.dshReleases` |
 
 | Host release | Status | Basis / notes |
 | --- | --- | --- |
-| 0.3.0-rc.4 | `compatible` | Supported since 1.8.13. Official macOS arm64 stable/develop signed packages: the three native modules are checked against the archive header, relative paths and the complete post-signature SHA-256, the old length mismatch is reproduced, and refusal of file replacement, unpacking, patch application, repeated application and restore are verified (66 files); the Windows stable/develop packages are checked against the managed signatures, runtime extraction / tamper refusal and restore records. On the npm rc.4 Web build 56/56 replay passes, a repeated apply writes nothing and 64 files are restored unchanged. Compatibility with later releases is not inferred. |
+| 0.3.0-rc.5 | `compatible` | Supported since 1.8.24. On the official stable macOS arm64 and Windows x64 builds, an isolated copy verified the three signed native files, refusal of file replacement, 52 applied patches, a repeated apply that rewrites nothing, and restoration of 65 files. Two-way saving and reloading of Web settings were also verified. [Acceptance scope #589](https://github.com/kingcharleslzy-ai/dsh-purge/pull/589) |
+| 0.3.0-rc.4 | `compatible` | Supported since 1.8.13. Official macOS arm64 stable/develop signed packages: the three native modules are checked against the archive header, relative paths and the complete post-signature SHA-256; refusal of file replacement, unpacking, patch application, repeated application and restore are verified (66 files). The Windows stable/develop packages are checked against the managed signatures, runtime extraction / tamper refusal and restore records. On the npm rc.4 Web build 56/56 replay passes, a repeated apply writes nothing and 64 files are restored unchanged. Compatibility with later releases is not inferred. |
 | 0.3.0-rc.3 | `compatible` | Supported since 1.8.10. Official macOS arm64 and Windows x64 stable/develop signed packages: the three native modules are checked against the archive header, relative paths and the complete post-signature SHA-256; unpacking, refusal of file replacement, patch application, repeated application and restore were verified in an isolated directory (66 files on macOS). On the actual npm rc.3 the Web panel was verified for turning injection off, on again and refreshing, with settings retained; on Windows both signed installers were verified for runtime extraction, tamper refusal and restore. Compatibility with later releases is not inferred. |
 | 0.3.0-rc.2 | `compatible` | Included since 1.7.34. Official macOS arm64 and Windows x64 signed packages verified for unpacking, patch application, repeated application and restore, plus the fallback pnpm on Windows. The official npm Web build verified patching, the panel switch, reload and the first authorized read. |
 | 0.3.0-rc.1 | `compatible` | Supported since 1.7.29 (including #407 and the session adaptation). Official macOS arm64 and Windows x64 installers were verified against complete digests, and unpacking, application, repeated application and rollback were tested in isolated directories; the 1.7.28 release package does not contain these two fixes. |
@@ -27,7 +28,7 @@
 | 0.2.1-rc.5 | `compatible` | Declared by the author; basis and limitations in the [DSH Store notes](DSH-STORE.md) |
 | 0.2.1-rc.3 / rc.2 / rc.1 | `compatible` | Verified in the same batch |
 | 0.2.1-rc.4 | `unknown` | Not declared in the manifest |
-| Other 0.2.x, and any 0.3.x not listed separately (such as rc.5 / the final release) | Applying is allowed, but `selfcheck` marks "unverified" | Before the release, rc.5 / the final release only got a simulated replay built from rc.4 content plus corrupted/mixed-install refusal tests; a real future version was not verified. Look at `diagnose` first; do not treat "it can write to disk" as "already adapted" |
+| Other 0.2.x, and any 0.3.x not listed separately (such as the final 0.3 release) | Applying is allowed, but `selfcheck` marks "unverified" | Unlisted desktop archives must pass signature and file verification, which does not establish full compatibility. Look at `diagnose` first; do not treat "it can write to disk" as "already adapted" |
 | >=0.4.0-0 / <0.2.1-rc.1 | Outside the declared range | Do not infer an entry from a README range or an adjacent version |
 
 ### 0.3.0-rc.1 and rc.2 upgrade boundaries
@@ -105,7 +106,7 @@ The host assembles sections sorted by `order`, in the interval `-1000…10200`; 
 
 ## 6. Known unknowns and not-applicable (copy this section when writing a report)
 
-- `unknown` does not equal usable: 0.2.2-rc.4, alpha.2, premium, the NEXT family, the final 0.3 release and later, and third-party desktops are all unverified. 0.3.0-rc.4 itself is listed in [§1](#c-matrix) with its evidence.
+- `unknown` does not equal usable: 0.2.2-rc.4, alpha.2, premium, the NEXT family, the final 0.3 release and later, and third-party desktops are all unverified. 0.3.0-rc.4 and rc.5 themselves are listed in [§1](#c-matrix) with their evidence.
 - Not applicable (na) means **that family is entirely uninstalled**; installed but with missing components, damaged YAML, or read failures all need continued investigation.
 - #127's httpServer/webServer contract problem is not merged — do not add an unverified service alias on your own, and do not treat "HTTP is connectable" as the consumer having started normally.
 - The Defender full-rollback block affecting Windows 4090 remains unresolved (see [release scope](releases/1.6.70.md)); you cannot describe "the maintainer asked for a release" as the problem being fixed, and you do not disable protection, add exclusions, or describe component tests as fully passing.

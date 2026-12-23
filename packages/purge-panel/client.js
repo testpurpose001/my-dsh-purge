@@ -1752,6 +1752,33 @@ label.dshpp-scope-row {
 // src/styles/index.js
 var PURGE_CSS = base_default + "\n" + compaction_guard_default;
 
+// src/shared/category-counts.js
+var validCount = (n) => Number.isSafeInteger(n) && n >= 0 ? n : null;
+function categoryCounts(files) {
+  const fileCount = validCount(files.total);
+  const rows = Array.isArray(files.byCategory) ? files.byCategory : [];
+  const counts = /* @__PURE__ */ new Map();
+  let conflict = false;
+  for (const row of rows) {
+    if (!row?.code) continue;
+    const n = validCount(row.n);
+    if (fileCount != null && n != null && n > fileCount || counts.has(row.code) && counts.get(row.code) !== n) {
+      conflict = true;
+      counts.set(row.code, null);
+    } else {
+      counts.set(row.code, n);
+    }
+  }
+  const localCount = ({ code }) => counts.has(code) ? counts.get(code) : fileCount === 0 ? 0 : null;
+  const catShown = (category) => {
+    const local = localCount(category);
+    const stored = validCount(category.n);
+    if (local == null || stored == null) return stored ? "kb " + stored : "\u2014";
+    return String(stored + local);
+  };
+  return { fileCount, localCount, catShown, conflict };
+}
+
 // src/vendor/drill.js
 var import_react2 = __toESM(require("react"), 1);
 
@@ -6924,25 +6951,11 @@ var __dshPurgeDrill = (() => {
     const stats = data?.stats || {};
     const items = Array.isArray(data?.items) ? data.items : [];
     const tpl = data?.templates || {};
-    const count = (n) => Number.isSafeInteger(n) && n >= 0 ? n : null;
-    const fileCount = count(tpl.total);
+    const { fileCount, localCount, catShown, conflict } = categoryCounts(tpl);
     const tplItems = Array.isArray(tpl.items) ? tpl.items : [];
-    const tplByCat = new Map(
-      (Array.isArray(tpl.byCategory) ? tpl.byCategory : []).map((c) => [
-        c.code,
-        count(c.n)
-      ])
-    );
-    const localCount = (c) => fileCount === 0 ? 0 : tplByCat.get(c.code);
     const categories = Array.isArray(stats.byCategory) ? stats.byCategory : [];
-    const catShown = (c) => {
-      const local = localCount(c);
-      const stored = count(c.n);
-      if (local == null || stored == null) return stored ? "kb " + stored : "\u2014";
-      return String(stored + local);
-    };
-    const tplMatched = count(tpl.matched);
-    const tplStart = count(tpl.offset);
+    const tplMatched = validCount(tpl.matched);
+    const tplStart = validCount(tpl.offset);
     const pageKnown = tplMatched != null && tplStart != null && tplStart + tplItems.length <= tplMatched;
     const turnTpl = (next) => {
       const offset = Math.max(0, next);
@@ -7090,17 +7103,17 @@ var __dshPurgeDrill = (() => {
         h2(
           "span",
           { className: "rt-tag" },
-          (count(stats.total) ?? "\u2014") + " entries"
+          (validCount(stats.total) ?? "\u2014") + " entries"
         ),
         h2(
           "span",
           { className: "rt-tag rt-tag-live" },
-          "verified " + (count(stats.verified) ?? "\u2014")
+          "verified " + (validCount(stats.verified) ?? "\u2014")
         ),
         h2(
           "span",
           { className: "rt-tag" },
-          "total reuses " + (count(stats.reused) ?? "\u2014")
+          "total reuses " + (validCount(stats.reused) ?? "\u2014")
         ),
         (stats.uncategorized || 0) > 0 && (stats.uncategorized || 0) !== stats.total ? h2(
           "span",
@@ -7143,7 +7156,7 @@ var __dshPurgeDrill = (() => {
             {
               key: c.code,
               className: "rt-concl-i" + (category === c.code ? " on" : ""),
-              title: (c.hint || POC_CAT_NAME[c.code] || c.code) + " \xB7 local templates " + (localCount(c) ?? "not provided") + " \xB7 knowledge base " + (count(c.n) ?? "not provided") + (c.verified ? " (verified " + c.verified + ")" : ""),
+              title: (c.hint || POC_CAT_NAME[c.code] || c.code) + " \xB7 local templates " + (localCount(c) ?? "not provided") + " \xB7 knowledge base " + (validCount(c.n) ?? "not provided") + (c.verified ? " (verified " + c.verified + ")" : ""),
               onClick: () => {
                 const next = category === c.code ? "" : c.code;
                 setCategory(next);
@@ -7270,8 +7283,8 @@ var __dshPurgeDrill = (() => {
         "div",
         { className: "rt-foot", role: "status" },
         !Array.isArray(tpl.items) ? "No local file detail was returned." : !tplItems.length && fileCount > 0 ? "The local index counted " + fileCount + " file(s), but this request returned no local records." : "This page returned " + tplItems.length + " local record(s).",
-        categories.length === 0 ? "No category counts were returned." : categories.some(
-          (c) => localCount(c) == null || count(c.n) == null
+        conflict ? "The local category counts conflict. For affected categories only the known knowledge base record count is shown; the total is unknown." : categories.length === 0 ? "No category counts were returned." : categories.some(
+          (c) => localCount(c) == null || validCount(c.n) == null
         ) ? "Category counts are incomplete. \u201C\u2014\u201D means the total is unknown, and \u201Ckb\u201D counts knowledge base records only." : null
       ) : null,
       pageError ? h2("div", { className: "rt-err", role: "alert" }, pageError) : null,
@@ -11109,9 +11122,11 @@ var rd = __toESM(require("react-dom"), 1);
 var NS = "settings.dsh-purge-panel";
 var bound;
 function translate(key, params) {
+  const errorNotice = typeof params?.error === "string" && Object.hasOwn(zh, key) && zh[key].includes("{error}");
+  if (errorNotice) params = { ...params, error: diagnosticText(params.error) };
   const hit = bound?.(key, params);
-  if (!Object.hasOwn(panelZh, key)) return hit ?? key;
-  const text = hit && hit !== key ? hit : panelZh[key];
+  if (!errorNotice && !Object.hasOwn(panelZh, key)) return hit ?? key;
+  const text = hit && hit !== key ? hit : zh[key];
   if (!params || !text.includes("{") || hit && hit !== key && hit !== bound(key))
     return text;
   return text.replace(
@@ -11131,6 +11146,46 @@ function compatibilityLevelText(t, level) {
   return hit && hit !== key ? hit : zh[key] || level || t("unknown");
 }
 var panelZh = {
+  "diagnostic.invalidJson": "package.json \u683C\u5F0F\u9519\u8BEF",
+  "diagnostic.readFailed": "\u8BFB\u53D6\u5931\u8D25",
+  "diagnostic.network": "\u8FDE\u4E0D\u4E0A\u63A5\u53E3\uFF0C\u8BF7\u786E\u8BA4 dsh \u8FD8\u5728\u8DD1\u540E Ctrl+F5",
+  "diagnostic.changed": "\u505C\u7528\u72B6\u6001\u5DF2\u6539\u53D8\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002",
+  "diagnostic.unfinished": "\u4E0A\u6B21\u505C\u7528\u672A\u5B8C\u6210\uFF0C\u8BF7\u5148\u91CD\u8BD5\u5B8C\u5168\u505C\u7528\u3002",
+  "diagnostic.session": "\u65E0\u6548\u7684\u4F1A\u8BDD\u6807\u8BC6",
+  "diagnostic.mode": "mode \u53EA\u80FD\u662F {modes}",
+  "diagnostic.setting": "\u4E0D\u652F\u6301\u8BE5\u538B\u7F29\u8BBE\u7F6E",
+  "diagnostic.paused": "Purge \u5DF2\u6682\u505C\uFF0C\u8BF7\u5728\u9762\u677F\u67E5\u770B\u72B6\u6001\u3002",
+  "diagnostic.mixed": "\u5BBF\u4E3B\u7EC4\u4EF6\u7248\u672C\u4E0D\u4E00\u81F4\uFF08agent-loop \u4E0E system-prompt \u4E0D\u540C\u7248\uFF09\uFF1A\u4ECD\u6309\u8865\u4E01\u8868\u5199\u5165\uFF0C\u9010\u6761\u72B6\u6001\u4E3A\u51C6\uFF1B\u5EFA\u8BAE\u4FEE\u597D\u5B89\u88C5\u3002",
+  "diagnostic.missing": "\u672A\u5B9A\u4F4D\u5230\u5BBF\u4E3B\u76EE\u5F55\u3002\u8BF7\u5728\u8BCA\u65AD\u4E2D\u6838\u5BF9\u684C\u9762\u53D1\u884C\u65B9\u5F0F\u3001\u8FD0\u884C\u5165\u53E3\u548C profile\u3002Tauri \u6258\u7BA1\u6838\u5FC3\u4E0E Electron \u5F52\u6863\u4F7F\u7528\u4E0D\u540C\u5E03\u5C40\u3002",
+  "diagnostic.unknown": "\u5BBF\u4E3B\u7EC4\u4EF6\u7248\u672C\u672A\u6838\u5B9E\u3002\u8BF7\u67E5\u770B agent-loop \u4E0E system-prompt \u7684\u9010\u9879\u7248\u672C\u3002",
+  "diagnostic.qualified": "DSH {version}\uFF1A\u9010\u6761\u8865\u4E01\u951A\u70B9\u5DF2\u56DE\u5F52\u9A8C\u8BC1\uFF0C\u53EF\u76F4\u63A5\u5E94\u7528\uFF1B\u5199\u5165\u524D\u81EA\u52A8\u5907\u4EFD\u3002",
+  "diagnostic.kernel": "DSH {version} \u5185\u6838\u7248\u672C\u5DF2\u9010\u6761\u56DE\u5F52\uFF1B\u4F46 {family} \u5BBF\u4E3B\u5BB6\u65CF\u7684\u6574\u4F53\u5B89\u88C5\u4E0E\u6362\u5305\u8DEF\u5F84\u5C1A\u672A\u9A8C\u8BC1\uFF0C\u4E0D\u4F5C\u4E3A\u5DF2\u56DE\u5F52\u7248\u672C\u62A5\u544A\u3002\u4ECD\u53EF\u5E94\u7528\uFF0C\u5199\u5165\u524D\u5907\u4EFD\uFF0C\u7ED3\u679C\u4EE5\u9010\u6761\u8BCA\u65AD\u4E3A\u51C6\u3002",
+  "diagnostic.untested": "DSH {version} \u672A\u5728\u5DF2\u9A8C\u8BC1\u6E05\u5355\u5185\uFF1A\u4ECD\u53EF\u5E94\u7528\uFF0C\u5199\u5165\u524D\u5907\u4EFD\uFF0C\u5E94\u7528\u540E\u8BF7\u770B\u9010\u6761\u8BCA\u65AD\u786E\u8BA4\u951A\u70B9\u662F\u5426\u6F02\u79FB\u3002",
+  "diagnostic.cliError": "DSH {version} \u7684 Web CLI \u7248\u672C\u672A\u6838\u5B9E\uFF08{reason}\uFF09\u3002\u8BF7\u6838\u5BF9\u5F53\u524D\u542F\u52A8\u76EE\u5F55\u7684 @deepseek-ai/dsh \u5305\u3002",
+  "diagnostic.cliMismatch": "DSH {version} \u7684 Web CLI \u7248\u672C\u4E3A {cli}\uFF0C\u4E0E\u7EC4\u4EF6\u4E0D\u4E00\u81F4\u3002\u8BF7\u6838\u5BF9\u5F53\u524D\u542F\u52A8\u76EE\u5F55\u7684 @deepseek-ai/dsh \u5305\u3002",
+  "diagnostic.wrongPackage": "\u5305\u540D\u4E0D\u5339\u914D",
+  "diagnostic.noVersion": "\u7F3A\u5C11\u7248\u672C\u53F7",
+  "diagnostic.incomplete": "\u540C\u7EA7 dsh \u5305\u4E0D\u5B8C\u6574",
+  "diagnostic.unknownVersion": "\u7F3A\u5931/\u672A\u77E5",
+  "diagnostic.sealedMixed": "\u5DF2\u5B9A\u4F4D\u5F52\u6863\u4E2D\u7684\u5BBF\u4E3B\uFF1B\u7EC4\u4EF6\u7248\u672C\uFF1Aagent-loop {agent}\uFF0Csystem-prompt {prompt}\uFF08\u7248\u672C\u4E0D\u4E00\u81F4\uFF09\u3002\u5C1A\u672A\u89E3\u5305\uFF0C\u4E0D\u80FD\u76F4\u63A5\u5199\u5F52\u6863\uFF1B\u5B89\u88C5\u63D2\u4EF6\u4E0D\u4EE3\u8868\u5BBF\u4E3B\u6539\u52A8\u5DF2\u751F\u6548\u3002",
+  "diagnostic.sealed": "\u5DF2\u5B9A\u4F4D\u5F52\u6863\u4E2D\u7684\u5BBF\u4E3B\uFF1B\u7EC4\u4EF6\u7248\u672C\uFF1Aagent-loop {agent}\uFF0Csystem-prompt {prompt}\u3002\u5C1A\u672A\u89E3\u5305\uFF0C\u4E0D\u80FD\u76F4\u63A5\u5199\u5F52\u6863\uFF1B\u5B89\u88C5\u63D2\u4EF6\u4E0D\u4EE3\u8868\u5BBF\u4E3B\u6539\u52A8\u5DF2\u751F\u6548\u3002",
+  "diagnostic.directory": "\u684C\u9762\u5F52\u6863 app.asar \u662F\u76EE\u5F55\uFF0C\u65E0\u6CD5\u6838\u5B9E\u684C\u9762\u5916\u58F3\u3002\u8BF7\u6838\u5BF9 DSH \u5B89\u88C5\u8DEF\u5F84\u548C\u5B89\u88C5\u5305\uFF1A{path}",
+  "diagnostic.unreadable": "\u78C1\u76D8\u5E03\u5C40\u8BFB\u53D6\u5931\u8D25\uFF1B\u4E0D\u80FD\u786E\u8BA4\u5F53\u524D\u8FD0\u884C\u7248\u672C\u3002",
+  "diagnostic.different": "\u5F53\u524D\u670D\u52A1\u5165\u53E3\u4E0E\u6240\u9009\u76EE\u6807\u5B89\u88C5\u4E0D\u540C\uFF1B\u4E0D\u80FD\u7528\u6B64\u8FDB\u7A0B\u8BC1\u660E\u76EE\u6807\u5DF2\u52A0\u8F7D\u3002",
+  "diagnostic.target": "\u5DF2\u53D6\u5F97\u5F53\u524D\u670D\u52A1\u5165\u53E3\uFF0C\u4F46\u6240\u9009\u76EE\u6807\u5B89\u88C5\u5C1A\u672A\u5B9A\u4F4D\uFF1B\u65E0\u6CD5\u5224\u65AD\u662F\u5426\u4E3A\u540C\u4E00\u5B9E\u4F8B\u3002",
+  "diagnostic.runtime": "\u672A\u53D6\u5F97\u5F53\u524D\u670D\u52A1\u7684\u684C\u9762\u5165\u53E3\u8BC1\u636E\uFF1B\u5F52\u6863\u662F\u5426\u5B58\u5728\u3001\u78C1\u76D8\u5199\u5165\u8BA1\u6570\u5747\u4E0D\u80FD\u8BC1\u660E\u5DF2\u52A0\u8F7D\u3002",
+  "diagnostic.archive": "\u5F53\u524D\u670D\u52A1\u542F\u52A8\u5165\u53E3\u6307\u5411 app.asar\uFF1B\u6B64\u8BC1\u636E\u4E0D\u7B49\u4E8E\u78C1\u76D8\u76EE\u5F55\u5185\u5BB9\u5DF2\u52A0\u8F7D\u3002",
+  "diagnostic.unpacked": "\u5F53\u524D\u670D\u52A1\u542F\u52A8\u5165\u53E3\u6307\u5411\u89E3\u5305\u76EE\u5F55\uFF1B\u5165\u53E3\u4F4D\u7F6E\u4E0D\u80FD\u8BC1\u660E\u4E4B\u540E\u5199\u5165\u7684\u5185\u5BB9\u5DF2\u91CD\u65B0\u52A0\u8F7D\u3002",
+  "diagnostic.junction": "\u68C0\u6D4B\u5230\u65E7 app/runtime \u8054\u63A5\u3002\u8BF7\u5148\u91CD\u65B0\u5E94\u7528\u5E76\u786E\u8BA4\u8054\u63A5\u5DF2\u79FB\u9664\uFF0C\u518D\u5347\u7EA7 Windows \u684C\u9762\u7AEF\uFF0C\u4EE5\u514D\u65B0\u7248 runtime \u88AB\u6E05\u7A7A\u3002",
+  "diagnostic.junctionError": "\u65E0\u6CD5\u68C0\u67E5 app/runtime \u8054\u63A5 {detail}",
+  "diagnostic.notDir": "{dir} \u4E0D\u662F\u76EE\u5F55",
+  "diagnostic.notFound": "{dir} \u672A\u627E\u5230",
+  "diagnostic.read": "{dir} \u65E0\u6CD5\u8BFB\u53D6 ({code})",
+  "diagnostic.tauriCli": "Tauri Desktop\uFF1A\u5F53\u524D\u8FD0\u884C\u65F6\u672A\u80FD\u6838\u5B9E\u5F52\u6863\u4E2D\u7684 DSH CLI\uFF0C\u8BF7\u67E5\u770B\u8BCA\u65AD\u9519\u8BEF\u3002 \u6B64\u8BCA\u65AD\u4EC5\u8BFB\u53D6\u5F53\u524D\u5165\u53E3\uFF0C\u4E0D\u6267\u884C\u6362\u5305\u3002",
+  "diagnostic.tauriRead": "Tauri Desktop\uFF1A\u8BFB\u53D6\u5F52\u6863\u5931\u8D25\u3002 \u6B64\u8BCA\u65AD\u4EC5\u8BFB\u53D6\u5F53\u524D\u5165\u53E3\uFF0C\u4E0D\u6267\u884C\u6362\u5305\u3002",
+  "diagnostic.tauriMissing": "Tauri Desktop\uFF1A\u5165\u53E3\u5BF9\u5E94\u7684\u5F52\u6863\u6587\u4EF6\u672A\u627E\u5230\u3002 \u6B64\u8BCA\u65AD\u4EC5\u8BFB\u53D6\u5F53\u524D\u5165\u53E3\uFF0C\u4E0D\u6267\u884C\u6362\u5305\u3002",
+  "diagnostic.tauriDifferent": "Tauri Desktop\uFF1A\u6240\u9009\u5BBF\u4E3B\u4E0E\u5F53\u524D\u8FDB\u7A0B\u5165\u53E3\u4E0D\u540C\u3002 \u6B64\u8BCA\u65AD\u4EC5\u8BFB\u53D6\u5F53\u524D\u5165\u53E3\uFF0C\u4E0D\u6267\u884C\u6362\u5305\u3002",
+  "diagnostic.tauriVerified": "Tauri Desktop\uFF1A\u5DF2\u6838\u5B9E\u6258\u7BA1\u5F52\u6863\u5185\u7684 DSH {version} \u548C CLI \u5165\u53E3\u3002 \u6B64\u8BCA\u65AD\u4EC5\u8BFB\u53D6\u5F53\u524D\u5165\u53E3\uFF0C\u4E0D\u6267\u884C\u6362\u5305\u3002",
   "page.tab.status": "\u72B6\u6001",
   "page.description.status": "\u5BBF\u4E3B\u517C\u5BB9\u3001\u8865\u4E01\u3001\u7834\u7532\u81EA\u68C0",
   "page.tab.presets": "\u9884\u8BBE",
@@ -11899,6 +11954,46 @@ var zh = {
   "updch.state.token.off": "\u672A\u914D\u7F6E GitHub \u5BC6\u94A5"
 };
 var panelEn = {
+  "diagnostic.invalidJson": "Invalid package.json",
+  "diagnostic.readFailed": "Read failed",
+  "diagnostic.network": "Cannot reach the API. Check that DSH is running, then press Ctrl+F5",
+  "diagnostic.changed": "The pause status has changed. Refresh and try again.",
+  "diagnostic.unfinished": "The previous pause did not finish. Retry a full pause first.",
+  "diagnostic.session": "Invalid session ID.",
+  "diagnostic.mode": "Allowed modes are {modes}.",
+  "diagnostic.setting": "Unsupported compaction setting.",
+  "diagnostic.paused": "Purge is paused. Check its status in the panel.",
+  "diagnostic.mixed": "The agent-loop and system-prompt versions differ. The patch list still applies. Check each result and repair the installation.",
+  "diagnostic.missing": "Host directory not found. Check the desktop distribution, entry point and profile in diagnostics. Tauri and Electron use different layouts.",
+  "diagnostic.unknown": "Host component versions are unverified. Check the individual agent-loop and system-prompt versions.",
+  "diagnostic.qualified": "DSH {version} passed regression tests for each patch anchor. You can apply now. A backup is created automatically before writing.",
+  "diagnostic.kernel": "The DSH {version} core passed regression tests. Installation and archive replacement for {family} remain unverified. You can still apply with an automatic backup. Check each diagnostic result.",
+  "diagnostic.untested": "DSH {version} is outside the verified list. You can still apply with an automatic backup. Check each diagnostic for anchor drift afterward.",
+  "diagnostic.cliError": "Could not verify the Web CLI version for DSH {version} ({reason}). Check @deepseek-ai/dsh in the launch directory.",
+  "diagnostic.cliMismatch": "Web CLI {cli} does not match the DSH {version} components. Check @deepseek-ai/dsh in the launch directory.",
+  "diagnostic.wrongPackage": "Package name mismatch",
+  "diagnostic.noVersion": "Missing version number",
+  "diagnostic.incomplete": "Incomplete sibling dsh package",
+  "diagnostic.unknownVersion": "missing or unknown",
+  "diagnostic.sealedMixed": "Found the archived host. Versions differ between agent-loop {agent} and system-prompt {prompt}. The archive must be unpacked before writing. Installing the plugin does not confirm that host changes took effect.",
+  "diagnostic.sealed": "Found the archived host with agent-loop {agent} and system-prompt {prompt}. The archive must be unpacked before writing. Installing the plugin does not confirm that host changes took effect.",
+  "diagnostic.directory": "app.asar is a directory. The desktop shell could not be verified. Check the DSH installation path and package at {path}",
+  "diagnostic.unreadable": "Could not read the disk layout or verify the running version.",
+  "diagnostic.different": "The running service uses a different installation. This process cannot confirm that the selected installation was loaded.",
+  "diagnostic.target": "The service entry point is known, but the selected installation was not found. The instance match is unknown.",
+  "diagnostic.runtime": "The desktop entry point is unknown. Neither archive presence nor disk write counts confirm what was loaded.",
+  "diagnostic.archive": "The service starts from app.asar. This does not confirm that files from the unpacked directory were loaded.",
+  "diagnostic.unpacked": "The service starts from the unpacked directory. This does not confirm that later changes were reloaded.",
+  "diagnostic.junction": "Legacy app/runtime junction detected. Reapply and confirm its removal before upgrading Windows Desktop to avoid losing the new runtime.",
+  "diagnostic.junctionError": "Could not check the app/runtime junction ({detail}).",
+  "diagnostic.notDir": "{dir} is not a directory.",
+  "diagnostic.notFound": "{dir} was not found.",
+  "diagnostic.read": "Cannot read {dir} ({code}).",
+  "diagnostic.tauriCli": "Tauri Desktop: Could not verify the archived DSH CLI. Check diagnostic errors. This read-only check inspects the current entry point and does not replace the archive.",
+  "diagnostic.tauriRead": "Tauri Desktop: Could not read the archive. This read-only check inspects the current entry point and does not replace the archive.",
+  "diagnostic.tauriMissing": "Tauri Desktop: The archive for this entry point was not found. This read-only check inspects the current entry point and does not replace the archive.",
+  "diagnostic.tauriDifferent": "Tauri Desktop: The selected host differs from the current process entry point. This read-only check inspects the current entry point and does not replace the archive.",
+  "diagnostic.tauriVerified": "Tauri Desktop: Verified DSH {version} and the CLI entry point in the managed archive. This read-only check inspects the current entry point and does not replace the archive.",
   "page.tab.status": "Status",
   "page.description.status": "Host compatibility, patches and self-checks",
   "page.tab.presets": "Presets",
@@ -12666,6 +12761,75 @@ var en = {
   "updch.state.token.on": "GitHub token configured",
   "updch.state.token.off": "No GitHub token configured"
 };
+var diagnosticKeys = Object.keys(panelZh).filter(
+  (key) => key.startsWith("diagnostic.")
+);
+var exactDiagnostics = /* @__PURE__ */ new Map();
+var diagnosticPatterns = [];
+var diagnosticFields = {
+  dir: "runtime/(?:cli/)?bin",
+  code: "[A-Za-z0-9_-]+",
+  modes: "[a-z_]+(?:\\|[a-z_]+)*",
+  path: "[\\s\\S]+",
+  detail: "[\\s\\S]+",
+  reason: "[\\s\\S]+",
+  agent: "(?:\u7F3A\u5931/\u672A\u77E5|[\\w.+-]+)",
+  prompt: "(?:\u7F3A\u5931/\u672A\u77E5|[\\w.+-]+)"
+};
+for (const key of diagnosticKeys) {
+  const template = panelZh[key];
+  if (!template.includes("{")) {
+    exactDiagnostics.set(template, key);
+    continue;
+  }
+  const parts = template.split(/\{(\w+)\}/);
+  const source = parts.map((part, i) => {
+    if (i % 2 === 0) return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return "(?<" + part + ">" + (diagnosticFields[part] ?? "[\\w.+-]+") + ")";
+  }).join("");
+  diagnosticPatterns.push([key, new RegExp("^" + source + "$")]);
+}
+var cliReasons = /* @__PURE__ */ new Set([
+  "diagnostic.invalidJson",
+  "diagnostic.readFailed",
+  "diagnostic.wrongPackage",
+  "diagnostic.noVersion",
+  "diagnostic.incomplete"
+]);
+function diagnosticPart(message) {
+  const exact = exactDiagnostics.get(message);
+  if (exact) return translate(exact);
+  for (const [key, pattern] of diagnosticPatterns) {
+    const params = pattern.exec(message)?.groups;
+    if (!params) continue;
+    const reasonKey = exactDiagnostics.get(params.reason);
+    if (cliReasons.has(reasonKey)) params.reason = translate(reasonKey);
+    for (const field of ["agent", "prompt"]) {
+      if (params[field] === panelZh["diagnostic.unknownVersion"])
+        params[field] = translate("diagnostic.unknownVersion");
+    }
+    return translate(key, params);
+  }
+}
+var layoutKeys = /* @__PURE__ */ new Set([
+  "diagnostic.unreadable",
+  "diagnostic.different",
+  "diagnostic.target",
+  "diagnostic.runtime",
+  "diagnostic.archive",
+  "diagnostic.unpacked"
+]);
+function diagnosticText(message) {
+  if (typeof message !== "string") return message;
+  const parts = message.split(
+    / (?=runtime\/(?:cli\/)?bin |检测到旧 app\/runtime |无法检查 app\/runtime )/
+  );
+  if (parts.length > 1 && layoutKeys.has(exactDiagnostics.get(parts[0]))) {
+    const translated = parts.map(diagnosticPart);
+    return translated.includes(void 0) ? message : translated.join(" ");
+  }
+  return diagnosticPart(message) ?? message;
+}
 
 // src/components/auth.js
 var AUTH_LEGAL_HTML = `<h3>Strict Legal Disclaimer and Compliant Use Statement</h3>\r
@@ -13875,6 +14039,7 @@ function InjectSettings() {
   const [layered, setLayered] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const lastSavedSessions = useRef("");
+  const revision = useRef();
   const setters = {
     setEnabled,
     setSessionsText,
@@ -13904,6 +14069,7 @@ function InjectSettings() {
   function verifiedConfig(result) {
     if (result?.ok !== true || typeof result.config?.enabled !== "boolean")
       throw new Error(result?.error || t("inject.invalid"));
+    revision.current = result.config.revision;
     return result.config;
   }
   async function save(patch) {
@@ -13913,7 +14079,7 @@ function InjectSettings() {
       const d = await apiJson("/dsh-purge/inject-config", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(patch)
+        body: JSON.stringify({ ...patch, expectedRevision: revision.current })
       });
       const confirmed = verifiedConfig(d);
       for (const field of ["excludeProviders", "excludeModels"]) {
@@ -14289,7 +14455,7 @@ function ActiveSessionInfo({ sessionId }) {
   return h(
     "p",
     { className: "dshpp-cg-note", role: "status" },
-    error || pressureText(data?.pressure) || translate("compact.noEstimate"),
+    diagnosticText(error) || pressureText(data?.pressure) || translate("compact.noEstimate"),
     data?.mode === "fallback" && !data.fallbackAvailable && data.presetSupport === false ? translate("compact.native") : null,
     explanation
   );
@@ -14335,7 +14501,7 @@ function CompactionGuardSection({ active, children }) {
     (error || failure || data?.warning) && h(
       "p",
       { role: "alert", className: "dshpp-cg-error" },
-      failure || error || data.warning,
+      diagnosticText(failure || error || data.warning),
       " ",
       h(
         Btn,
@@ -17709,7 +17875,7 @@ function StatusStrip({ info }) {
       h(
         HelpTip,
         { title: t("page.compatHelp") },
-        compat.message || t("page.compatHint")
+        diagnosticText(compat.message) || t("page.compatHint")
       )
     ),
     h(
@@ -17771,11 +17937,11 @@ function LayoutNotice({ info }) {
     return h(
       "p",
       { className: "dshpp-note", role: "status" },
-      info.host_layout.note
+      diagnosticText(info.host_layout.note)
     );
   }
   const sealed = info.asar_still_sealed === true;
-  const note = info.host_layout?.note || t("page.archiveUnknown");
+  const note = diagnosticText(info.host_layout?.note) || t("page.archiveUnknown");
   const phase = info.asar_handoff?.phase;
   const retry = info.paused || info.runtime_only || info.resume_restart_required ? t("page.checkHost") : t("page.retry");
   const action = {

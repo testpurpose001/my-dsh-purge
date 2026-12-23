@@ -64,6 +64,7 @@ export function InjectSettings() {
   const [attempt, setAttempt] = useState(0);
   // Remember the last successfully written list values so no-change blurs do not trigger Loader coordination.
   const lastSavedSessions = useRef("");
+  const revision = useRef();
 
   const setters = {
     setEnabled,
@@ -98,6 +99,7 @@ export function InjectSettings() {
   function verifiedConfig(result) {
     if (result?.ok !== true || typeof result.config?.enabled !== "boolean")
       throw new Error(result?.error || t("inject.invalid"));
+    revision.current = result.config.revision;
     return result.config;
   }
 
@@ -108,7 +110,7 @@ export function InjectSettings() {
       const d = await apiJson("/dsh-purge/inject-config", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(patch),
+        body: JSON.stringify({ ...patch, expectedRevision: revision.current }),
       });
       const confirmed = verifiedConfig(d);
       for (const field of ["excludeProviders", "excludeModels"]) {
