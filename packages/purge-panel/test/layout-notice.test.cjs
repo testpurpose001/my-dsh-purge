@@ -6,7 +6,11 @@ const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { buildSync } = require("esbuild");
 const code = buildSync({
-  entryPoints: [path.join(__dirname, "../src/components/page.js")],
+  stdin: {
+    contents:
+      'export { LayoutNotice, LiangshenNotice } from "./src/components/page.js"; export { en, setTranslate } from "./src/shared/locale.js";',
+    resolveDir: path.join(__dirname, ".."),
+  },
   bundle: true,
   write: false,
   format: "cjs",
@@ -18,15 +22,22 @@ const code = buildSync({
 const sandbox = { module: { exports: {} }, require, console };
 sandbox.exports = sandbox.module.exports;
 vm.runInNewContext(code, sandbox);
-const { LayoutNotice } = sandbox.module.exports;
+const { LayoutNotice, LiangshenNotice, en, setTranslate } =
+  sandbox.module.exports;
+// Simulate an English DSH host: the bound translator reads the "en" table and
+// interpolates {name} placeholders from the call arguments.
+setTranslate((key, values) => {
+  const raw = Object.hasOwn(en, key) ? en[key] : key;
+  if (typeof raw !== "string" || !values) return raw;
+  return raw.replace(/\{(\w+)\}/g, (match, name) =>
+    Object.hasOwn(values, name) ? String(values[name]) : match,
+  );
+});
 test("layout notice never equates a disk archive or absent archive with loaded code", () => {
   const render = (info) =>
     renderToStaticMarkup(React.createElement(LayoutNotice, { info }));
   const legacy = render({ asar_still_sealed: true });
-  assert.match(
-    legacy,
-    /load source of the current process is not yet confirmed/,
-  );
+  assert.match(legacy, /current process source is unknown/);
   assert.doesNotMatch(legacy, /still loads/);
   const unpacked = render({
     asar_still_sealed: false,
@@ -49,7 +60,7 @@ test("layout notice never equates a disk archive or absent archive with loaded c
     },
   });
   assert.match(different, /differs from the selected target install/);
-  assert.match(different, /app\.asar is still present on the target disk/);
+  assert.match(different, /target still contains app\.asar/);
 });
 
 test("unknown, different and unreadable layouts never claim handoff completion", () => {
@@ -72,7 +83,7 @@ test("unknown, different and unreadable layouts never claim handoff completion",
         },
       }),
     );
-    assert.doesNotMatch(html, /swap complete/);
+    assert.doesNotMatch(html, /Archive switch complete/);
     assert.match(html, /183/);
     assert.match(html, /&lt;failure&gt;/);
   }
@@ -94,9 +105,9 @@ test("only a confirmed Web target without desktop evidence or failures gets a ne
   const render = (info) =>
     renderToStaticMarkup(React.createElement(LayoutNotice, { info }));
   const html = render(web);
-  assert.match(html, /not applicable \(web host\)/);
+  assert.match(html, /does not apply to Web hosts/);
   assert.match(html, /unknown_runtime/);
-  assert.doesNotMatch(html, /dshpp-warn|swap complete/);
+  assert.doesNotMatch(html, /dshpp-warn|Archive switch complete/);
   for (const info of [
     { ...web, surface: "desktop" },
     { ...web, desktop_exe: "host.exe" },
@@ -117,7 +128,7 @@ test("only a confirmed Web target without desktop evidence or failures gets a ne
     { ...web, surface: undefined },
   ]) {
     assert.match(render(info), /dshpp-warn/);
-    assert.doesNotMatch(render(info), /not applicable \(web host\)/);
+    assert.doesNotMatch(render(info), /does not apply to Web hosts/);
   }
 });
 
@@ -136,22 +147,22 @@ test("failed archive handoff distinguishes measured startup from unknown entry",
         },
       }),
     );
-    assert.match(result, /Swap did not complete/);
+    assert.match(result, /Switch failed/);
     assert.match(result, /ETIMEDOUT/);
     assert.match(
       result,
       state === "archive_entry"
-        ? /starts from app\.asar/
-        : /Cannot confirm the app\/ changes were loaded/,
+        ? /DSH started from app\.asar/
+        : /Disk writes cannot confirm that changes in app\/ are loaded/,
     );
-    assert.doesNotMatch(result, /archive swap complete/);
+    assert.doesNotMatch(result, /Archive switch complete/);
   }
 });
 
 test("Liangshen drift remains visible alongside a successfully patched copy", () => {
   const render = (liangshen_prompt) =>
     renderToStaticMarkup(
-      React.createElement(sandbox.module.exports.LiangshenNotice, {
+      React.createElement(LiangshenNotice, {
         info: { liangshen_prompt },
       }),
     );
@@ -168,8 +179,8 @@ test("Liangshen drift remains visible alongside a successfully patched copy", ()
       },
     ],
   });
-  assert.match(html, /Filter does not match/);
+  assert.match(html, /Filter mismatch/);
   assert.match(html, /b\/minimal-prompt.mjs/);
   assert.match(html, /&lt;changed&gt;/);
-  assert.match(html, /Written; effective after a restart/);
+  assert.match(html, /Written to disk\. Restart to use it\./);
 });

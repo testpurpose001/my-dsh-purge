@@ -328,8 +328,7 @@ export function PatchGroupSwitches({ state, onSaved }) {
     apiJson("/dsh-purge/boost")
       .then((d) => {
         if (!alive) return;
-        if (!d?.ok)
-          throw Error(d?.error || "Could not read the context settings");
+        if (!d?.ok) throw Error(d?.error || t("page.contextError"));
         setFlags({
           contextManagement: d.contextManagement === true,
         });

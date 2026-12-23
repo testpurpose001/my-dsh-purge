@@ -172,13 +172,17 @@ vm.runInNewContext(fs.readFileSync(process.env.PANEL_CLIENT, "utf8"), sandbox);
 const ctx = {
   locale: {
     register: (_, v) => {
-      dict = v.zh;
+      // The fork ships English labels; an English DSH host binds the en dictionary.
+      dict = v.en || v.zh;
       return () => {};
     },
-    bind:
-      () =>
-      (k, args = {}) =>
-        String(dict[k] || k).replace(/\{(\w+)\}/g, (_, n) => args[n] ?? ""),
+    bind: () => (k, args) => {
+      const raw = Object.hasOwn(dict, k) ? dict[k] : k;
+      if (typeof raw !== "string" || !args) return raw;
+      return raw.replace(/\{(\w+)\}/g, (match, name) =>
+        Object.hasOwn(args, name) ? String(args[name]) : match,
+      );
+    },
   },
   effect: (fn) => {
     try {
@@ -249,13 +253,13 @@ const visible = (tree) => textOf(tree.toJSON());
   const page = await mount(React.createElement(pageSeat.body));
   const fallback = () =>
     page.root.findByProps({
-      "aria-label": "Auto-fallback (local)",
+      "aria-label": "Automatic local fallback",
       role: "switch",
     });
   const observe = () =>
     page.root
       .findAllByType("label")
-      .find((x) => textOf(x).includes("Only record compaction failures"))
+      .find((x) => textOf(x).includes("Log compaction failures only"))
       .findByType("input");
   const toggle = async (control) => {
     await act(async () => {
@@ -270,27 +274,25 @@ const visible = (tree) => textOf(tree.toJSON());
   assert(!visible(page).includes("HANDOFF"));
   const advanced = page.root
     .findAllByType("details")
-    .find((el) => textOf(el).includes("Only record compaction failures"));
+    .find((el) => textOf(el).includes("Log compaction failures only"));
   assert(
-    advanced &&
-      !advanced.props.open &&
-      textOf(advanced).includes("Advanced options"),
+    advanced && !advanced.props.open && textOf(advanced).includes("Advanced"),
   );
   await toggle(observe());
   assert.equal(guardState.mode, "observe");
   assert(visible(page).includes("content_filter"));
   assert(visible(page).includes("1.5 s"));
-  assert(visible(page).includes("steps 3"));
-  await toggle(button(page.root, "Clear this record"));
+  assert(visible(page).includes("Steps 3"));
+  await toggle(button(page.root, "Clear this entry"));
   assert.equal(guardState.sessions.length, 0);
   guardState.pressure = { used: 9200, limit: 10000 };
   await toggle(fallback());
   assert.equal(guardState.mode, "fallback");
   assert.equal(observe().props.checked, false);
-  assert(visible(tree).includes("Latest context estimate: 92% used"));
+  assert(visible(tree).includes("Latest estimate · 92% used"));
   await toggle(fallback());
   assert.equal(guardState.mode, "off");
-  assert(!visible(tree).includes("Latest context estimate: 92% used"));
+  assert(!visible(tree).includes("Latest estimate · 92% used"));
   assert.deepEqual(
     writes.map((x) => x.body.op),
     ["mode", "reset", "mode", "mode"],

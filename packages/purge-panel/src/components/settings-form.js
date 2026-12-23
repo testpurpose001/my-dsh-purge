@@ -611,7 +611,7 @@ export function PurgifySection({
                 setNotice({
                   kind: "ok",
                   source: "handoff",
-                  text: "Patches are written to disk; the current process has not loaded them yet. The repack helper is waiting for you to quit completely (⌘Q on macOS, quit from the system tray on Windows). Reopen DSH manually once the repack is finished — it will not restart automatically.",
+                  text: t("panel.switchCheck"),
                 });
                 setAskRestart(false);
                 refreshStatus();
@@ -674,7 +674,7 @@ export function PurgifySection({
         rejectNeedPrompt(t);
         return;
       }
-      if (!d || !d.ok) throw new Error((d && d.error) || "Save failed");
+      if (!d || !d.ok) throw new Error((d && d.error) || t("panel.saveError"));
       const unchanged = readPromptBox() === content;
       if (unchanged && typeof d.content === "string") {
         overrideRef.current = d.content;
@@ -682,9 +682,7 @@ export function PurgifySection({
       }
       setNotice({
         kind: "ok",
-        text: unchanged
-          ? t("saved.override")
-          : "Saved the submitted version; the current edits are not saved yet.",
+        text: unchanged ? t("saved.override") : t("panel.editsPending"),
       });
     } catch (e) {
       if (ticket === actionTicket.current)
@@ -706,7 +704,7 @@ export function PurgifySection({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ content }),
       });
-      if (!d || !d.ok) throw new Error((d && d.error) || "Save failed");
+      if (!d || !d.ok) throw new Error((d && d.error) || t("panel.saveError"));
       const unchanged = ownRef.current === content;
       if (unchanged && typeof d.content === "string") {
         ownRef.current = d.content;
@@ -715,7 +713,7 @@ export function PurgifySection({
       setNotice({
         kind: "ok",
         text: !unchanged
-          ? "Saved the submitted version; the current edits are not saved yet."
+          ? t("panel.editsPending")
           : d.dropped > 0
             ? t("saved.own.dropped", { n: d.dropped })
             : t("saved.own"),
@@ -757,9 +755,7 @@ export function PurgifySection({
         }
         setNotice({
           kind: "ok",
-          text: unchanged
-            ? tr("saved.restoreInject")
-            : "Restored the defaults; the current edits are not saved yet.",
+          text: unchanged ? tr("saved.restoreInject") : t("panel.resetPending"),
         });
       })
       .catch((e) => {
@@ -1069,9 +1065,7 @@ export function PurgifySection({
         ? h(
             "p",
             { className: "dshpp-status-note" },
-            sealedReady
-              ? "Host not unpacked yet: click Apply"
-              : t("metric.unlocated"),
+            sealedReady ? t("panel.sealed") : t("metric.unlocated"),
           )
         : null,
       limited &&
@@ -1200,33 +1194,33 @@ export function PurgifySection({
             "strong",
             null,
             s.preset_mode === "invalid"
-              ? "Preset configuration is invalid; session features are paused"
-              : "Allowlist mode · " + s.preset_count + " presets selected",
+              ? t("panel.invalidScope")
+              : t("panel.selected", { n: s.preset_count }),
           ),
           h(
             "p",
             null,
             s.shared_patch_error ||
               (s.shared_patch_detected
-                ? "Old shared patches were detected. Open the Presets tab, press “Save and apply”, then restart DSH as prompted."
+                ? t("panel.legacy")
                 : s.preset_restart_required
-                  ? "Saved, waiting for a restart. Quit DSH completely and reopen it; the current process may still be using the old patches."
-                  : "Presets that are not selected use native session behaviour. Restored files take effect after you quit DSH completely and reopen it."),
+                  ? t("panel.restart")
+                  : t("panel.native")),
           ),
           h(
             "p",
             null,
-            s.session_log_exclusion
-              ? "Log exclusion is registered. Requests that match the allowlist carry no session log; other requests follow the DSH settings."
-              : "No session-log exclusion service was detected. Check the DSH log-upload settings.",
+            s.session_log_exclusion ? t("panel.logs") : t("panel.noLogs"),
           ),
           s.shell_patches?.length > 0 &&
             h(
               "p",
               null,
-              "Desktop shell fixes kept · " +
-                s.shell_patches.map((id) => "#" + id).join(", ") +
-                "; shared by every preset.",
+              t("panel.shell", {
+                patches: s.shell_patches
+                  .map((id) => "#" + id)
+                  .join(t("panel.shellSeparator")),
+              }),
             ),
         ),
       !limited && !scoped && h(PatchHealth, { state: s }),
@@ -1407,7 +1401,7 @@ export function PurgifySection({
       h("textarea", {
         className: "dshpp-area",
         ref: promptAreaRef,
-        "aria-label": "Prompt content",
+        "aria-label": t("panel.content"),
         disabled: !overrideLoaded,
         value: override,
         onChange: (e) => {
@@ -1457,7 +1451,7 @@ export function PurgifySection({
       ),
       h("textarea", {
         className: "dshpp-area",
-        "aria-label": "Server list",
+        "aria-label": t("panel.servers"),
         disabled: !ownLoaded,
         value: ownServers,
         onChange: (e) => {

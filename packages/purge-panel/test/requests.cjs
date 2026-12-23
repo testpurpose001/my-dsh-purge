@@ -111,13 +111,17 @@ vm.runInNewContext(
 const ctx = {
   locale: {
     register: (_, v) => {
-      dict = v.zh;
+      // The fork ships English labels; an English DSH host binds the en dictionary.
+      dict = v.en || v.zh;
       return () => {};
     },
-    bind:
-      () =>
-      (k, args = {}) =>
-        String(dict[k] || k).replace(/\{(\w+)\}/g, (_, n) => args[n] ?? ""),
+    bind: () => (k, args) => {
+      const raw = Object.hasOwn(dict, k) ? dict[k] : k;
+      if (typeof raw !== "string" || !args) return raw;
+      return raw.replace(/\{(\w+)\}/g, (match, name) =>
+        Object.hasOwn(args, name) ? String(args[name]) : match,
+      );
+    },
   },
   effect: (fn) => {
     const dispose = fn();
@@ -179,7 +183,7 @@ const body = pageSeat.body;
   const btn = (text) =>
     tree.root.findAllByType("button").find((x) => x.children.join("") === text);
   assert.equal(
-    area("Prompt content").props.disabled,
+    area("Prompt text").props.disabled,
     true,
     "Initial loading must not overwrite editable input",
   );
@@ -187,11 +191,11 @@ const body = pageSeat.body;
     resolveGet(reply(responses["/dsh-purge/override"]));
     await flush();
   });
-  assert.equal(area("Prompt content").props.disabled, false);
+  assert.equal(area("Prompt text").props.disabled, false);
   fetchHook = null;
   await act(async () => {
-    btn("Prompt").props.onClick();
-    area("Prompt content").props.onChange({ target: { value: "first draft" } });
+    btn("Prompts").props.onClick();
+    area("Prompt text").props.onChange({ target: { value: "first draft" } });
   });
   let resolvePost;
   fetchHook = (path, init) =>
@@ -202,27 +206,27 @@ const body = pageSeat.body;
       : null;
   const before = writes.length;
   await act(async () => {
-    btn("保存").props.onClick();
-    btn("保存").props.onClick();
+    btn("Save").props.onClick();
+    btn("Save").props.onClick();
     await flush();
   });
   assert.equal(writes.length, before + 1, "Duplicate save must be coalesced");
-  assert.equal(btn("保存").props.disabled, true);
+  assert.equal(btn("Save").props.disabled, true);
   await act(async () =>
-    area("Prompt content").props.onChange({ target: { value: "newer draft" } }),
+    area("Prompt text").props.onChange({ target: { value: "newer draft" } }),
   );
   await act(async () => {
     resolvePost(reply({ ok: true, content: "first draft" }));
     await flush();
   });
   assert.equal(
-    area("Prompt content").props.value,
+    area("Prompt text").props.value,
     "newer draft",
     "Slow save response must preserve newer edits",
   );
   assert(
     JSON.stringify(tree.toJSON()).includes(
-      "Saved the submitted version; the current edits are not saved yet.",
+      "Saved the submitted version. More recent edits are unsaved.",
     ),
   );
   fetchHook = (path, init) =>
@@ -230,11 +234,11 @@ const body = pageSeat.body;
       ? reply({ ok: true, content: "bad response" }, 500)
       : null;
   await act(async () => {
-    btn("保存").props.onClick();
+    btn("Save").props.onClick();
     await flush();
   });
   assert.equal(
-    area("Prompt content").props.value,
+    area("Prompt text").props.value,
     "newer draft",
     "HTTP error must not apply response data",
   );
@@ -253,12 +257,12 @@ const body = pageSeat.body;
       : null;
   const beforeOwn = writes.length;
   await act(async () => {
-    btn("保存名单").props.onClick();
-    btn("保存名单").props.onClick();
+    btn("Save list").props.onClick();
+    btn("Save list").props.onClick();
     await flush();
   });
   assert.equal(writes.length, beforeOwn + 1);
-  assert.equal(btn("保存名单").props.disabled, true);
+  assert.equal(btn("Save list").props.disabled, true);
   await act(async () =>
     area("Server list").props.onChange({
       target: { value: "newer.example.test" },
@@ -269,7 +273,7 @@ const body = pageSeat.body;
     await flush();
   });
   assert.equal(area("Server list").props.value, "newer.example.test");
-  assert.equal(btn("保存名单").props.disabled, false);
+  assert.equal(btn("Save list").props.disabled, false);
   // A controlled timer fires the actual AbortController timeout; no real waiting.
   fetchHook = (path, init) =>
     init.method === "POST"
@@ -287,7 +291,7 @@ const body = pageSeat.body;
         })
       : null;
   await act(async () => {
-    btn("保存名单").props.onClick();
+    btn("Save list").props.onClick();
     await flush();
   });
   await act(async () => {
@@ -295,7 +299,7 @@ const body = pageSeat.body;
     await flush();
   });
   assert.equal(
-    btn("保存名单").props.disabled,
+    btn("Save list").props.disabled,
     false,
     "Timeout must unlock save",
   );

@@ -206,11 +206,7 @@ export function InjectSettings() {
       ),
     ),
 
-    h(
-      "p",
-      { className: "dshpp-hint" },
-      "To choose the scope by Agent preset, open the Presets tab.",
-    ),
+    h("p", { className: "dshpp-hint" }, t("page.selectScope")),
     h("h4", { style: { margin: "14px 0 6px" } }, t("inject.sessions")),
     h(
       "p",

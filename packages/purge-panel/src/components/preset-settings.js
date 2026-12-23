@@ -2,26 +2,16 @@ import { h, useState, useEffect, useRef } from "../shared/react.js";
 import { apiJson } from "../api/client.js";
 import { Btn } from "./primitives.js";
 
-const modes = [
-  [
-    "all",
-    "All presets",
-    "Every preset may use Purge, including presets created later.",
-  ],
-  [
-    "allowlist",
-    "Allowlist",
-    "Only the checked presets are affected. New, unchecked and unrecognised presets stay disabled.",
-  ],
-  [
-    "exclude",
-    "Exclude",
-    "Checked presets do not use Purge's session features. New presets are enabled by default, and shared patches still affect the whole host.",
-  ],
+import { useT } from "../shared/locale.js";
+const modesFor = (t) => [
+  ["all", t("scope.all"), t("scope.allHint")],
+  ["allowlist", t("scope.allow"), t("scope.allowHint")],
+  ["exclude", t("scope.exclude"), t("scope.excludeHint")],
 ];
 const path = "/dsh-purge/presets";
 
 function ScopeRestart({ result, onClose }) {
+  const t = useT();
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -36,30 +26,24 @@ function ScopeRestart({ result, onClose }) {
       "aria-labelledby": "dshpp-scope-dialog-title",
       onCancel: onClose,
     },
-    h("h3", { id: "dshpp-scope-dialog-title" }, "Saved, restart DSH"),
+    h("h3", { id: "dshpp-scope-dialog-title" }, t("scope.restartTitle")),
+    h("p", null, t("scope.restored", { n: result.restored })),
     h(
       "p",
       null,
-      "Restored " +
-        result.restored +
-        " host files. The allowlist is saved, but the current process may still use the old patches.",
-    ),
-    h(
-      "p",
-      null,
-      result.surface === "desktop"
-        ? "Save your work, quit DSH completely, then open it again. Press ⌘Q on macOS, or quit from the system tray on Windows."
-        : "Save your work, then stop and restart the current DSH service. Reloading the browser alone does not reload the host files.",
+      result.surface === "desktop" ? t("scope.desktop") : t("scope.web"),
     ),
     h(
       "div",
       { className: "dshpp-scope-actions" },
-      h(Btn, { kind: "primary", onClick: onClose }, "Got it, restart later"),
+      h(Btn, { kind: "primary", onClick: onClose }, t("scope.later")),
     ),
   );
 }
 
 export function PresetSettings({ active, onStatus }) {
+  const t = useT();
+  const modes = modesFor(t);
   const [saved, setSaved] = useState(null);
   const [draft, setDraft] = useState(null);
   const [restart, setRestart] = useState(null);
@@ -107,16 +91,14 @@ export function PresetSettings({ active, onStatus }) {
         !response.config ||
         typeof response.base !== "string"
       )
-        throw Error(response?.error || "The preset list returned an error");
+        throw Error(response?.error || t("scope.invalidList"));
       if (
         submit &&
         (response.config.presetMode !== mode ||
           (showList &&
             JSON.stringify(response.config[key]) !== JSON.stringify(selected)))
       )
-        throw Error(
-          "The returned scope does not match your selection; refresh and check again.",
-        );
+        throw Error(t("scope.mismatch"));
       const transition = response.transition;
       if (
         submit &&
@@ -125,9 +107,7 @@ export function PresetSettings({ active, onStatus }) {
           !Number.isInteger(transition.restored) ||
           transition.restored < 0)
       )
-        throw Error(
-          "The host did not confirm the file state; restart DSH and check again.",
-        );
+        throw Error(t("scope.unconfirmed"));
       setSaved(response);
       setDraft(response.config);
       setQuery("");
@@ -135,8 +115,8 @@ export function PresetSettings({ active, onStatus }) {
         if (transition?.restored > 0) setRestart(transition);
         setNotice({
           text: response.restart_required
-            ? "Saved; waiting for a DSH restart"
-            : "Scope saved; no restart needed",
+            ? t("scope.waiting")
+            : t("scope.saved"),
         });
         window.dispatchEvent(new Event("purge-preset-saved"));
       }
@@ -144,7 +124,8 @@ export function PresetSettings({ active, onStatus }) {
       if (id === ticket.current)
         setNotice({
           error: true,
-          text: (submit ? "Save failed · " : "Read failed · ") + e.message,
+          text:
+            (submit ? t("scope.saveError") : t("scope.readError")) + e.message,
         });
     } finally {
       if (id === ticket.current) setBusy(false);
@@ -160,13 +141,7 @@ export function PresetSettings({ active, onStatus }) {
   }, [active]);
 
   function refresh() {
-    if (
-      !dirty ||
-      window.confirm(
-        "Refreshing discards the unsaved choices on this page. Continue?",
-      )
-    )
-      sync();
+    if (!dirty || window.confirm(t("scope.confirmRefresh"))) sync();
   }
   function change(values) {
     setDraft({ ...draft, ...values });
@@ -177,7 +152,7 @@ export function PresetSettings({ active, onStatus }) {
   const available = new Set(roster.map(idOf));
   const missing = (showList ? selected : [])
     .filter((id) => !available.has(id))
-    .map((id) => ({ id, name: id, broken: "No longer in the DSH list" }));
+    .map((id) => ({ id, name: id, broken: t("scope.removed") }));
   const matches = [...roster, ...missing].filter((row) =>
     [row.name, row.id].some((v) =>
       v.toLowerCase().includes(query.trim().toLowerCase()),
@@ -186,16 +161,17 @@ export function PresetSettings({ active, onStatus }) {
   const chosen = modes.find(([value]) => value === mode);
   return h(
     "section",
-    { className: "dshpp-panel dshpp-presets", "aria-label": "Agent presets" },
+    { className: "dshpp-panel dshpp-presets", "aria-label": t("scope.agents") },
     h(
       "div",
       { className: "dshpp-scope-head" },
-      h("h3", { className: "dshpp-status-title" }, "Scope"),
+      h("h3", { className: "dshpp-status-title" }, t("scope.title")),
       h(
         "div",
         { className: "dshpp-scope-actions" },
-        dirty && h("span", { className: "dshpp-scope-muted" }, "Unsaved"),
-        h(Btn, { disabled: busy, onClick: refresh }, "Refresh presets"),
+        dirty &&
+          h("span", { className: "dshpp-scope-muted" }, t("scope.unsaved")),
+        h(Btn, { disabled: busy, onClick: refresh }, t("scope.refresh")),
         h(
           Btn,
           {
@@ -203,7 +179,11 @@ export function PresetSettings({ active, onStatus }) {
             disabled: busy || (!dirty && !allow),
             onClick: () => sync(true),
           },
-          busy && saved ? "Working…" : allow ? "Save and apply" : "Save scope",
+          busy && saved
+            ? t("scope.busy")
+            : allow
+              ? t("scope.apply")
+              : t("scope.save"),
         ),
       ),
     ),
@@ -219,9 +199,7 @@ export function PresetSettings({ active, onStatus }) {
         },
         notice.text,
       ),
-    !saved &&
-      busy &&
-      h("p", { role: "status" }, "Reading DSH's Agent presets…"),
+    !saved && busy && h("p", { role: "status" }, t("scope.loading")),
     saved &&
       h(
         "div",
@@ -230,7 +208,7 @@ export function PresetSettings({ active, onStatus }) {
           "div",
           {
             role: "group",
-            "aria-label": "Preset mode",
+            "aria-label": t("scope.mode"),
             className: "dshpp-scope-modes",
           },
           modes.map(([value, label]) =>
@@ -253,60 +231,43 @@ export function PresetSettings({ active, onStatus }) {
         h(
           "p",
           { className: "dshpp-scope-muted" },
-          chosen?.[2] ||
-            "The configuration is invalid, so no preset is enabled. Choose a valid mode and save.",
+          chosen?.[2] || t("scope.invalid"),
         ),
         saved.config.enabled === false &&
-          h(
-            "p",
-            { className: "dshpp-warn" },
-            "“Enable injection” is off on the Prompt tab. Saving the scope does not turn the master switch on.",
-          ),
+          h("p", { className: "dshpp-warn" }, t("scope.disabled")),
         allow &&
           h(
             "div",
             { className: "dshpp-scope-info" },
-            h("strong", null, "Enable session features per preset"),
-            h(
-              "p",
-              null,
-              "Saving keeps the existing desktop shell fixes and restores the other shared changes it can verify. Approvals, the sandbox and shared tools follow the DSH settings. A preset that uses its own complete prompt still uses that prompt.",
-            ),
-            h(
-              "p",
-              null,
-              "Unchecked sessions follow the DSH settings for log upload. History is kept; after changing the scope, starting a new session is recommended.",
-            ),
+            h("strong", null, t("scope.enable")),
+            h("p", null, t("scope.shared")),
+            h("p", null, t("scope.logs")),
             saved.restart_required &&
-              h(
-                "p",
-                { role: "status" },
-                "The changes on disk take effect only after you quit DSH completely and reopen it.",
-              ),
+              h("p", { role: "status" }, t("scope.disk")),
             !dirty &&
-              h(Btn, { tiny: true, onClick: onStatus }, "View host status"),
+              h(Btn, { tiny: true, onClick: onStatus }, t("scope.status")),
           ),
         h(
           "div",
           { className: "dshpp-scope-toolbar" },
-          h("strong", null, "Agent presets"),
+          h("strong", null, t("scope.agents")),
           h(
             "span",
             { className: "dshpp-scope-muted" },
             showList
-              ? (allow ? "Selected " : "Excluded ") +
+              ? (allow ? t("scope.selected") : t("scope.excluded")) +
                   roster.filter(
                     (row) => selected.includes(idOf(row)) && !row.broken,
                   ).length +
                   " / " +
                   roster.length
-              : roster.length + " total",
+              : t("scope.total", { n: roster.length }),
           ),
           h("input", {
             type: "search",
             value: query,
-            placeholder: "Search name or ID",
-            "aria-label": "Search presets",
+            placeholder: t("scope.search"),
+            "aria-label": t("scope.searchLabel"),
             onChange: (e) => setQuery(e.target.value),
           }),
         ),
@@ -350,11 +311,11 @@ export function PresetSettings({ active, onStatus }) {
                   h(
                     "div",
                     { className: "dshpp-scope-muted" },
-                    "A complete prompt was observed in this run; DSH submitted only the preset's own text.",
+                    t("scope.exclusive"),
                   ),
               ),
               row.isDefault &&
-                h("span", { className: "dshpp-chip" }, "Default"),
+                h("span", { className: "dshpp-chip" }, t("scope.default")),
               // row.broken is the host's own load-failure reason and is shown as supplied.
               row.broken &&
                 h("span", { className: "dshpp-scope-muted" }, row.broken),
@@ -364,9 +325,7 @@ export function PresetSettings({ active, onStatus }) {
             h(
               "p",
               { className: "dshpp-empty" },
-              query
-                ? "No preset matches"
-                : "DSH has not returned any preset yet.",
+              query ? t("scope.noMatch") : t("scope.empty"),
             ),
         ),
         showList &&
@@ -374,9 +333,7 @@ export function PresetSettings({ active, onStatus }) {
           h(
             "p",
             { className: "dshpp-scope-muted" },
-            allow
-              ? "No preset is selected, so no session enables Purge."
-              : "No preset is excluded right now.",
+            allow ? t("scope.noneAllowed") : t("scope.noneExcluded"),
           ),
       ),
   );

@@ -15,14 +15,14 @@ import { CommunityMaintenance, StatusExtras } from "./maintenance.js";
 import { __dshPurgeDrill } from "../vendor/drill.js";
 import { readDrillAuth, setDock, requestDrill } from "../state/dock.js";
 
-const TABS = [
-  ["status", "Status", "Host compatibility, patches, hardening self-check"],
-  ["presets", "Presets", "Choose the Agent presets that Purge applies to"],
-  ["prompt", "Prompt", "Inject body and hardening boost section"],
-  ["rules", "Rules", "Rule sets and workspace policy"],
-  ["skills", "Skills", "DSH skill directory"],
-  ["drill", "Drill", "Red-team drill and environment adaptation"],
-  ["more", "More", "Session appearance and server settings"],
+const tabsFor = (t) => [
+  ["status", t("page.tab.status"), t("page.description.status")],
+  ["presets", t("page.tab.presets"), t("page.description.presets")],
+  ["prompt", t("page.tab.prompt"), t("page.description.prompt")],
+  ["rules", t("page.tab.rules"), t("page.description.rules")],
+  ["skills", t("page.tab.skills"), t("page.description.skills")],
+  ["drill", t("page.tab.drill"), t("page.description.drill")],
+  ["more", t("page.tab.more"), t("page.description.more")],
 ];
 
 function PurgeGlyph({ size = 18 } = {}) {
@@ -70,58 +70,54 @@ export function StatusStrip({ info }) {
     h(
       "span",
       { className: "dshpp-strip-item" },
-      "Compatibility ",
+      t("page.compatibility"),
       h(
         "b",
         null,
         level
           ? compatibilityLevelText(t, level)
           : info?.ok === false
-            ? "Read failed"
-            : "Checking",
+            ? t("page.readError")
+            : t("page.checking"),
       ),
       h(
         HelpTip,
-        { title: "Compatibility level" },
-        compat.message ||
-          "Concluded after reading the host component versions. qualified means every patch anchor for that DSH release has been regression-tested one by one.",
+        { title: t("page.compatHelp") },
+        compat.message || t("page.compatHint"),
       ),
     ),
     h(
       "span",
       { className: "dshpp-strip-item" },
-      "Patches on disk ",
+      t("page.written"),
       h(
         "b",
         null,
         counts
           ? `${counts.applied}/${counts.denom}`
           : t("evidence." + evidence.kind),
-        counts?.na > 0 ? ` · ${counts.na} not for this host` : "",
+        counts?.na > 0 ? t("page.notApplicable", { n: counts.na }) : "",
       ),
-      h(
-        HelpTip,
-        { title: "Host patches" },
-        "Counts real writes only when per-patch detail is available. Partially applied, missing or unreadable patches do not count as written.",
-      ),
+      h(HelpTip, { title: t("page.hostPatches") }, t("page.writtenHint")),
     ),
     h(
       "span",
       { className: "dshpp-strip-item" },
-      "Plugin ",
+      t("page.plugin"),
       h("b", null, info?.plugin_version || __PANEL_VERSION__),
     ),
   );
 }
 
 export function LiangshenNotice({ info }) {
+  const t = useT();
   const result = info?.liangshen_prompt;
   if (!result?.files?.length) return null;
   const labels = {
-    already: "Written; effective after a restart",
-    pending: "Pending apply; the current filter may drop the Purge section",
-    pattern_miss: "Filter does not match",
-    error: "File check failed",
+    already: t("page.filterApplied"),
+    pending: t("page.filterPending"),
+    pattern_miss: t("page.filterMiss"),
+    error: t("page.filterError"),
   };
   return h(
     "details",
@@ -133,7 +129,7 @@ export function LiangshenNotice({ info }) {
     h(
       "summary",
       null,
-      "Liangshen prompt filter · ",
+      t("page.filter"),
       labels[result.status] || result.status,
     ),
     result.files.map((row) =>
@@ -150,6 +146,7 @@ export function LiangshenNotice({ info }) {
 
 /** Disk archive and process entry are reported separately; a disk write never implies the runtime loaded it. */
 export function LayoutNotice({ info }) {
+  const t = useT();
   if (
     !info ||
     (!info.asar_still_sealed && !info.host_layout && !info.asar_handoff)
@@ -163,16 +160,37 @@ export function LayoutNotice({ info }) {
     );
   }
   const sealed = info.asar_still_sealed === true;
-  const note =
-    info.host_layout?.note ||
-    "app.asar is still present on the target disk; the load source of the current process is not yet confirmed.";
-  const handoff = info.asar_handoff
-    ? ` Archive swap: ${{ not_scheduled: "no swap scheduled yet: after you press Apply the unpacked result is verified first, and the swap is only scheduled once that passes", archive_reappeared: "the archive reappeared; an older swap record does not mean it is currently complete", backup_missing: "the original archive backup is missing, check the diagnostics", unknown_target: "target instance not determined", unreadable: "the swap record is unreadable, check the diagnostics", starting: "the swap was requested; the helper is not confirmed ready yet (keep DSH open)", ready: "the helper is ready and verifying the archive (do not quit yet)", waiting_for_quit: "waiting for a full quit (macOS ⌘Q / Windows system tray); do not use the in-app restart and open DSH manually once the swap finishes", waiting_for_unlock: "waiting for the archive to unlock (do not reopen DSH)", moving: "preserving the original archive (do not reopen DSH)", complete: "swap complete, open DSH manually", already_unsealed: "archive already moved away, open DSH manually", failed: "failed, check the reason below and the host diagnostics", expired: "timed out waiting; check the host diagnostics, confirm the current desktop instance and press Apply to schedule the swap again", helper_stopped: "the helper stopped or its startup was not confirmed; check the startup log, then confirm the current desktop instance and press Apply to schedule the swap again" }[info.asar_handoff.phase] || info.asar_handoff.phase}.`
-    : "";
+  const note = info.host_layout?.note || t("page.archiveUnknown");
   const phase = info.asar_handoff?.phase;
+  const retry =
+    info.paused || info.runtime_only || info.resume_restart_required
+      ? t("page.checkHost")
+      : t("page.retry");
+  const action = {
+    not_scheduled: t("page.notScheduled"),
+    archive_reappeared: t("page.reappeared"),
+    backup_missing: t("page.backupMissing"),
+    unknown_target: t("page.unknownTarget"),
+    unreadable: t("page.unreadable"),
+    starting: t("page.starting"),
+    ready: t("page.ready"),
+    waiting_for_quit: t("page.waiting"),
+    waiting_for_unlock: t("page.locked"),
+    moving: t("page.moving"),
+    complete: t("page.complete"),
+    already_unsealed: t("page.unsealed"),
+    failed: t("page.failed"),
+    expired: t("page.expired") + retry,
+    helper_stopped: t("page.stopped") + retry,
+  }[phase];
+  const handoff = phase ? t("page.handoff", { action: action || phase }) : "";
   const failure = info.asar_handoff?.error;
   const detail = info.asar_handoff?.detail
-    ? ` Detail: ${info.asar_handoff.detail}${failure?.win32_code != null ? ` (Windows error ${failure.win32_code})` : ""}`
+    ? t("page.detail") +
+      info.asar_handoff.detail +
+      (failure?.win32_code != null
+        ? t("page.windowsError", { code: failure.win32_code })
+        : "")
     : "";
   const layout = info.host_layout;
   if (
@@ -195,11 +213,11 @@ export function LayoutNotice({ info }) {
     return h(
       "details",
       { className: "dshpp-layout-details" },
-      h("summary", null, "Archive swap: not applicable (web host)"),
+      h("summary", null, t("page.web")),
       h(
         "p",
         { className: "dshpp-note" },
-        "A web service needs no desktop archive swap. Raw diagnostic: ",
+        t("page.webDetail"),
         layout.state,
         " / ",
         info.asar_handoff.phase,
@@ -211,9 +229,7 @@ export function LayoutNotice({ info }) {
     info.host_layout?.process?.matches_target === true &&
     info.host_layout?.disk?.archive_exists === false;
   const diskNote =
-    info.host_layout?.disk?.archive_exists === true
-      ? " app.asar is still present on the target disk."
-      : "";
+    info.host_layout?.disk?.archive_exists === true ? t("page.onDisk") : "";
   const failed = [
     "failed",
     "expired",
@@ -225,8 +241,8 @@ export function LayoutNotice({ info }) {
     failed && (sealed || layout?.disk?.archive_exists)
       ? layout?.state === "archive_entry" &&
         layout.process?.matches_target === true
-        ? " Swap did not complete. The running service starts from app.asar, so disk-write counts for app/ do not mean this run loaded them."
-        : " Swap did not complete. Cannot confirm the app/ changes were loaded; do not judge by disk-write counts."
+        ? t("page.stillArchive")
+        : t("page.unconfirmed")
       : "";
   if (
     sealed ||
@@ -251,22 +267,19 @@ export function LayoutNotice({ info }) {
   return h(
     "details",
     { className: "dshpp-layout-details" },
-    h(
-      "summary",
-      null,
-      "✓ Started from the unpacked directory (archive swap complete)",
-    ),
+    h("summary", null, t("page.unpacked")),
     h("p", { className: "dshpp-note" }, note, diskNote, handoff, detail),
   );
 }
 
 /** When the UI and the backend are not the same build, say so loudly — otherwise the user assumes the setting did not apply. */
 export function VersionNotice({ info }) {
+  const t = useT();
   if (info && info.ok === false) {
     return h(
       "p",
       { className: "dshpp-warn", role: "status" },
-      `Status read failed: ${info.error || "endpoint unavailable"}. Host and patch state are unknown; press Refresh to retry. If it keeps failing, provide the OS, the DSH/plugin versions and this error.`,
+      t("page.error", { error: info.error || t("page.unavailable") }),
     );
   }
   const backend = info?.plugin_version;
@@ -274,7 +287,7 @@ export function VersionNotice({ info }) {
   return h(
     "p",
     { className: "dshpp-warn", role: "status" },
-    `Plugin version ${backend}; UI ${__PANEL_VERSION__}. While the two differ, settings may not take effect; update both to the same version and restart DSH.`,
+    t("page.mismatch", { backend, panel: __PANEL_VERSION__ }),
   );
 }
 
@@ -296,6 +309,7 @@ export function PurgePage() {
       setVisited({ status: true });
     }
   }, []);
+  const TABS = tabsFor(t);
   const active = TABS.find((row) => row[0] === tab) || TABS[0];
   return h(
     "div",
@@ -317,7 +331,7 @@ export function PurgePage() {
             ? h(
                 "span",
                 { className: "dshpp-page-ver" },
-                "Community " + __PANEL_VERSION__,
+                t("page.community") + __PANEL_VERSION__,
               )
             : null,
         ),
@@ -408,11 +422,7 @@ export function PurgePage() {
               : h(
                   "div",
                   { className: "dshpp-card" },
-                  h(
-                    "p",
-                    { className: "dshpp-muted" },
-                    "The drill bench needs a one-time authorization first.",
-                  ),
+                  h("p", { className: "dshpp-muted" }, t("page.authRequired")),
                   h(
                     Btn,
                     {
@@ -422,7 +432,7 @@ export function PurgePage() {
                         requestDrill("auth");
                       },
                     },
-                    "Authorize",
+                    t("page.auth"),
                   ),
                 ),
           )
@@ -431,9 +441,7 @@ export function PurgePage() {
     h(
       "footer",
       { className: "dshpp-page-foot" },
-      __COMMUNITY__
-        ? "Independently maintained from YuJunZhiXue/dsh-purge 1.1.71 · MIT · original author credited"
-        : "UI independently maintained · based on YuJunZhiXue/dsh-purge 1.1.71 (MIT)",
+      __COMMUNITY__ ? t("page.credit") : t("page.panelCredit"),
     ),
   );
 }

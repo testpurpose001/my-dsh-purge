@@ -106,10 +106,17 @@ vm.runInNewContext(
 const ctx = {
   locale: {
     register: (_, v) => {
-      dict = v.zh;
+      // The fork ships English labels; an English DSH host binds the en dictionary.
+      dict = v.en || v.zh;
       return () => {};
     },
-    bind: () => (k) => dict[k] || k,
+    bind: () => (k, args) => {
+      const raw = Object.hasOwn(dict, k) ? dict[k] : k;
+      if (typeof raw !== "string" || !args) return raw;
+      return raw.replace(/\{(\w+)\}/g, (match, name) =>
+        Object.hasOwn(args, name) ? String(args[name]) : match,
+      );
+    },
   },
   effect: (fn, name) => {
     const dispose = fn();
@@ -170,10 +177,10 @@ const test = async () => {
     root
       .findAllByType("button")
       .find((x) => String(x.props.className || "").includes("dshpp-scan"));
-  assert.equal(area("Prompt content").props.value, "Existing test prompt");
-  await act(async () => btn("Prompt").props.onClick());
+  assert.equal(area("Prompt text").props.value, "Existing test prompt");
+  await act(async () => btn("Prompts").props.onClick());
   await act(async () =>
-    area("Prompt content").props.onChange({
+    area("Prompt text").props.onChange({
       target: { value: "UNSAVED prompt" },
     }),
   );
@@ -188,7 +195,7 @@ const test = async () => {
     scan().props.onClick();
     await new Promise((r) => setTimeout(r, 10));
   });
-  assert.equal(area("Prompt content").props.value, "UNSAVED prompt");
+  assert.equal(area("Prompt text").props.value, "UNSAVED prompt");
   assert.equal(area("Server list").props.value, "unsaved.example.test");
   responses["/dsh-purge/status"].plugin_version = "2.0.0";
   await act(async () => {
@@ -198,7 +205,7 @@ const test = async () => {
   assert(
     root
       .findAll((x) => x.props.role === "status")
-      .some((x) => x.children.join("").includes("Plugin version 2.0.0; UI ")),
+      .some((x) => x.children.join("").includes("Backend 2.0.0 and panel ")),
     "Compatibility banner must follow refreshed status",
   );
   assert.equal(
@@ -228,7 +235,7 @@ const test = async () => {
       1,
       "first-run welcome notice is restored into the overlay",
     );
-    assert(JSON.stringify(o.toJSON()).includes("用户须知"));
+    assert(JSON.stringify(o.toJSON()).includes("User notice"));
     assert(
       !o.root
         .findAllByType("button")
@@ -243,7 +250,7 @@ const test = async () => {
     await act(async () => {
       o.root
         .findAllByType("button")
-        .find((x) => x.children.join("") === "我已知晓并继续")
+        .find((x) => x.children.join("") === "I understand — continue")
         .props.onClick();
     });
     assert.equal(dialogs().length, 0, "acknowledging closes the notice");
@@ -267,7 +274,7 @@ const test = async () => {
     assert(
       tree.root
         .findAll((x) => x.props.role === "status")
-        .some((x) => x.children.join("").includes("Plugin version 2.0.0; UI ")),
+        .some((x) => x.children.join("").includes("Backend 2.0.0 and panel ")),
     );
     await act(async () => tree.unmount());
     responses["/dsh-purge/status"] = { ok: false, error: "unavailable" };
@@ -281,8 +288,8 @@ const test = async () => {
         .some((x) => {
           const text = x.children.join("");
           return (
-            text.includes("Status read failed: unavailable") &&
-            text.includes("press Refresh to retry")
+            text.includes("Could not read status. unavailable.") &&
+            text.includes("Select Refresh to retry")
           );
         }),
     );

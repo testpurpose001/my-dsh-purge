@@ -237,7 +237,7 @@ test("failed status can retry and does not fabricate zero patch counts or a miss
     renderToStaticMarkup(
       React.createElement(h.VersionNotice, { info: failure }),
     );
-  assert.match(markup, /Read failed/);
+  assert.match(markup, /读取失败/);
   assert.match(markup, /timeout/);
   assert.match(markup, /无法核实/);
   assert.doesNotMatch(markup, /0\/0|未定位宿主/);

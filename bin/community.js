@@ -234,16 +234,33 @@ if (LEGACY[op]) {
     const report = await selfCheck(aiBase || "", process.env.DSH_HOME || findDshHome());
     const layers = Array.isArray(report.layers) ? report.layers : [];
     const pending = layers.filter(x => x.state === "pending").map(x => x.title);
-    const broken = layers.filter(x => x.state === "broken" || x.ok === false).map(x => x.title);
-    const tuning = readTuning(home);
+    const broken = layers.filter(x => x.state === "broken").map(x => x.title);
+    const uncertain = layers.filter(x => ["unknown", "inferred"].includes(x.state)).map(x => x.title);
+    let tuning, tuningError;
+    try {
+      tuning = readTuning(home);
+    } catch (error) {
+      if (error.code !== "TUNING_UNREADABLE") throw error;
+      tuningError = error.message;
+      process.exitCode = 1;
+    }
     const effort = readThinkingEffort(home);
     const reasons = [], actions = [];
-    if (report.state !== "ok") {
-      reasons.push(report.state === "broken" ? "runtime patches or self-check items are broken" : "plugin files are installed, but patches/presets are not fully loaded yet");
-      if (pending.length) actions.push("click \"Apply\" in the Purge panel, then quit DSH completely and reopen it");
-      if (broken.length) actions.push("run purge-community diagnose to inspect the broken items");
+    if (broken.length) {
+      reasons.push("runtime patches or self-check items are broken");
+      actions.push("run purge-community diagnose to inspect the broken items");
     }
-    if (tuning.refusalRetry !== true) {
+    if (pending.length) {
+      reasons.push("plugin files are installed, but patches/presets are not fully loaded yet");
+      if (report.needsApply) actions.push("click \"Apply\" in the Purge panel, then quit DSH completely and reopen it");
+    }
+    if (uncertain.length || report.support_note) {
+      reasons.push(report.support_note || "some self-check items lack direct evidence; see the per-layer self-check.");
+      actions.push(report.host ? "run purge-community selfcheck to inspect the unconfirmed items" : "run the self-check inside the target host, or point DSH_BASE at its @deepseek-ai directory");
+    }
+    if (tuningError) {
+      reasons.push(tuningError);
+    } else if (tuning.refusalRetry !== true) {
       reasons.push("automatic refusal retry is off: a direct model refusal will not attempt recovery");
       actions.push("turn on \"refusal Off plain-text rescue\" in the Purge panel, or run purge-community retry on");
     } else if (tuning.refusalRetryEffort !== "off") {
@@ -254,12 +271,22 @@ if (LEGACY[op]) {
       reasons.push("new sessions think off by default: delivery is steadier, but reasoning depth drops on complex tasks");
       actions.push("when you need thinking, run purge-community thinking max or high");
     } else if (!effort) reasons.push("could not read the new-session default reasoning effort; the config may not be saved or the profile may not be desktop");
+    let verdict = "not actually in effect yet";
+    if (["unknown", "inferred"].includes(report.state)) verdict = "not enough evidence yet to confirm whether it is in effect";
+    if (report.state === "ok") {
+      verdict = tuningError ? "self-check passes, but the runtime settings could not be read" : (tuning.refusalRetry === true ? "in effect, auto-recovery is on" : "in effect, but there is no auto-recovery after a refusal");
+    }
     result = {
-      ok: report.state === "ok",
+      ok: report.state === "ok" && !tuningError,
       effective: report.state === "ok",
-      verdict: report.state !== "ok" ? "not actually in effect yet" : (tuning.refusalRetry === true ? "in effect, auto-recovery is on" : "in effect, but there is no auto-recovery after a refusal"),
-      selfcheck: { state: report.state, pending, broken, applied: report.patch?.applied, total: report.patch?.total },
-      runtimeSettings: { thinkingEffort: effort || "unknown", refusalRetry: tuning.refusalRetry === true, rescueEffort: tuning.refusalRetryEffort || "off(disabled)" },
+      verdict,
+      selfcheck: { state: report.state, pending, broken, uncertain, applied: report.patch?.applied, total: report.patch?.total },
+      runtimeSettings: {
+        thinkingEffort: effort || "unknown",
+        refusalRetry: tuningError ? null : tuning.refusalRetry === true,
+        rescueEffort: tuningError ? null : tuning.refusalRetryEffort || "off(disabled)",
+        ...(tuningError ? { error: tuningError } : {}),
+      },
       reasons, actions,
       note: "diagnoses only local configuration/loading/refusal recovery; if the self-check is clean and rescue is on yet nothing is delivered, record the provider, model, and whether the reply was empty or an API error; do not blame the prompt injection for it.",
     };

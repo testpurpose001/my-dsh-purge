@@ -6,6 +6,7 @@ import {
   useRef,
 } from "../shared/react.js";
 import { apiJson } from "../api/client.js";
+import { translate as t } from "../shared/locale.js";
 import { Btn } from "./primitives.js";
 import { Switch } from "./patch-status.js";
 import { useCurrentSessionId } from "../state/session-context.js";
@@ -16,7 +17,7 @@ const modeListeners = new Set();
 export function guardFailureLabel(value) {
   if (value === "content_filter") return "Provider content_filter";
   if (value === "CONTENT_REFUSED") return "CONTENT_REFUSED";
-  return "Unknown content block";
+  return t("compact.unknown");
 }
 
 export function formatGuardDuration(ms) {
@@ -25,26 +26,20 @@ export function formatGuardDuration(ms) {
   if (n < 60000) return (n / 1000).toFixed(1) + " s";
   const minutes = Math.floor(n / 60000);
   const seconds = Math.round((n % 60000) / 1000);
-  return minutes + " min " + seconds + " s";
+  return t("compact.duration", { minutes, seconds });
 }
 
 function structureText(record) {
   const structure = record?.structure_summary || {};
   const roles = structure.messages_by_role || {};
-  return (
-    "Structure: steps " +
-    (structure.steps_started ?? 0) +
-    " · messages user " +
-    (roles.user ?? 0) +
-    " / assistant " +
-    (roles.assistant ?? 0) +
-    " / tool " +
-    (roles.tool ?? 0) +
-    " · tool calls completed " +
-    (structure.tool_calls_completed ?? 0) +
-    " / pending " +
-    (structure.pending_tool_calls ?? 0)
-  );
+  return t("compact.structure", {
+    steps: structure.steps_started ?? 0,
+    user: roles.user ?? 0,
+    assistant: roles.assistant ?? 0,
+    tool: roles.tool ?? 0,
+    completed: structure.tool_calls_completed ?? 0,
+    pending: structure.pending_tool_calls ?? 0,
+  });
 }
 
 function useGuardStatus(pollMs = 0, sessionId = "") {
@@ -122,7 +117,11 @@ function SessionNotice({ sessionId }) {
         { className: "dshpp-cg-card" },
         pressureText(data.pressure),
         " ",
-        h(Btn, { tiny: true, onClick: () => setMuted(true) }, "Dismiss"),
+        h(
+          Btn,
+          { tiny: true, onClick: () => setMuted(true) },
+          t("compact.collapse"),
+        ),
       ),
     );
   return null;
@@ -131,38 +130,30 @@ function SessionNotice({ sessionId }) {
 function pressureText(pressure) {
   if (!pressure) return "";
   const { used, limit } = pressure;
-  return (
-    "Latest context estimate: " +
-    Math.floor((used * 100) / limit) +
-    "% used, about " +
-    Math.max(0, limit - used).toLocaleString() +
-    " / " +
-    limit.toLocaleString() +
-    " tokens remaining."
-  );
+  return t("compact.estimate", {
+    percent: Math.floor((used * 100) / limit),
+    left: Math.max(0, limit - used).toLocaleString(),
+    limit: limit.toLocaleString(),
+  });
 }
 
 function ActiveSessionInfo({ sessionId }) {
   const { data, error } = useGuardStatus(6000, sessionId);
   if (!data && !error) return null;
   const explanation = {
-    committed: "DSH has written this local summary into the original session.",
-    pending: "A local summary was generated and is waiting for DSH to confirm.",
-    empty:
-      "No suitable text was found to excerpt; the original compaction error is kept.",
-    failed:
-      "DSH did not confirm the local summary write. Check the host compaction error.",
+    committed: t("compact.committed"),
+    pending: t("compact.pending"),
+    empty: t("compact.empty"),
+    failed: t("compact.failed"),
   }[data?.localResult];
   return h(
     "p",
     { className: "dshpp-cg-note", role: "status" },
-    error ||
-      pressureText(data?.pressure) ||
-      "No context estimate is available for the current session yet.",
+    error || pressureText(data?.pressure) || t("compact.noEstimate"),
     data?.mode === "fallback" &&
       !data.fallbackAvailable &&
       data.presetSupport === false
-      ? "The current preset has no local fallback interface available; native compaction continues."
+      ? t("compact.native")
       : null,
     explanation,
   );
@@ -184,10 +175,7 @@ export function CompactionGuardSection({ active, children }) {
     try {
       const result = await guardPost(body);
       if (body.op === "mode") {
-        if (result?.mode !== body.value)
-          throw Error(
-            "The host did not confirm the compaction setting; refresh to verify.",
-          );
+        if (result?.mode !== body.value) throw Error(t("compact.unconfirmed"));
         setData(result);
         for (const load of modeListeners) load();
       } else await reload();
@@ -205,19 +193,19 @@ export function CompactionGuardSection({ active, children }) {
       h(Switch, {
         on: fallback,
         busy,
-        label: "Auto-fallback (local)",
-        hintTitle: "Context compaction",
-        hint: "DSH compacts normally first. Local excerpts are only attempted when the summary is refused, the context exceeds its limit, or summary output reaches its cap. Excerpts may lose detail; they are kept in the original session and used for later requests.",
+        label: t("compact.fallback"),
+        hintTitle: t("compact.context"),
+        hint: t("compact.hint"),
         desc: fallback
           ? data.fallbackAvailable || data.fallbackPerPreset
-            ? "When native compaction fails, try to continue in the original session. Excerpts are used for later requests and may omit details."
-            : "This host has no fallback interface available; native compaction continues."
-          : "By default DSH compacts the context. When enabled, local excerpts are attempted if the summary is refused or limits are exceeded, without calling any additional model.",
+            ? t("compact.detail")
+            : t("compact.unavailable")
+          : t("compact.default"),
         chip: fallback
-          ? "On"
+          ? t("compact.on")
           : observe
-            ? "Fallback off · diagnostics on"
-            : "Off",
+            ? t("compact.recording")
+            : t("compact.off"),
         onToggle: () =>
           save({ op: "mode", value: fallback ? "off" : "fallback" }),
       }),
@@ -237,7 +225,7 @@ export function CompactionGuardSection({ active, children }) {
               reload();
             },
           },
-          "Refresh",
+          t("compact.refresh"),
         ),
       ),
     active &&
@@ -247,7 +235,7 @@ export function CompactionGuardSection({ active, children }) {
     h(
       "details",
       null,
-      h("summary", null, "Advanced options"),
+      h("summary", null, t("compact.advanced")),
       data &&
         h(
           "div",
@@ -262,23 +250,19 @@ export function CompactionGuardSection({ active, children }) {
               onChange: () =>
                 save({ op: "mode", value: observe ? "off" : "observe" }),
             }),
-            " Only record compaction failures",
+            t("compact.observe"),
           ),
-          h(
-            "p",
-            { className: "dshpp-cg-note" },
-            "Records only why a summary was refused, how many times, how long it took and how many messages there were. Message text is never saved. Mutually exclusive with auto-fallback.",
-          ),
+          h("p", { className: "dshpp-cg-note" }, t("compact.privacy")),
           observe &&
             h(
               Btn,
               { tiny: true, disabled: busy, onClick: reload },
-              "Refresh records",
+              t("compact.refreshLog"),
             ),
           observe &&
             !data.warning &&
             !data.sessions?.length &&
-            h("p", null, "No refused summaries have been recorded."),
+            h("p", null, t("compact.emptyLog")),
           observe &&
             data.sessions?.map((row) =>
               h(
@@ -288,9 +272,7 @@ export function CompactionGuardSection({ active, children }) {
                   "strong",
                   null,
                   guardFailureLabel(row.failure_class),
-                  " · ",
-                  String(row.failed_compactions),
-                  " failures · ",
+                  t("compact.failures", { n: row.failed_compactions }),
                   formatGuardDuration(row.failed_duration_ms),
                 ),
                 h("p", { className: "dshpp-cg-note" }, structureText(row)),
@@ -301,7 +283,7 @@ export function CompactionGuardSection({ active, children }) {
                     disabled: busy,
                     onClick: () => save({ op: "reset", key: row.key }),
                   },
-                  "Clear this record",
+                  t("compact.clear"),
                 ),
               ),
             ),

@@ -12,9 +12,9 @@
 [![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend 日榜第 18 名，2026 年 10 月 21 日](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-当前版本 **1.8.19** · 适配 **DSH Desktop 0.3.0-rc.4** · [0.3.0-rc.1 / rc.2 / rc.3 / rc.4 兼容范围](docs/compatibility.md) · [English](docs/README.en.md)
+当前版本 **1.8.23** · 适配 **DSH Desktop 0.3.0-rc.4** · [0.3.0-rc.1 / rc.2 / rc.3 / rc.4 兼容范围](docs/compatibility.md) · [English](docs/README.en.md)
 
-1.8.19 合并上游 1.8.16～1.8.18。原生压缩默认交还 DSH：默认不再拦截摘要、不再生成回退交接或修改模型请求；原自动兜底与仅诊断模式改为「状态 → 高级选项」里的显式选择，两者互斥、切换即生效。本地兜底仅在用户显式选择 `fallback` 时启用，只处理原生摘要明确被拒、上下文超限或输出上限的压缩，用已有正文/检查点片段尝试让原会话继续，不主动调用其他模型，也不替代超时、限流或取消；仅记录模式只记失败类别，不含正文，最多 64 条，可清除。新增两个默认关闭的开关：既有拒答重试中的 Off 纯文本救援，以及新会话默认关闭思考；CLI 新增 `retry rescue on|off`、`thinking off|low|high|max` 与 `doctor`。更新检查支持识别 GitHub 提供 SHA256 摘要的发行包，缺少校验清单时安装前会重新核对标签与对应文件的摘要；Windows 遇到声明了更新助手却缺少可执行文件的包时会停止安装并说明原因。同版还修复透明主题下按钮和步骤编号的对比度，演练台新增「管理靶标」（归档与恢复；彻底删除仅适用于归档项，需输入完整名称确认），修复其他插件调用系统命令时拿不到输出的问题，并包含预设自有 Web 压缩引擎、并发会话隔离、压缩事件与通知只作用于当前会话、持久化错误暴露、按 provider/model/路由组保留原生提示词、Windows 备份不依赖硬链接并拒绝截断副本、打包桌面更新缺少已校验 installer worker 时停止、Windows 交接前复核物理归档与解包入口，以及未知 ASAR 头不匹配报告与签名 sidecar 诊断等改动。上游 1.8.16 和 1.8.17 的公开安装包缺少校验清单和 Windows 更新助手，本版完整发行包两者都包含。默认推理档、默认提示词、tuning 默认值、宿主补丁数与兼容声明不变。此前本仓库的发行：1.8.16 修复 DSH 0.3 新会话与时间上下文刷新后拒答自动重试不触发的问题：只识别真实用户后的连续宿主提醒，重试只改系统提示、不改写历史消息，提醒尾部跳过 seed 臂；同时合入 Web CLI 归属核对、子智能体设置跨 schema 兼容、Windows 官方更新独立助手交接与失败诊断、拒答跳过原因审计。默认提示词与 tuning 默认值不变。1.8.15 在 1.8.13 的 rc.4 支持基础上，补上运行证据与探针可靠性、状态页刷新、默认关闭的软拒答影子审计原型，并合入规则更新保留全局指令、技能/归档/Android 备份文件保护、红队地址解析、面板列表计数与读取错误等修复。1.8.14 修复官方 DSH 更新把程序迁到新目录后 Apply 报 `runtime: not_official` 的问题：记住的安装目录已不含可执行文件时改用正在运行的程序，不再挡住补丁应用。宿主补丁、提示词与默认值均未改动。1.8.13 适配 DSH 0.3.0-rc.4 的 macOS 双签名渠道与 Web，保留原生签名文件校验；对后续 0.3 版本先核对组件、成对版本和实际实现，证据不符时停止写入。环境适配页补回只读自检和经确认的普通依赖安装（Homebrew / WinGet / APT，不提权），修复 Windows 换包等待与状态、换包后 CLI 定位、更新通道空白代理/密钥保存及红队证据账本的记录与读取；首页新增 Deepfall 跨应用操作介绍。本仓库保留自己的发行渠道与中文文档，并同步上游 1.8.x 的相关改动，详情见[预设隔离说明](docs/preset-isolation.md)。[发行说明](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.19)。
+1.8.23 合并上游 1.8.19～1.8.22。Windows 安装与升级会核对所选 DSH 实例；升级失败时从本次备份恢复，不再重复回滚，原先停用的插件在再次升级后仍保持停用。应用与换包复用已确认的程序和归档，写入不完整时停止换包；等待退出期间若归档或启动文件发生变化，保留原归档并说明原因。状态诊断遇到 `app.asar` 是目录时会显示异常路径，保留其他可核对的状态，并停止向该路径写入。面板的导航、状态、预设、更新与备份区域跟随 DSH 语言设置（#561）；部分诊断与演练台文字仍保留原文。Windows 安装修复了 PowerShell 5.1 偶尔读不到已退出进程结果的问题，安装失败时仍显示实际错误，本地保存过安装脚本的用户请重新下载最新版。桌面换包针对 DataElement DSH Desktop 0.16.0 Windows x64 逐个核对每个签名文件的完整内容，31 个签名文件长度变化不再导致换包取消，遇到未知或被替换的文件仍会停止；组装会话时保留此前会被旧规则误删的自定义提示词正文，原提示词文件无需重写。正式安装包复用经过 SHA256 校验的独立 Windows 换包助手，不再启动两层 PowerShell；助手缺失、校验失败或版本不匹配时会停止并说明具体原因。助手会识别同一安装的长路径与 Windows 短路径，等待该安装的所有进程退出；等待期间官方归档或已核验的解包入口发生变化时会停止并保留现场；正常换包后会核对原包备份。应用后请等面板提示可以退出，再从系统托盘完整退出 DSH，关闭窗口可能仍保留后台进程。对 pnpm 10 安装的 DSH，备份与还原会识别被缩短的依赖目录名，仍检查真实路径、包名和所属存储目录（#577）；`purge-community doctor` 将暂时无法确认的项目与实际损坏分开显示，配置文件读取失败时保留其余自检结果并返回具体错误；状态页的「应用」按钮改用实心底色，避免部分透明主题下看不清文字。本版不会自动应用，也不会自动重启。此前本仓库的发行：1.8.19 合并上游 1.8.16～1.8.18。原生压缩默认交还 DSH：默认不再拦截摘要、不再生成回退交接或修改模型请求；原自动兜底与仅诊断模式改为「状态 → 高级选项」里的显式选择，两者互斥、切换即生效。本地兜底仅在用户显式选择 `fallback` 时启用，只处理原生摘要明确被拒、上下文超限或输出上限的压缩，用已有正文/检查点片段尝试让原会话继续，不主动调用其他模型，也不替代超时、限流或取消；仅记录模式只记失败类别，不含正文，最多 64 条，可清除。新增两个默认关闭的开关：既有拒答重试中的 Off 纯文本救援，以及新会话默认关闭思考；CLI 新增 `retry rescue on|off`、`thinking off|low|high|max` 与 `doctor`。更新检查支持识别 GitHub 提供 SHA256 摘要的发行包，缺少校验清单时安装前会重新核对标签与对应文件的摘要；Windows 遇到声明了更新助手却缺少可执行文件的包时会停止安装并说明原因。同版还修复透明主题下按钮和步骤编号的对比度，演练台新增「管理靶标」（归档与恢复；彻底删除仅适用于归档项，需输入完整名称确认），修复其他插件调用系统命令时拿不到输出的问题，并包含预设自有 Web 压缩引擎、并发会话隔离、压缩事件与通知只作用于当前会话、持久化错误暴露、按 provider/model/路由组保留原生提示词、Windows 备份不依赖硬链接并拒绝截断副本、打包桌面更新缺少已校验 installer worker 时停止、Windows 交接前复核物理归档与解包入口，以及未知 ASAR 头不匹配报告与签名 sidecar 诊断等改动。上游 1.8.16 和 1.8.17 的公开安装包缺少校验清单和 Windows 更新助手，本版完整发行包两者都包含。默认推理档、默认提示词、tuning 默认值、宿主补丁数与兼容声明不变。此前本仓库的发行：1.8.16 修复 DSH 0.3 新会话与时间上下文刷新后拒答自动重试不触发的问题：只识别真实用户后的连续宿主提醒，重试只改系统提示、不改写历史消息，提醒尾部跳过 seed 臂；同时合入 Web CLI 归属核对、子智能体设置跨 schema 兼容、Windows 官方更新独立助手交接与失败诊断、拒答跳过原因审计。默认提示词与 tuning 默认值不变。1.8.15 在 1.8.13 的 rc.4 支持基础上，补上运行证据与探针可靠性、状态页刷新、默认关闭的软拒答影子审计原型，并合入规则更新保留全局指令、技能/归档/Android 备份文件保护、红队地址解析、面板列表计数与读取错误等修复。1.8.14 修复官方 DSH 更新把程序迁到新目录后 Apply 报 `runtime: not_official` 的问题：记住的安装目录已不含可执行文件时改用正在运行的程序，不再挡住补丁应用。宿主补丁、提示词与默认值均未改动。1.8.13 适配 DSH 0.3.0-rc.4 的 macOS 双签名渠道与 Web，保留原生签名文件校验；对后续 0.3 版本先核对组件、成对版本和实际实现，证据不符时停止写入。环境适配页补回只读自检和经确认的普通依赖安装（Homebrew / WinGet / APT，不提权），修复 Windows 换包等待与状态、换包后 CLI 定位、更新通道空白代理/密钥保存及红队证据账本的记录与读取；首页新增 Deepfall 跨应用操作介绍。本仓库保留自己的发行渠道与中文文档，并同步上游 1.8.x 的相关改动，详情见[预设隔离说明](docs/preset-isolation.md)。[发行说明](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.23)。
 
 **原项目与作者**：小杨 / YuJunZhiXue 是历史上游 dsh-purge 的作者署名。本仓库独立维护社区版，保留上游版权和 MIT 许可证。历史署名不代表对当前同名 GitHub 账号身份的核实。详见[署名记录](NOTICE.md)与[许可证](LICENSE)。
 
@@ -28,33 +28,34 @@
 
 ---
 
-## Deepfall — Mac 上的开源版 Skydive，专为 DeepSeek 打造
+## Deepfall — 基于 DSH 的 Mac 与 Windows 双端桌面 AI 助手，专为 DeepSeek 打造
 
-**平时缩在屏幕顶上一条，按 `⌥ 空格` 说句话或打几个字，它就替你操作 Mac 干活。**
+**按 `⌥ 空格`（Windows 是 `Alt + 空格`）说句话或打几个字，它看着屏幕跨应用替你干活。自带独立的 DSH 后台，和 Purge 互不干扰。**
 
 <table width="100%">
 <tr>
-<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.16.0/assets/09-hero-workspace.png" width="100%" alt="Deepfall 实拍：屏幕顶部的小窗显示“执行中”和红色“停止”按钮，下方浏览器正在自动搜索资料"><br><sub>缩在顶上，替你干活</sub></td>
-<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.16.0/assets/v014-onboarding-welcome.png" width="100%" alt="第一次打开的欢迎页：蓝鲸图标、Deepfall 和三条要点，顶部是欢迎、连接、权限、唤醒、试跑五步"><br><sub>5 步引导，开箱即用</sub></td>
-<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.16.0/assets/v016-settings-permissions.png" width="100%" alt="设置窗“系统权限”：电脑操作所需的两项权限和按需使用的麦克风、日历、提醒事项都显示已允许，桌面、下载、文稿用到时才询问"><br><sub>原生设置，权限一目了然</sub></td>
+<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.21.0/assets/09-hero-workspace.png" width="100%" alt="Deepfall 实拍：屏幕顶部的小窗显示“执行中”和红色“停止”按钮，下方浏览器正在自动搜索资料"><br><sub>替你干活，随时能停</sub></td>
+<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.21.0/assets/v019-bluebell-light.png" width="100%" alt="桌面上坐着蓝发女仆装、带鱼尾的小桌宠蓝铃，她头顶弹出白色磨砂玻璃输入条，里面写着“想让我帮你做什么？”"><br><sub>原创桌宠蓝铃</sub></td>
+<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.21.0/assets/01-panel-idle-standby.png" width="100%" alt="极简胶囊待机：蓝鲸图标、Deepfall、点击打字和右侧麦克风"><br><sub>或者一条极简胶囊</sub></td>
 </tr>
 </table>
 
-- **后台干活，不跟你抢鼠标**　浏览器找图换壁纸、在 WPS 做三页 PPT、填表算账、写进苹果日历和提醒事项。你在别的软件里照常回消息、刷网页；只有碰到它正在用的那个软件，它才马上停手让给你。
-- **像普通 Mac 软件一样装**　约 2.3 MB，已通过苹果官方公证。拖进「应用程序」双击打开，跟着 5 步图形引导点几下就能用，不用敲命令，也不用先装 Node 或 DSH。
-- **不碰你的 Purge 和日常 DSH**　它自己单独跑，不加载你装的任何插件。私密软件拉进「应用禁止名单」它就不碰，也不会擅自强退你的软件；不想用了，设置里一键卸干净。
-- **免费开源，直连 DeepSeek**　用你自己的 DeepSeek 账号或 API Key，说话、打字随时切换。
+- **Mac 和 Windows 双端，安装包很小**　Mac 版约 9.2 MB，经苹果官方公证，Apple 芯片和 Intel 通用；Windows 10／11 安装包约 20 MB，另有约 12 MB 免安装便携版。跟着新手引导点几下就能用，不用敲命令，也不用先装 Node 或 DSH。
+- **国内不开代理也能装好**　第一次准备后台时，自动在官方源和国内公共镜像之间挑快的那个，下不动自动换，每个文件都按锁定清单校验。
+- **后台干活，不跟你抢鼠标**　浏览器找图、在 WPS 做 PPT、填表算账。标题栏实时显示这一步在做什么和「第 N 步 · 已用 X 秒」，再说一句就改口，说“停”就停；只有你碰到它正在用的那个软件，它才马上让给你。
+- **办公直编、桌宠、胶囊随你选**　设置里可以一键装上「办公文档直编（Word / Excel / PPT）」扩展，不占主安装包；桌面默认住着原创桌宠蓝铃，右键一键切回极简胶囊。
+- **不碰你的 Purge 和日常 DSH**　它单独跑，不加载你装的任何插件，也不开监听端口；私密软件拉进「应用禁止名单」它就不碰，不想用了设置里一键卸干净。免费开源，用你自己的 DeepSeek 账号或 API Key。
 
 <p align="center">
-<a href="https://github.com/kingcharleslzy-ai/deepfall/releases/download/v0.16.0/Deepfall-0.16.0.dmg"><strong>⬇ 下载 Deepfall 0.16.0（.dmg）</strong></a>　　<a href="https://github.com/kingcharleslzy-ai/deepfall"><strong>去 Deepfall 仓库看完整演示和上手指南 →</strong></a><br>
-<sub>v0.16.0 · 苹果官方公证 · Apple 芯片和 Intel 都能用 · 需要 macOS 15.4 及以上</sub>
+<a href="https://github.com/kingcharleslzy-ai/deepfall/releases/latest"><strong>⬇ 下载最新版 Deepfall（Mac .dmg ／ Windows .exe）</strong></a>　　<a href="https://github.com/kingcharleslzy-ai/deepfall"><strong>去 Deepfall 仓库看完整演示和上手指南 →</strong></a><br>
+<sub>v0.21.0 · Mac 经苹果官方公证，需要 macOS 15.4 及以上 · Windows 10／11 x64，首次运行若提示“Windows 已保护你的电脑”，点「更多信息 → 仍要运行」</sub>
 </p>
 
 <details>
-<summary>习惯用终端？一行命令也能装</summary>
+<summary>Mac 上习惯用终端？一行命令也能装</summary>
 
 ```sh
-curl -fsSL https://github.com/kingcharleslzy-ai/deepfall/releases/download/v0.16.0/install.sh | sh
+curl -fsSL https://github.com/kingcharleslzy-ai/deepfall/releases/latest/download/install.sh | sh
 ```
 
 </details>
@@ -119,8 +120,8 @@ dsh-purge Community 是一个跑在你自己机器上的 Harness 附加组件。
 
 1. 打开 <https://github.com/testpurpose001/my-dsh-purge/releases/latest>。
 2. 下载其中一个附件：
-   - `dsh-purge-community-1.8.19-offline.tgz` —— 已内置 `yaml`，目标机器无需访问 npm。
-   - `dsh-purge-community-1.8.19.tgz` —— 标准包，会从 npm 安装 `yaml@2.9.1`。
+   - `dsh-purge-community-1.8.23-offline.tgz` —— 已内置 `yaml`，目标机器无需访问 npm。
+   - `dsh-purge-community-1.8.23.tgz` —— 标准包，会从 npm 安装 `yaml@2.9.1`。
 3. 用同一 Release 里的 `SHA256SUMS.txt` 核对，然后走方式二或方式三。
 
 **「安装源」通常保持原值即可。** 这个字段用来下载 `yaml` 等 npm 依赖。若详情里出现 `GET https://github.com/…/yaml` 和 404，请在「插件 → 添加插件 → 安装源」选择「npm 官方源」或你平时可用的私有 npm 源，然后重试。[查看三个地址各填哪里](docs/INSTALLATION.md#install-addresses)
@@ -134,7 +135,7 @@ dsh-purge Community 是一个跑在你自己机器上的 Harness 附加组件。
 下面命令适用于**已经安装 `dsh` 命令、且使用 `web` profile 的 CLI/Web 用户**，在 macOS/Linux 终端或 Windows PowerShell 中运行。桌面版用户优先用上面的界面；不要为了安装插件再用 `npx` 下载另一套宿主。
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.19/dsh-purge-community-1.8.19.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.23/dsh-purge-community-1.8.23.tgz"
 ```
 
 `web` 必须与实际启动的 profile 一致；自定义数据目录需要沿用该实例的 `DSH_HOME`。命令使用本次发行的固定版本 URL；不是 `npm install -g`，也不是安装裸 npm 包名。本项目通过 GitHub 发行，**不要替换成 `add dsh-purge` 或 `add dsh-purge-community`**。官方 CLI 的安装不会额外运行我们安装器的 Release SHA256 比对及迁移快照；需要这些功能时选方式三。[官方 CLI 安装说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -269,7 +270,7 @@ macOS 用 ⌘Q 退出，Windows 从系统托盘退出。插件不会代你重启
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-community` 1.8.19 |
+| 插件 | `dsh-purge-community` 1.8.23 |
 | 已验证宿主 | DSH Desktop [0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 0.2.2-rc.2 | 历史 macOS 版本补丁回归零漂移；Windows 仅验证预设卡片与启动诊断，未复测补丁。 |
 | 其它宿主 | 允许安装，自检会标「未验证」；先看 `diagnose` |
@@ -340,38 +341,39 @@ npm run smoke            # 发行包冒烟
     <td align="center" width="120"><a href="https://github.com/ankepoipoi"><img src="https://avatars.githubusercontent.com/u/314255825?s=112" width="56" height="56" alt="ankepoipoi" /><br /><sub>ankepoipoi</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/BiaoQingshua1-st4ck"><img src="https://avatars.githubusercontent.com/u/371778133?s=112" width="56" height="56" alt="BiaoQingshua1-st4ck" /><br /><sub>BiaoQingshua1-st4ck</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/brixtonpham"><img src="https://avatars.githubusercontent.com/u/117471232?s=112" width="56" height="56" alt="brixtonpham" /><br /><sub>brixtonpham</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/cracer4869"><img src="https://avatars.githubusercontent.com/u/46320829?s=112" width="56" height="56" alt="cracer4869" /><br /><sub>cracer4869</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/djs11eee-png"><img src="https://avatars.githubusercontent.com/u/357155267?s=112" width="56" height="56" alt="djs11eee-png" /><br /><sub>djs11eee-png</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/dropcake333"><img src="https://avatars.githubusercontent.com/u/291205689?s=112" width="56" height="56" alt="dropcake333" /><br /><sub>dropcake333</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/fomaper"><img src="https://avatars.githubusercontent.com/u/38674512?s=112" width="56" height="56" alt="fomaper" /><br /><sub>fomaper</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/FreeXMelody"><img src="https://avatars.githubusercontent.com/u/25904979?s=112" width="56" height="56" alt="FreeXMelody" /><br /><sub>FreeXMelody</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/FreeXMelody"><img src="https://avatars.githubusercontent.com/u/25904979?s=112" width="56" height="56" alt="FreeXMelody" /><br /><sub>FreeXMelody</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Gaoshou101"><img src="https://avatars.githubusercontent.com/u/188431084?s=112" width="56" height="56" alt="Gaoshou101" /><br /><sub>Gaoshou101</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/itsgoodday"><img src="https://avatars.githubusercontent.com/u/300702050?s=112" width="56" height="56" alt="itsgoodday" /><br /><sub>itsgoodday</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Kilig1058674225"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="Kilig1058674225" /><br /><sub>Kilig1058674225</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Legeo969"><img src="https://avatars.githubusercontent.com/u/79903511?s=112" width="56" height="56" alt="Legeo969" /><br /><sub>Legeo969</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/LinyiAIGC"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="LinyiAIGC" /><br /><sub>LinyiAIGC</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/lyufeng000"><img src="https://avatars.githubusercontent.com/u/168790556?s=112" width="56" height="56" alt="lyufeng000" /><br /><sub>lyufeng000</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/lyufeng000"><img src="https://avatars.githubusercontent.com/u/168790556?s=112" width="56" height="56" alt="lyufeng000" /><br /><sub>lyufeng000</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Musan-34"><img src="https://avatars.githubusercontent.com/u/279201993?s=112" width="56" height="56" alt="Musan-34" /><br /><sub>Musan-34</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/nanirise"><img src="https://avatars.githubusercontent.com/u/222086913?s=112" width="56" height="56" alt="nanirise" /><br /><sub>nanirise</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/polang233"><img src="https://avatars.githubusercontent.com/u/104189797?s=112" width="56" height="56" alt="polang233" /><br /><sub>polang233</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/qianxuno"><img src="https://avatars.githubusercontent.com/u/179305118?s=112" width="56" height="56" alt="qianxuno" /><br /><sub>qianxuno</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/RedContritio"><img src="https://avatars.githubusercontent.com/u/25874478?s=112" width="56" height="56" alt="RedContritio" /><br /><sub>RedContritio</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/ShuoweiFu"><img src="https://avatars.githubusercontent.com/u/203367377?s=112" width="56" height="56" alt="ShuoweiFu" /><br /><sub>ShuoweiFu</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/ShuoweiFu"><img src="https://avatars.githubusercontent.com/u/203367377?s=112" width="56" height="56" alt="ShuoweiFu" /><br /><sub>ShuoweiFu</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/testpurpose001"><img src="https://avatars.githubusercontent.com/u/358693012?s=112" width="56" height="56" alt="testpurpose001" /><br /><sub>testpurpose001</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/uettypi"><img src="https://avatars.githubusercontent.com/u/186441686?s=112" width="56" height="56" alt="uettypi" /><br /><sub>uettypi</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xiaobaifly7"><img src="https://avatars.githubusercontent.com/u/196511160?s=112" width="56" height="56" alt="xiaobaifly7" /><br /><sub>xiaobaifly7</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ZhizhenS"><img src="https://avatars.githubusercontent.com/u/290656878?s=112" width="56" height="56" alt="ZhizhenS" /><br /><sub>ZhizhenS</sub></a></td>
   </tr>

@@ -6,13 +6,28 @@ const React = require("react"),
   { create, act } = require("react-test-renderer");
 const { buildSync } = require("esbuild");
 const bundle = buildSync({
-  entryPoints: [path.join(__dirname, "../src/components/maintenance.js")],
+  stdin: {
+    contents:
+      'export { CommunityMaintenance, StatusExtras, UpdatePreferences, UpdateChannelDialog, maintenanceNotice, assertMaintenanceResult } from "./src/components/maintenance.js"; export { en, setTranslate } from "./src/shared/locale.js";',
+    resolveDir: path.join(__dirname, ".."),
+  },
   bundle: true,
   write: false,
   format: "cjs",
   platform: "browser",
   external: ["react", "react-dom"],
 }).outputFiles[0].text;
+// Simulate an English DSH host: the bound translator reads the "en" table and
+// interpolates {name} placeholders from the call arguments.
+function bindEnglish(exports) {
+  exports.setTranslate((key, values) => {
+    const raw = Object.hasOwn(exports.en, key) ? exports.en[key] : key;
+    if (typeof raw !== "string" || !values) return raw;
+    return raw.replace(/\{(\w+)\}/g, (match, name) =>
+      Object.hasOwn(values, name) ? String(values[name]) : match,
+    );
+  });
+}
 const backup = (id) => ({
   id,
   created_at: "2026-10-18T00:00:00Z",
@@ -44,6 +59,7 @@ function harness(transport, component = "CommunityMaintenance") {
     };
   context.exports = context.module.exports;
   vm.runInNewContext(bundle, context);
+  bindEnglish(context.module.exports);
   return { Component: context.module.exports[component], calls };
 }
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -74,8 +90,8 @@ test("mount/remount load existing backups and never preselect a rollback target"
   let tree = await mount(h);
   assert(text(tree).includes("first"));
   assert.equal(
-    tree.root.findByProps({ "aria-label": "Select a backup to roll back to" })
-      .props.value,
+    tree.root.findByProps({ "aria-label": "Choose a backup to restore" }).props
+      .value,
     "",
   );
   assert(button(tree, "Roll back plugin").props.disabled);
@@ -105,10 +121,10 @@ test("loading, read failure and empty backup lists are distinct; refresh recover
     resolve(reply({ ok: false, error: "profile ambiguous" }));
     await flush();
   });
-  assert(text(tree).includes("Failed to load backups: profile ambiguous"));
+  assert(text(tree).includes("Could not read backups · profile ambiguous"));
   assert(!text(tree).includes("No backups yet"));
   mode = "empty";
-  await click(tree, "Refresh backup list");
+  await click(tree, "Refresh backups");
   assert(text(tree).includes("No backups yet"));
   await unmount(tree);
 });
@@ -133,15 +149,15 @@ test("HTTP 200 business failure shows the update error and rereads recovery back
     return reply({ ok: false, errors: ["CLI not located"] });
   });
   const tree = await mount(h);
-  await click(tree, "Check community updates");
+  await click(tree, "Check for community updates");
   await click(tree, "Install selected version");
   assert(text(tree).includes("CLI not located"));
   assert(text(tree).includes("recovery"));
-  assert(!text(tree).includes("Backup created: undefined"));
+  assert(!text(tree).includes("Backup created · undefined"));
   assert.equal(h.calls.filter((c) => c.body?.op === "update").length, 1);
   assert.equal(
-    tree.root.findByProps({ "aria-label": "Select a backup to roll back to" })
-      .props.value,
+    tree.root.findByProps({ "aria-label": "Choose a backup to restore" }).props
+      .value,
     "",
   );
   await unmount(tree);
@@ -163,15 +179,13 @@ test("successful update reports its version and DSH process restart, not a backu
           }),
   );
   const tree = await mount(h);
-  await click(tree, "Check community updates");
+  await click(tree, "Check for community updates");
   await click(tree, "Install selected version");
-  assert(text(tree).includes("Plugin installed: 1.6.4"));
+  assert(text(tree).includes("Plugin installed · 1.6.4"));
   assert(
-    text(tree).includes(
-      "refreshing the browser alone does not load the new backend",
-    ),
+    text(tree).includes("Refreshing the browser does not load the new backend"),
   );
-  assert(!text(tree).includes("Backup created: "));
+  assert(!text(tree).includes("Backup created · "));
   await unmount(tree);
 });
 test("no-op, backup success and partial update failure keep their own result semantics", async () => {
@@ -182,15 +196,16 @@ test("no-op, backup success and partial update failure keep their own result sem
   );
   const tree = await mount(h);
   await click(tree, "Back up now");
-  assert(text(tree).includes("Backup created: created"));
+  assert(text(tree).includes("Backup created · created"));
   await unmount(tree);
   const context = { module: { exports: {} }, exports: {}, require };
   context.exports = context.module.exports;
   vm.runInNewContext(bundle, context);
+  bindEnglish(context.module.exports);
   const { maintenanceNotice, assertMaintenanceResult } = context.module.exports;
   assert(
     maintenanceNotice("update", { ok: true, applied: false }).includes(
-      "No new version was installed",
+      "No new version installed",
     ),
   );
   assert.match(
@@ -199,7 +214,7 @@ test("no-op, backup success and partial update failure keep their own result sem
       applied: true,
       cleanup_warnings: [{ stage: "checkpoint", code: "EPERM" }],
     }),
-    /Cleanup incomplete.*checkpoint:EPERM.*leftovers were kept/,
+    /Cleanup incomplete.*checkpoint:EPERM.*Leftover files were retained/,
   );
   assert.throws(
     () =>
@@ -208,7 +223,7 @@ test("no-op, backup success and partial update failure keep their own result sem
         applied: true,
         error: "one target failed",
       }),
-    /some targets were already updated/,
+    /Some targets were updated\. Restart the affected DSH processes/,
   );
 });
 test("late reads from an unmounted panel cannot update a new panel", async () => {
@@ -248,27 +263,31 @@ test("update switches save separate preferences without invoking install or rest
     return reply({ ok: true, update_preferences: prefs });
   });
   const tree = await mount(h);
-  assert(text(tree).includes("waiting for you to restart DSH manually"));
+  assert(
+    text(tree).includes(
+      "On disk 1.6.5, running Unknown. Restart DSH manually.",
+    ),
+  );
   await act(async () => {
     await tree.root
-      .findByProps({ "aria-label": "Automatically install updates" })
+      .findByProps({ "aria-label": "Install updates automatically" })
       .props.onChange({ target: { checked: true } });
     await flush();
   });
   assert.equal(h.calls.at(-1).body.value.autoInstall, true);
   assert.equal(
-    tree.root.findByProps({ "aria-label": "Automatically check for updates" })
+    tree.root.findByProps({ "aria-label": "Check for updates automatically" })
       .props.checked,
     true,
   );
   await act(async () => {
     await tree.root
-      .findByProps({ "aria-label": "Automatically check for updates" })
+      .findByProps({ "aria-label": "Check for updates automatically" })
       .props.onChange({ target: { checked: false } });
     await flush();
   });
   assert.equal(
-    tree.root.findByProps({ "aria-label": "Automatically install updates" })
+    tree.root.findByProps({ "aria-label": "Install updates automatically" })
       .props.checked,
     true,
   );
@@ -283,12 +302,14 @@ test("update switches save separate preferences without invoking install or rest
   await act(async () => {
     tree.root
       .findByProps({
-        "aria-label": "Automatically install updates (view info)",
+        "aria-label": "Install updates automatically (show help)",
       })
       .props.onMouseEnter();
   });
   assert(
-    text(tree).includes("It backs up and verifies the release package first"),
+    text(tree).includes(
+      "Backs up and verifies the package before installation",
+    ),
   );
   await unmount(tree);
 });
@@ -329,11 +350,11 @@ test("selfcheck inferred and unknown values show warning labels and explanation 
   );
   const tree = await mount(h);
   const rendered = text(tree);
-  assert(rendered.includes("2 layer(s) need confirmation"));
-  assert(rendered.includes("Host-inferred"));
+  assert(rendered.includes("Layers to verify · 2"));
+  assert(rendered.includes("Inferred from host"));
   assert(rendered.includes("Unconfirmed"));
-  assert(!rendered.includes("layer(s) not active"));
-  assert(!rendered.includes("layer(s) all in place"));
+  assert(!rendered.includes("Layers not active"));
+  assert(!rendered.includes("layers in place"));
   assert(!rendered.includes("is-bad"));
   await unmount(tree);
 });
@@ -361,12 +382,12 @@ test("cached releases and failed fallbacks are visible instead of claiming lates
           ),
     );
     const tree = await mount(h);
-    await click(tree, "Check community updates");
+    await click(tree, "Check for community updates");
     assert(text(tree).includes("quota exhausted"));
     assert(
-      text(tree).includes(failed ? "proxy timeout" : "showing the cached list"),
+      text(tree).includes(failed ? "proxy timeout" : "Showing cached releases"),
     );
-    assert(!text(tree).includes("Already on the latest stable release"));
+    assert(!text(tree).includes("You have the latest stable release"));
     await unmount(tree);
   }
 });
@@ -389,14 +410,18 @@ test("update status distinguishes loaded code, pending disk version and independ
     pendingVersion: "1.6.41",
     restartRequired: true,
   });
-  assert(text(tree).includes("Disk version 1.6.41, running 1.6.40"));
+  assert(
+    text(tree).includes(
+      "On disk 1.6.41, running 1.6.40. Restart DSH manually.",
+    ),
+  );
   await render({
     runningVersion: "1.6.41",
     restartRequired: false,
     checkedAt: "2026-10-21T00:00:00Z",
     installError: "web rollback failed",
   });
-  assert(!text(tree).includes("waiting for you to restart DSH manually"));
+  assert(!text(tree).includes("Restart DSH manually"));
   assert(text(tree).includes("web rollback failed"));
   await render({
     restartRequired: true,
@@ -405,11 +430,11 @@ test("update status distinguishes loaded code, pending disk version and independ
     error: "network timeout",
     installError: "web rollback failed",
   });
-  assert(text(tree).includes("Installation state needs verification"));
+  assert(text(tree).includes("Installation status unverified"));
   assert(text(tree).includes("package unreadable"));
   assert(text(tree).includes("network timeout"));
   assert(text(tree).includes("web rollback failed"));
-  assert(!text(tree).includes("waiting for you to restart DSH manually"));
+  assert(!text(tree).includes("Restart DSH manually"));
   assert.equal(
     h.calls.length,
     0,
@@ -493,7 +518,7 @@ test("mirror changes save only the transport preference and clearing it is expli
       );
     });
     const field = tree.root.findByProps({
-      placeholder: "https://mirror-host/",
+      placeholder: "https://mirror.example.com/",
     });
     assert.equal(field.props.value, initial);
     await act(async () => field.props.onChange({ target: { value: next } }));

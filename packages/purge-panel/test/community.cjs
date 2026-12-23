@@ -153,13 +153,17 @@ vm.runInNewContext(
 const ctx = {
   locale: {
     register: (_, v) => {
-      dict = v.zh;
+      // The fork ships English labels; an English DSH host binds the en dictionary.
+      dict = v.en || v.zh;
       return () => {};
     },
-    bind:
-      () =>
-      (k, args = {}) =>
-        String(dict[k] || k).replace(/\{(\w+)\}/g, (_, n) => args[n] ?? ""),
+    bind: () => (k, args) => {
+      const raw = Object.hasOwn(dict, k) ? dict[k] : k;
+      if (typeof raw !== "string" || !args) return raw;
+      return raw.replace(/\{(\w+)\}/g, (match, name) =>
+        Object.hasOwn(args, name) ? String(args[name]) : match,
+      );
+    },
   },
   effect: (fn, name) => {
     const dispose = fn();
@@ -245,20 +249,19 @@ win.confirm = () => true;
       .some((x) => String(x.props.className || "").includes("dshpp-scan")),
     "original status page renders in the community build",
   );
-  // This harness renders through the Chinese "zh" table, so the section heading below stays as the
-  // Chinese literal that table produces; the shipped page shell itself uses English tab labels,
-  // which the assertions further down pin.
+  // The harness simulates an English DSH host, so this section heading is the literal
+  // produced by the "en" table; the shipped page shell uses the same table for its tabs.
   assert(
-    JSON.stringify(tree.toJSON()).includes("Hooks 拦截"),
+    JSON.stringify(tree.toJSON()).includes("Hook interception"),
     "original hooks deny section renders in the community build",
   );
   const selfcheckTree = JSON.stringify(tree.toJSON());
   assert(
-    selfcheckTree.includes("Hardening self-check"),
+    selfcheckTree.includes("Purge self-check"),
     "self-check block renders",
   );
   assert(
-    selfcheckTree.includes("Hardening boost section"),
+    selfcheckTree.includes("Prompt reinforcement"),
     "boost toggle renders next to the self-check",
   );
   assert(
@@ -267,12 +270,11 @@ win.confirm = () => true;
     "self-check renders every layer reported by /dsh-purge/selfcheck",
   );
   assert(
-    selfcheckTree.includes("#16") ||
-      selfcheckTree.includes("1 layer(s) not active"),
+    selfcheckTree.includes("Layers not active · 1"),
     "self-check surfaces the failing layer",
   );
   assert.equal(writes.length, 0, "opening never writes configuration");
-  for (const label of ["应用", "还原", "卸载"])
+  for (const label of ["Apply", "Restore", "Uninstall"])
     assert.equal(
       button(label).props.disabled,
       false,
@@ -288,7 +290,7 @@ win.confirm = () => true;
   );
   await act(async () => {
     root
-      .findByProps({ "aria-label": "Select a backup to roll back to" })
+      .findByProps({ "aria-label": "Choose a backup to restore" })
       .props.onChange({ target: { value: "backup-fixture" } });
   });
   await act(async () => {
@@ -330,18 +332,18 @@ win.confirm = () => true;
   const injection = () =>
     root
       .findAllByType("label")
-      .find((x) => x.children.includes("启用注入"))
+      .find((x) => x.children.includes("Enable injection"))
       ?.findByType("input");
   const before = writes.length;
-  // Tab labels are literal English in the shipped page shell (src/components/page.js TABS).
-  await click("Prompt");
+  // Tab labels come from the English locale table bound by the harness.
+  await click("Prompts");
   assert.equal(injection(), undefined);
   assert.match(JSON.stringify(tree.toJSON()), /owner service unavailable/);
   responses[cfg] = { ok: true, config: {} };
-  await click("重新读取注入设置");
+  await click("Reload injection settings");
   assert.equal(injection(), undefined, "missing boolean is not a default");
   responses[cfg] = { ok: true, config: { enabled: false } };
-  await click("重新读取注入设置");
+  await click("Reload injection settings");
   assert.equal(writes.length, before);
   assert.equal(injection().props.checked, false);
   assert.equal(injection().props.disabled, false);
@@ -356,27 +358,30 @@ win.confirm = () => true;
   }
   assert.equal(writes.length, before + 2);
   await click("Status");
-  assert.doesNotMatch(JSON.stringify(tree.toJSON()), /Status read failed/);
+  assert.doesNotMatch(
+    JSON.stringify(tree.toJSON()),
+    /Could not read status|Read failed/,
+  );
   const visible = () => JSON.stringify(tree.toJSON());
   const restore = "/dsh-purge/revert";
   const status = responses["/dsh-purge/status"];
   responses[restore] = { ok: true, errors: 2 };
-  await click("还原");
-  assert.match(visible(), /还原未完成.*2/);
-  assert.doesNotMatch(visible(), /"已完成"|宿主文件已还原/);
+  await click("Restore");
+  assert.match(visible(), /Restore incomplete.*2/);
+  assert.doesNotMatch(visible(), /Host files restored/);
   responses[restore] = {
     ok: true,
     errors: 0,
     shim: { runtime: { cmd: "error:EACCES" } },
   };
-  await click("还原");
+  await click("Restore");
   assert.match(visible(), /runtime.*cmd.*EACCES/);
   responses[restore] = { ok: true, complete: true, errors: 0 };
-  await click("还原");
-  assert.match(visible(), /插件仍启用/);
+  await click("Restore");
+  assert.match(visible(), /The plugin remains enabled/);
   const beforePause = writes.length;
   win.confirm = () => false;
-  await click("完全停用");
+  await click("Fully disable");
   assert.equal(writes.length, beforePause);
   win.confirm = () => true;
   const pause = "/dsh-purge/pause";
@@ -386,28 +391,28 @@ win.confirm = () => true;
     error: "index.js · bad backup",
   };
   Object.assign(status, { paused: true, pause_phase: "restoring" });
-  await click("完全停用");
+  await click("Fully disable");
   assert.match(visible(), /index.js · bad backup/);
-  assert.match(visible(), /上次操作未完成/);
-  assert.doesNotMatch(visible(), /已完全停用/);
+  assert.match(visible(), /The last operation did not finish/);
+  assert.doesNotMatch(visible(), /Purge is disabled/);
   responses[pause] = { ok: true, complete: true, paused: true };
   Object.assign(status, {
     pause_phase: "paused",
     pause_restart_required: true,
   });
-  await click("重试停用");
-  assert.match(visible(), /请完整退出并重开/);
-  assert.equal(button("Prompt"), undefined);
-  assert.equal(button("还原"), undefined);
-  assert.equal(button("应用").props.disabled, false);
+  await click("Retry disabling");
+  assert.match(visible(), /Host files restored\. Quit and reopen DSH/);
+  assert.equal(button("Prompts"), undefined);
+  assert.equal(button("Restore"), undefined);
+  assert.equal(button("Apply").props.disabled, false);
   assert.deepEqual(writes.at(-1), { path: pause, body: {} });
-  assert.doesNotMatch(visible(), /已完全停用/);
+  assert.doesNotMatch(visible(), /Purge is disabled/);
   status.pause_restart_required = false;
   await act(async () => {
     root.findByProps({ className: "dshpp-scan" }).props.onClick();
     await new Promise((r) => setTimeout(r, 15));
   });
-  assert.match(visible(), /已完全停用/);
+  assert.match(visible(), /Purge is disabled/);
   const apply = "/dsh-purge/apply";
   responses[apply] = {
     ok: true,
@@ -415,15 +420,15 @@ win.confirm = () => true;
     resume_errors: ["runtime/dsh.cmd · EACCES"],
   };
   status.pause_phase = "applying";
-  await click("应用");
+  await click("Apply");
   assert.match(visible(), /runtime\/dsh.cmd · EACCES/);
-  assert.equal(button("应用").props.disabled, false);
+  assert.equal(button("Apply").props.disabled, false);
   responses[apply] = { ok: true, complete: true, resumed: true };
   Object.assign(status, { paused: false, resume_restart_required: true });
-  await click("应用");
+  await click("Apply");
   assert.deepEqual(writes.at(-1), { path: apply, body: { resume: true } });
-  assert.match(visible(), /已按原配置应用/);
-  assert.equal(button("应用").props.disabled, true);
+  assert.match(visible(), /Saved settings applied/);
+  assert.equal(button("Apply").props.disabled, true);
   assert.deepEqual(
     writes.slice(beforePause).map((x) => x.path),
     [pause, pause, apply, apply],
