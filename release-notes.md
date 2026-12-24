@@ -1,3 +1,11 @@
+# 1.8.25
+
+- **DSH 0.4.0-alpha.1 support (upstream 1.8.24)**: the official develop-channel preview for macOS arm64 and Windows x64 is now a verified host alongside the previously supported 0.2 and 0.3 hosts. The plugin adapts to the new session components and to dynamic settings reads, keeps options the user set explicitly, and keeps the host's native login-cookie clearing and port isolation. Apply, repeated apply and restore were verified in isolated copies of the official preview; other 0.4 previews are not verified yet.
+- **Host location in NEXT environments**: fixed the case where some NEXT setups could scan the host but clicking "Apply" reported `Invalid selected host`. The plugin now confirms the program and the archive belong to the same installation directory and stops with a reason when it cannot; the matching directory layout has been verified, third-party clients still need their own check.
+- **Also in this merge**: the pinned signed sidecars and Windows runtime manifest gained the 0.4.0-alpha.1 entries; the harness-identity strip patch also marks the new dynamic settings getter so an explicit user preference stays intact; the identity prompt keeps the new authentication-service layout of the 0.4 alpha.
+- **Verification**: this fork's own run is recorded in the release process; the only failures on the maintainer's Windows machine remain environment-bound (two symlink-privilege cases and one PowerShell execution-policy case). Host patches, anchors, the default prompt and tuning defaults are unchanged; nothing was auto-applied and nothing restarted automatically.
+- **Version note**: this fork published its own 1.8.24 (upstream 1.8.23) before upstream shipped its 1.8.24, so upstream's 1.8.24 lands here as 1.8.25.
+
 # 1.8.24
 
 - **DSH Desktop 0.3.0-rc.5 stable support (upstream 1.8.23)**: verified on the official stable macOS arm64 and Windows x64 builds for apply, repeated apply and restore, with the signed native files, refusal of file replacement and the full runtime evidence. For an archive that is not on the pinned list, macOS checks the application signature and resource manifest and Windows compares against the same-version official signed installer found in Downloads or the update cache; when that cannot be verified it stops and states why. Builds without full verification still show "unverified".
