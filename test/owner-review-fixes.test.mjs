@@ -104,8 +104,10 @@ test("NEXT + rc.2: the kernel is verified again, but the whole machine is not qu
   assert.equal(compat.family_qualified, false, "the NEXT family as a whole is unverified");
   assert.equal(compat.qualified, false, "both layers must pass before qualified is reported");
   assert.equal(compat.level, "kernel-verified", "it must not report qualified, nor a blanket unverified");
-  assert.match(compat.message, /the kernel version was regressed per patch/);
-  assert.match(compat.message, /is not verified/);
+  // Upstream 1.8.25 shortened the diagnostic: the kernel passed regression
+  // tests, while installation and archive replacement for NEXT stay unverified.
+  assert.match(compat.message, /core passed regression tests/);
+  assert.match(compat.message, /for next remain unverified/);
 });
 
 test("official bundled-host + rc.2: still qualified (the regression does not affect it)", () => {

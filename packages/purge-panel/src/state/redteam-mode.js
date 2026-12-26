@@ -2,7 +2,7 @@
 // YuJunZhiXue/dsh-purge 1.1.71 (MIT). Original block: client.js 1.1.71
 // lines 7994-8132: isRedteamPresetId / readSessionAgentPreset /
 // isRedteamModeActive / looksLikeSendControl.
-import { currentSessionId, hostSessions } from "./rewind-draft.js";
+import { legacyDrafts } from "./rewind-draft.js";
 
 export function isRedteamPresetId(value) {
   const text = String(value || "").trim();
@@ -40,7 +40,10 @@ export function readSessionAgentPreset(sess) {
   return "";
 }
 
-export function isRedteamModeActive() {
+export function isRedteamModeActive(
+  { currentSessionId, hostSessions } = legacyDrafts,
+  strict = false,
+) {
   try {
     const sessions = hostSessions();
     const sid = currentSessionId(sessions);
@@ -51,6 +54,7 @@ export function isRedteamModeActive() {
             ? sessions.list.getSnapshot()
             : null;
         const sess = snap && snap.byId ? snap.byId[sid] : null;
+        if (strict) return readSessionAgentPreset(sess) === "redteam";
         if (isRedteamPresetId(readSessionAgentPreset(sess))) return true;
       } catch {
         /* ignore */
@@ -76,7 +80,8 @@ export function isRedteamModeActive() {
   } catch {
     /* ignore */
   }
-  if (typeof document === "undefined" || !document.querySelector) return false;
+  if (strict || typeof document === "undefined" || !document.querySelector)
+    return false;
   /* New session: the "RedTeam mode" chip in the mode dropdown (picked but not yet written to the session).
    * Prefer semantic data-* hooks, then fuzzy class substring matching, then the text fallback. */
   try {

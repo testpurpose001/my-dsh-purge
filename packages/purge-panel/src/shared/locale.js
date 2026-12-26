@@ -54,17 +54,17 @@ const panelZh = {
   "diagnostic.setting": "不支持该压缩设置",
   "diagnostic.paused": "Purge 已暂停，请在面板查看状态。",
   "diagnostic.mixed":
-    "宿主组件版本不一致（agent-loop 与 system-prompt 不同版）：仍按补丁表写入，逐条状态为准；建议修好安装。",
+    "agent-loop 和 system-prompt 版本不一致。建议先修复 DSH 安装，再点「应用」。",
   "diagnostic.missing":
-    "未定位到宿主目录。请在诊断中核对桌面发行方式、运行入口和 profile。Tauri 托管核心与 Electron 归档使用不同布局。",
+    "找不到 DSH 安装目录。请在「宿主诊断」核对启动路径和当前配置目录。",
   "diagnostic.unknown":
     "宿主组件版本未核实。请查看 agent-loop 与 system-prompt 的逐项版本。",
   "diagnostic.qualified":
     "DSH {version}：逐条补丁锚点已回归验证，可直接应用；写入前自动备份。",
   "diagnostic.kernel":
-    "DSH {version} 内核版本已逐条回归；但 {family} 宿主家族的整体安装与换包路径尚未验证，不作为已回归版本报告。仍可应用，写入前备份，结果以逐条诊断为准。",
+    "DSH {version} 内核版本已逐条回归。{family} 的安装和换包尚未验证。可点「应用」，写入前会自动备份。",
   "diagnostic.untested":
-    "DSH {version} 未在已验证清单内：仍可应用，写入前备份，应用后请看逐条诊断确认锚点是否漂移。",
+    "DSH {version} 尚未测试。可点「应用」，写入前会自动备份。完成后请查看「补丁明细」。",
   "diagnostic.cliError":
     "DSH {version} 的 Web CLI 版本未核实（{reason}）。请核对当前启动目录的 @deepseek-ai/dsh 包。",
   "diagnostic.cliMismatch":
@@ -124,8 +124,7 @@ const panelZh = {
   "page.readError": "读取失败",
   "page.checking": "检测中",
   "page.compatHelp": "兼容级别",
-  "page.compatHint":
-    "读取宿主组件版本后给出结论。qualified 表示该 DSH 版本的补丁锚点已逐条回归。",
+  "page.compatHint": "「已回归验证」表示这个 DSH 版本的补丁已逐条测试。",
   "page.written": "磁盘写入计数 ",
   "page.hostPatches": "宿主补丁",
   "page.writtenHint":
@@ -176,9 +175,9 @@ const panelZh = {
   "page.detail": " 详情：",
   "page.unavailable": "接口不可用",
   "page.error":
-    "状态读取失败：{error}。当前宿主与补丁状态未知，请点「刷新」重试；持续失败时请提供操作系统、DSH/插件版本和此错误。",
+    "状态读取失败：{error}。请点「刷新」。若仍失败，请反馈此错误、操作系统及 DSH 和插件版本。",
   "page.mismatch":
-    "官方版本 {backend}；界面 {panel}。两者不一致时设置可能不生效，请更新到同一版本后重启 DSH。",
+    "官方版本 {backend} 与界面版本 {panel} 不一致，设置可能无法生效。请统一版本后重启 DSH。",
   "panel.switchCheck": "已写入磁盘。正在核对换包状态，请先不要退出。",
   "panel.saveError": "保存失败",
   "panel.editsPending": "已保存提交的版本；当前修改尚未保存。",
@@ -566,9 +565,13 @@ export const zh = {
   "inject.sessions": "按会话排除",
   "inject.sessionsHint": "填会话 ID，逗号分隔。留空表示不排除。",
   "inject.sessionsPlaceholder": "会话 ID",
-  "inject.routes": "按供应商或模型停用注入",
+  "inject.routes": "按供应商或模型控制注入",
   "inject.routesHint":
-    "填写 DSH 的完整 ID，区分大小写，用逗号或换行分隔。移开焦点后保存，留空不限。任一命中或配置后无法识别对应 ID 时，保留原生提示词。组路由请填写整个组的模型 ID，无法单独识别隐藏成员。已有历史消息和全局宿主补丁不变。",
+    "模型白名单支持 * 通配，不区分大小写（例如 deepseek-v4.1-flash*、deepseek-v4-pro*）；留空表示不限制。预设与模型白名单需同时满足。未命中、命中排除项或无法核对所需 ID 时，保留原生提示词。排除项填写 DSH 的完整 ID，区分大小写；用逗号或换行分隔，移开焦点后保存。组路由请填写整个组的模型 ID，无法单独识别隐藏成员。已有历史消息和全局宿主补丁不变。",
+  "inject.badModels":
+    "模型白名单格式无效，已暂停提示词注入。请重新填写，或清空白名单以解除模型限制。",
+  "inject.clearModels": "清空模型白名单",
+  "inject.includeModels": "模型白名单（* 通配，留空不限）",
   "inject.excludeProviders": "供应商 ID",
   "inject.excludeModels": "模型或路由组 ID",
   "inject.saved": "已保存",
@@ -976,9 +979,9 @@ const panelEn = {
   "diagnostic.setting": "Unsupported compaction setting.",
   "diagnostic.paused": "Purge is paused. Check its status in the panel.",
   "diagnostic.mixed":
-    "The agent-loop and system-prompt versions differ. The patch list still applies. Check each result and repair the installation.",
+    "The agent-loop and system-prompt versions differ. Repair the DSH installation before applying patches.",
   "diagnostic.missing":
-    "Host directory not found. Check the desktop distribution, entry point and profile in diagnostics. Tauri and Electron use different layouts.",
+    "DSH installation not found. Check the launch path and active profile in host diagnostics.",
   "diagnostic.unknown":
     "Host component versions are unverified. Check the individual agent-loop and system-prompt versions.",
   "diagnostic.qualified":
@@ -986,7 +989,7 @@ const panelEn = {
   "diagnostic.kernel":
     "The DSH {version} core passed regression tests. Installation and archive replacement for {family} remain unverified. You can still apply with an automatic backup. Check each diagnostic result.",
   "diagnostic.untested":
-    "DSH {version} is outside the verified list. You can still apply with an automatic backup. Check each diagnostic for anchor drift afterward.",
+    "DSH {version} has not been tested. Apply creates a backup first. Check patch details afterward.",
   "diagnostic.cliError":
     "Could not verify the Web CLI version for DSH {version} ({reason}). Check @deepseek-ai/dsh in the launch directory.",
   "diagnostic.cliMismatch":
@@ -1108,7 +1111,7 @@ const panelEn = {
   "page.detail": " Details · ",
   "page.unavailable": "Service unavailable",
   "page.error":
-    "Could not read status. {error}. Host and patch status are unknown. Select Refresh to retry. If this persists, include your OS, DSH and plugin versions and this error in your report.",
+    "Could not read status. {error}. Host and patch status unknown. Select Refresh. If it fails again, report this error, your OS, and the DSH and plugin versions.",
   "page.mismatch":
     "Backend {backend} and panel {panel} differ. Settings may not take effect. Update both to the same version and restart DSH.",
   "panel.switchCheck":
@@ -1542,9 +1545,13 @@ export const en = {
   "inject.sessionsHint":
     "Session IDs, comma separated. Empty means no exclusion.",
   "inject.sessionsPlaceholder": "session id",
-  "inject.routes": "Disable injection by provider or model",
+  "inject.routes": "Control injection by provider or model",
   "inject.routesHint":
-    "Enter exact, case-sensitive DSH IDs separated by commas or newlines. Leaving the field saves it. An empty list adds no restriction. A match or an unavailable configured ID keeps the native prompt. For routing groups use the group model ID, since individual members are hidden. History and global host patches stay unchanged.",
+    "The model allowlist supports case-insensitive * wildcards (for example deepseek-v4.1-flash* or deepseek-v4-pro*); an empty list adds no restriction. Both preset and model restrictions apply. The native prompt is kept when the allowlist does not match, an exclusion matches, or the current model cannot be identified. Exclusions use exact, case-sensitive DSH IDs. Separate entries with commas or newlines and blur to save. For routing groups use the group model ID, since individual members are hidden. History and global host patches stay unchanged.",
+  "inject.badModels":
+    "The model allowlist is invalid. Prompt injection is paused. Enter valid IDs or clear the list to remove the model restriction.",
+  "inject.clearModels": "Clear model allowlist",
+  "inject.includeModels": "Model allowlist (* wildcard, empty = no limit)",
   "inject.excludeProviders": "Provider IDs",
   "inject.excludeModels": "Model or routing group IDs",
   "inject.saved": "Saved",
@@ -1987,8 +1994,27 @@ const diagnosticFields = {
   agent: "(?:缺失/未知|[\\w.+-]+)",
   prompt: "(?:缺失/未知|[\\w.+-]+)",
 };
-for (const key of diagnosticKeys) {
-  const template = panelZh[key];
+// A separately updated panel can still receive the older backend wording.
+const diagnosticTemplates = diagnosticKeys.map((key) => [key, panelZh[key]]);
+diagnosticTemplates.push(
+  [
+    "diagnostic.mixed",
+    "宿主组件版本不一致（agent-loop 与 system-prompt 不同版）：仍按补丁表写入，逐条状态为准；建议修好安装。",
+  ],
+  [
+    "diagnostic.missing",
+    "未定位到宿主目录。请在诊断中核对桌面发行方式、运行入口和 profile。Tauri 托管核心与 Electron 归档使用不同布局。",
+  ],
+  [
+    "diagnostic.kernel",
+    "DSH {version} 内核版本已逐条回归；但 {family} 宿主家族的整体安装与换包路径尚未验证，不作为已回归版本报告。仍可应用，写入前备份，结果以逐条诊断为准。",
+  ],
+  [
+    "diagnostic.untested",
+    "DSH {version} 未在已验证清单内：仍可应用，写入前备份，应用后请看逐条诊断确认锚点是否漂移。",
+  ],
+);
+for (const [key, template] of diagnosticTemplates) {
   if (!template.includes("{")) {
     exactDiagnostics.set(template, key);
     continue;

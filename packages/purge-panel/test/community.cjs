@@ -357,6 +357,40 @@ win.confirm = () => true;
     assert.deepEqual(writes.at(-1), { path: cfg, body: { enabled } });
   }
   assert.equal(writes.length, before + 2);
+  // The model allowlist field is upstream 1.8.26; the harness binds the English
+  // table, so the label is the English wording of "inject.includeModels".
+  const allowlistLabel = "Model allowlist (* wildcard, empty = no limit)";
+  const allowlistBox = () =>
+    root
+      .findAllByType("label")
+      .find((x) => x.children.includes(allowlistLabel))
+      ?.findByType("textarea");
+  assert(allowlistBox(), "allowlist field is rendered");
+  assert.equal(allowlistBox().props.defaultValue, "");
+  responses[cfg] = {
+    ok: true,
+    config: {
+      enabled: true,
+      includeModels: ["deepseek-v4.1-flash*", "deepseek-v4-pro*"],
+    },
+  };
+  await act(async () => {
+    allowlistBox().props.onBlur({
+      target: { value: "deepseek-v4.1-flash*, deepseek-v4-pro*" },
+    });
+    await new Promise((r) => setTimeout(r, 15));
+  });
+  assert.deepEqual(writes.at(-1), {
+    path: cfg,
+    body: {
+      includeModels: ["deepseek-v4.1-flash*", "deepseek-v4-pro*"],
+    },
+  });
+  assert.equal(
+    allowlistBox().props.defaultValue,
+    "deepseek-v4.1-flash*, deepseek-v4-pro*",
+    "saved allowlist is shown again after the round trip",
+  );
   await click("Status");
   assert.doesNotMatch(
     JSON.stringify(tree.toJSON()),

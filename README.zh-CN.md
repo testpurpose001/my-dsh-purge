@@ -12,9 +12,11 @@
 [![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend 日榜第 18 名，2026 年 10 月 21 日](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-当前版本 **1.8.25** · 适配 **DSH Desktop 0.4.0-alpha.1**，兼容 **0.3.0-rc.5** · [兼容范围](docs/compatibility.md) · [English](docs/README.en.md)
+当前版本 **1.8.29** · 适配 **DSH Desktop 0.4.0-alpha.1**，兼容 **0.3.0-rc.5** · [兼容范围](docs/compatibility.md) · [English](docs/README.en.md)
 
-1.8.25 合并上游 1.8.24，支持官方 DSH 0.4.0-alpha.1 开发渠道预览版，并保留此前支持的 0.2 和 0.3 宿主。已在官方 macOS arm64 和 Windows x64 预览包的隔离副本中验证应用、重复应用和还原；其他 0.4 预览版尚未验证。本版适配新版会话组件和动态设置读取，保留用户明确设置的选项，以及宿主原生的登录 Cookie 清理和端口隔离。还修复部分 NEXT 环境可以扫描到宿主、点击「应用」却报告 `Invalid selected host` 的问题：现在会核对同一安装目录中的程序和归档，无法确认时停止并提示原因。对应目录布局已经验证，第三方客户端的完整功能仍需单独核实。更新时在「状态 → 维护」点击「检查社区更新」，或刷新市场索引；等当前任务结束，完整退出并重新打开 DSH，确认插件版本为 1.8.25。若升级宿主后仍有待应用项，点击「应用」后再按提示重启。无需清空设置、提示词或预设。本仓库保留自己的发行渠道和中文文档。[发行说明](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.25)。
+1.8.29 合并上游 1.8.25～1.8.28。修复 DSH 0.4.0-alpha.1 上两个内置预设的加载：「红队模式」不再显示「加载失败」，「不受限」也不会从列表消失；注册时只跳过新宿主已移除的可选组件，保留个人预设与子预设的工具限制，旧宿主继续使用原有组件。同编号会话的回退草稿按实例隔离；白名单变更后，迟到的旧请求不能重新启用已取消的预设；关闭注入后停止兜底轮询，重新启用后在当前页恢复。梁神预设更新后可识别补丁 #71；工具结果裁剪选项在 0.4.0-alpha.1 上可用（上下文管理仍默认关闭）；版本、安装目录与状态读取警告更简短，同时保留具体错误和建议。面板在隐藏或功能关闭时暂停相关定时检查，返回或重新启用后在当前页恢复；旧会话回退轮询逐步退避至最长 5 秒；多个面板各自管理监听并保留发送前检查。提示词注入新增可选的模型白名单（「提示词 → 注入与分层 → 模型白名单」）：填写模型 ID，支持 `*` 通配且不区分大小写；同时启用预设白名单时两份名单都要匹配，排除项优先；未命中、无法核对所需 ID 或名单格式损坏时保留原生提示词，格式损坏会显示修正提示；组路由只能按组 ID 匹配；不改写历史消息，也不控制全局宿主补丁；默认留空沿用原来的提示词设置。Presets 新增默认关闭的「梁神模式（实验，独立外部预设）」开关，可启用固定版本的 `@linxin666/dsh-liangshen@0.4.35`（Apache-2.0），离线包随插件分发并固定 SHA-256；启用只把它安装为独立预设，不复制源码进 dsh-purge、不设为默认；启用或停用后需完整退出并重开 DSH，面板提示待重开且不会自动重启；停用仅移除该可选依赖，不删除聊天记录、不修改提示词、tuning 或推理档；状态区提供 `installed/loaded/restartRequired` 判定及明确错误；预设数量分开显示主预设与内部兼容子预设，并给内部子预设加标签。1.8.28 为安装了早期 1.8.27 包的用户提供正常升级路径（早期下载包缺少独立 Windows 更新助手，三份附件与市场索引已恢复），启用前核对离线包摘要，在当前实例的配置目录中保留独立安装来源，启用和停用改为异步并重新核对依赖与插件列表，无法确认来源时保留已有安装并提示如何检查。第三方预设 0.4.35 要求 DSH 0.3.0-rc.4 或更高版本；较旧宿主可继续使用原有 Purge 功能；开关不改变默认预设、已有会话、提示词或推理设置。更新时在「状态 → 维护」点击「检查社区更新」，或刷新市场索引；待当前任务结束，完整退出并重新打开 DSH，确认插件版本为 1.8.29。无需清空设置、提示词或预设。本仓库保留自己的发行渠道和中文文档。[发行说明](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.29)。
+
+此前本仓库的发行：1.8.25 合并上游 1.8.24，支持官方 DSH 0.4.0-alpha.1 开发渠道预览版，并保留此前支持的 0.2 和 0.3 宿主。已在官方 macOS arm64 和 Windows x64 预览包的隔离副本中验证应用、重复应用和还原；其他 0.4 预览版尚未验证。本版适配新版会话组件和动态设置读取，保留用户明确设置的选项，以及宿主原生的登录 Cookie 清理和端口隔离。还修复部分 NEXT 环境可以扫描到宿主、点击「应用」却报告 `Invalid selected host` 的问题：现在会核对同一安装目录中的程序和归档，无法确认时停止并提示原因。对应目录布局已经验证，第三方客户端的完整功能仍需单独核实。更新时在「状态 → 维护」点击「检查社区更新」，或刷新市场索引；等当前任务结束，完整退出并重新打开 DSH，确认插件版本为 1.8.25。若升级宿主后仍有待应用项，点击「应用」后再按提示重启。无需清空设置、提示词或预设。本仓库保留自己的发行渠道和中文文档。[发行说明](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.25)。
 
 此前本仓库的发行：1.8.24 合并上游 1.8.23。适配 DSH Desktop 0.3.0-rc.5 稳定版：已在官方 macOS arm64 和 Windows x64 稳定版验证应用、重复应用与还原。遇到未收录的归档，macOS 核对应用签名和资源清单，Windows 需要在下载目录或更新缓存中找到同版官方签名安装器供比对；无法核实时停止并说明原因。未经完整验证的新版仍显示「未验证」。上游项目的市场索引现在指向由正式安装包生成的固定提交，包含 Windows 换包助手和 SHA-256 清单；旧版市场安装若缺少助手，请先更新插件并重启 DSH，再进行桌面升级。从侧栏和插件设置页编辑设置时，若另一处已保存更新的值，会提示重新读取，避免覆盖；从命令行或面板关闭上下文管理后，旧设置不再继续生效。面板补充英文诊断提示；分类数量与实际列表不一致时标出差异，不推算总数。更新时在「状态 → 维护」点击「检查社区更新」，或刷新市场索引后更新，待任务结束，完整退出并重新打开 DSH，确认插件版本为 1.8.24。本仓库保留自己的发行渠道与中文文档。[发行说明](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.24)。
 
@@ -124,8 +126,8 @@ dsh-purge Community 是一个跑在你自己机器上的 Harness 附加组件。
 
 1. 打开 <https://github.com/testpurpose001/my-dsh-purge/releases/latest>。
 2. 下载其中一个附件：
-   - `dsh-purge-community-1.8.25-offline.tgz` —— 已内置 `yaml`，目标机器无需访问 npm。
-   - `dsh-purge-community-1.8.25.tgz` —— 标准包，会从 npm 安装 `yaml@2.9.1`。
+   - `dsh-purge-community-1.8.29-offline.tgz` —— 已内置 `yaml`，目标机器无需访问 npm。
+   - `dsh-purge-community-1.8.29.tgz` —— 标准包，会从 npm 安装 `yaml@2.9.1`。
 3. 用同一 Release 里的 `SHA256SUMS.txt` 核对，然后走方式二或方式三。
 
 **「安装源」通常保持原值即可。** 这个字段用来下载 `yaml` 等 npm 依赖。若详情里出现 `GET https://github.com/…/yaml` 和 404，请在「插件 → 添加插件 → 安装源」选择「npm 官方源」或你平时可用的私有 npm 源，然后重试。[查看三个地址各填哪里](docs/INSTALLATION.md#install-addresses)
@@ -139,7 +141,7 @@ dsh-purge Community 是一个跑在你自己机器上的 Harness 附加组件。
 下面命令适用于**已经安装 `dsh` 命令、且使用 `web` profile 的 CLI/Web 用户**，在 macOS/Linux 终端或 Windows PowerShell 中运行。桌面版用户优先用上面的界面；不要为了安装插件再用 `npx` 下载另一套宿主。
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.25/dsh-purge-community-1.8.25.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.29/dsh-purge-community-1.8.29.tgz"
 ```
 
 `web` 必须与实际启动的 profile 一致；自定义数据目录需要沿用该实例的 `DSH_HOME`。命令使用本次发行的固定版本 URL；不是 `npm install -g`，也不是安装裸 npm 包名。本项目通过 GitHub 发行，**不要替换成 `add dsh-purge` 或 `add dsh-purge-community`**。官方 CLI 的安装不会额外运行我们安装器的 Release SHA256 比对及迁移快照；需要这些功能时选方式三。[官方 CLI 安装说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -274,7 +276,7 @@ macOS 用 ⌘Q 退出，Windows 从系统托盘退出。插件不会代你重启
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-community` 1.8.25 |
+| 插件 | `dsh-purge-community` 1.8.29 |
 | 已验证宿主 | DSH Desktop [0.4.0-alpha.1 / 0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 0.2.2-rc.2 | 历史 macOS 版本补丁回归零漂移；Windows 仅验证预设卡片与启动诊断，未复测补丁。 |
 | 其它宿主 | 允许安装，自检会标「未验证」；先看 `diagnose` |
@@ -347,41 +349,46 @@ npm run smoke            # 发行包冒烟
   <tr>
     <td align="center" width="120"><a href="https://github.com/BiaoQingshua1-st4ck"><img src="https://avatars.githubusercontent.com/u/371778133?s=112" width="56" height="56" alt="BiaoQingshua1-st4ck" /><br /><sub>BiaoQingshua1-st4ck</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/brixtonpham"><img src="https://avatars.githubusercontent.com/u/117471232?s=112" width="56" height="56" alt="brixtonpham" /><br /><sub>brixtonpham</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/Cans518"><img src="https://avatars.githubusercontent.com/u/52856665?s=112" width="56" height="56" alt="Cans518" /><br /><sub>Cans518</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/cracer4869"><img src="https://avatars.githubusercontent.com/u/46320829?s=112" width="56" height="56" alt="cracer4869" /><br /><sub>cracer4869</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/djs11eee-png"><img src="https://avatars.githubusercontent.com/u/357155267?s=112" width="56" height="56" alt="djs11eee-png" /><br /><sub>djs11eee-png</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/dropcake333"><img src="https://avatars.githubusercontent.com/u/291205689?s=112" width="56" height="56" alt="dropcake333" /><br /><sub>dropcake333</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/fomaper"><img src="https://avatars.githubusercontent.com/u/38674512?s=112" width="56" height="56" alt="fomaper" /><br /><sub>fomaper</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/fomaper"><img src="https://avatars.githubusercontent.com/u/38674512?s=112" width="56" height="56" alt="fomaper" /><br /><sub>fomaper</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/FreeXMelody"><img src="https://avatars.githubusercontent.com/u/25904979?s=112" width="56" height="56" alt="FreeXMelody" /><br /><sub>FreeXMelody</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Gaoshou101"><img src="https://avatars.githubusercontent.com/u/188431084?s=112" width="56" height="56" alt="Gaoshou101" /><br /><sub>Gaoshou101</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/itsgoodday"><img src="https://avatars.githubusercontent.com/u/300702050?s=112" width="56" height="56" alt="itsgoodday" /><br /><sub>itsgoodday</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/junwen-lu"><img src="https://avatars.githubusercontent.com/u/15062343?s=112" width="56" height="56" alt="junwen-lu" /><br /><sub>junwen-lu</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Kilig1058674225"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="Kilig1058674225" /><br /><sub>Kilig1058674225</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/Legeo969"><img src="https://avatars.githubusercontent.com/u/79903511?s=112" width="56" height="56" alt="Legeo969" /><br /><sub>Legeo969</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/Legeo969"><img src="https://avatars.githubusercontent.com/u/79903511?s=112" width="56" height="56" alt="Legeo969" /><br /><sub>Legeo969</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/LinyiAIGC"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="LinyiAIGC" /><br /><sub>LinyiAIGC</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/lvhaojie456"><img src="https://avatars.githubusercontent.com/u/223068026?s=112" width="56" height="56" alt="lvhaojie456" /><br /><sub>lvhaojie456</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/lyufeng000"><img src="https://avatars.githubusercontent.com/u/168790556?s=112" width="56" height="56" alt="lyufeng000" /><br /><sub>lyufeng000</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Musan-34"><img src="https://avatars.githubusercontent.com/u/279201993?s=112" width="56" height="56" alt="Musan-34" /><br /><sub>Musan-34</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/nanirise"><img src="https://avatars.githubusercontent.com/u/222086913?s=112" width="56" height="56" alt="nanirise" /><br /><sub>nanirise</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/polang233"><img src="https://avatars.githubusercontent.com/u/104189797?s=112" width="56" height="56" alt="polang233" /><br /><sub>polang233</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/polang233"><img src="https://avatars.githubusercontent.com/u/104189797?s=112" width="56" height="56" alt="polang233" /><br /><sub>polang233</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/qianxuno"><img src="https://avatars.githubusercontent.com/u/179305118?s=112" width="56" height="56" alt="qianxuno" /><br /><sub>qianxuno</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/RedContritio"><img src="https://avatars.githubusercontent.com/u/25874478?s=112" width="56" height="56" alt="RedContritio" /><br /><sub>RedContritio</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/Sheldon-Bacchus"><img src="https://avatars.githubusercontent.com/u/105656849?s=112" width="56" height="56" alt="Sheldon-Bacchus" /><br /><sub>Sheldon-Bacchus</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ShuoweiFu"><img src="https://avatars.githubusercontent.com/u/203367377?s=112" width="56" height="56" alt="ShuoweiFu" /><br /><sub>ShuoweiFu</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/testpurpose001"><img src="https://avatars.githubusercontent.com/u/358693012?s=112" width="56" height="56" alt="testpurpose001" /><br /><sub>testpurpose001</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/uettypi"><img src="https://avatars.githubusercontent.com/u/186441686?s=112" width="56" height="56" alt="uettypi" /><br /><sub>uettypi</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xiaobaifly7"><img src="https://avatars.githubusercontent.com/u/196511160?s=112" width="56" height="56" alt="xiaobaifly7" /><br /><sub>xiaobaifly7</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
+  </tr>
+  <tr>
     <td align="center" width="120"><a href="https://github.com/ZhizhenS"><img src="https://avatars.githubusercontent.com/u/290656878?s=112" width="56" height="56" alt="ZhizhenS" /><br /><sub>ZhizhenS</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/zzzfan008-rgb"><img src="https://avatars.githubusercontent.com/u/291572128?s=112" width="56" height="56" alt="zzzfan008-rgb" /><br /><sub>zzzfan008-rgb</sub></a></td>
   </tr>
 </table>
 <!-- CONTRIBUTORS:END -->

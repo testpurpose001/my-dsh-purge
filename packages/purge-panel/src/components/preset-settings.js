@@ -41,6 +41,103 @@ function ScopeRestart({ result, onClose }) {
   );
 }
 
+function LiangShenControl({ active }) {
+  const [state, setState] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const revision = useRef(0);
+  async function load() {
+    const current = ++revision.current;
+    setNotice("");
+    setState(null);
+    try {
+      const result = await apiJson("/dsh-purge/liangshen");
+      if (current === revision.current) setState(result);
+    } catch (e) {
+      if (current === revision.current) setNotice(e.message);
+    }
+  }
+  useEffect(() => {
+    if (active && !busy) load();
+    return () => {
+      ++revision.current;
+    };
+  }, [active]);
+  async function toggle() {
+    if (!state || state.blocked || busy) return;
+    ++revision.current;
+    setBusy(true);
+    setNotice("");
+    try {
+      const next = await apiJson("/dsh-purge/liangshen", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ enabled: !state.installed }),
+      });
+      setState(next);
+      setNotice(
+        next.restartRequired
+          ? "After your current tasks finish, fully quit and reopen DSH."
+          : "",
+      );
+    } catch (e) {
+      setState(null);
+      setNotice(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!state && !notice) return null;
+  const label = !state
+    ? "Read failed"
+    : state.state === "unmanaged"
+      ? "Not managed by Purge"
+      : state.errorDetail
+        ? "Load error"
+        : state.state === "enabled"
+          ? "Enabled (standalone preset)"
+          : state.state === "enabled-restart-pending"
+            ? "Installed; full restart required"
+            : state.state === "disabled-restart-pending"
+              ? "This process still loads the preset with the same name"
+              : "Disabled";
+  return h(
+    "div",
+    { className: "dshpp-scope-info", style: { marginTop: "16px" } },
+    h(
+      "strong",
+      null,
+      "LiangShen mode (experimental, standalone external preset)",
+    ),
+    h(
+      "p",
+      null,
+      "Pinned version 0.4.35 · Apache-2.0. Installed only as a standalone preset that you can choose from the new-session dropdown; it is not set as default, does not change reasoning effort or prompts, and leaves existing conversations and Standard mode untouched.",
+    ),
+    h(
+      "p",
+      { role: "status" },
+      "Status: " +
+        label +
+        (state?.restartRequired ? " · full quit and reopen required" : ""),
+    ),
+    state?.errorDetail && h("p", { role: "alert" }, state.errorDetail),
+    state?.blocked && h("p", { role: "status" }, state.blocked),
+    !state || state.blocked
+      ? h(Btn, { tiny: true, disabled: busy, onClick: load }, "Check again")
+      : h(
+          Btn,
+          { tiny: true, disabled: busy, onClick: toggle },
+          busy
+            ? "Working…"
+            : state.installed
+              ? "Disable LiangShen mode"
+              : "Enable LiangShen mode",
+        ),
+    notice && h("p", { className: "dshpp-scope-muted" }, notice),
+  );
+}
+
 export function PresetSettings({ active, onStatus }) {
   const t = useT();
   const modes = modesFor(t);
@@ -148,6 +245,9 @@ export function PresetSettings({ active, onStatus }) {
     setNotice(null);
   }
   const roster = saved?.presets || [];
+  const isInternalPreset = (row) =>
+    /-child-|:child:/.test(String(row.id || ""));
+  const primaryCount = roster.filter((row) => !isInternalPreset(row)).length;
   const idOf = (row) => (allow ? row.id : row.id.toLowerCase());
   const available = new Set(roster.map(idOf));
   const missing = (showList ? selected : [])
@@ -260,8 +360,14 @@ export function PresetSettings({ active, onStatus }) {
                     (row) => selected.includes(idOf(row)) && !row.broken,
                   ).length +
                   " / " +
-                  roster.length
-              : t("scope.total", { n: roster.length }),
+                  primaryCount +
+                  (roster.length > primaryCount
+                    ? ` (+ ${roster.length - primaryCount} internal sub-presets)`
+                    : "")
+              : t("scope.total", { n: primaryCount }) +
+                  (roster.length > primaryCount
+                    ? ` · plus ${roster.length - primaryCount} internal sub-presets`
+                    : ""),
           ),
           h("input", {
             type: "search",
@@ -317,6 +423,12 @@ export function PresetSettings({ active, onStatus }) {
               row.isDefault &&
                 h("span", { className: "dshpp-chip" }, t("scope.default")),
               // row.broken is the host's own load-failure reason and is shown as supplied.
+              isInternalPreset(row) &&
+                h(
+                  "span",
+                  { className: "dshpp-chip" },
+                  "Internal compatibility",
+                ),
               row.broken &&
                 h("span", { className: "dshpp-scope-muted" }, row.broken),
             );
@@ -335,6 +447,7 @@ export function PresetSettings({ active, onStatus }) {
             { className: "dshpp-scope-muted" },
             allow ? t("scope.noneAllowed") : t("scope.noneExcluded"),
           ),
+        h(LiangShenControl, { active }),
       ),
   );
 }

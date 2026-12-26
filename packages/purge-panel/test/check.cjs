@@ -288,8 +288,9 @@ const test = async () => {
         .some((x) => {
           const text = x.children.join("");
           return (
-            text.includes("Could not read status. unavailable.") &&
-            text.includes("Select Refresh to retry")
+            text.includes(
+              "Could not read status. unavailable. Host and patch status unknown.",
+            ) && text.includes("Select Refresh.")
           );
         }),
     );
