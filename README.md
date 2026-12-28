@@ -34,6 +34,33 @@ Earlier fork releases: 1.8.23 merged upstream 1.8.19–1.8.22 into this fork. Wi
 
 ---
 
+## Release packaging warning — build the Windows update helper first
+
+> [!CAUTION]
+> **Never publish a raw `npm pack` tarball from this source checkout as a release.**
+> `lib/official-installer.exe` is generated and gitignored, while the source `lib/official-installer.json` is only a placeholder with `{"sha256":null}`. A package built without first generating those two files installs and runs, but DSH's built-in update fails with **"Could not install the update. Please try again later."** and the technical details say:
+>
+> `the release package is missing the standalone update helper ...\dsh-purge-community\lib\official-installer.exe and a valid SHA256 manifest, so the handoff stopped.`
+>
+> This happened to the first 1.9.6 release assets, which had to be rebuilt and replaced. Turning Purge off or restarting DSH does not fix it: the installed package itself is missing a file required for the Windows update handoff. Always confirm the package was built with the helper before uploading any release asset.
+
+The normal GitHub **Community release** workflow already does this in its separate `installer` job. The warning applies to manual/local fork releases, which must run this on Windows before packing:
+
+```sh
+node scripts/build-official-installer.mjs   # generates the ignored .exe and writes its real SHA-256 into the manifest
+npm pack --ignore-scripts
+node scripts/smoke.mjs --release            # strict release gate; plain `npm run smoke` / smoke.mjs is NOT enough
+```
+
+Then confirm all of the following before publishing:
+
+- The versioned tarball, its unversioned copy (`dsh-purge-community.tgz`), and the offline tarball were all packed **after** the helper was generated.
+- Each archive contains both `package/lib/official-installer.exe` and a non-placeholder `package/lib/official-installer.json`; the manifest's `sha256` equals the SHA-256 of the packaged `.exe`.
+- `node scripts/smoke.mjs --release` reports that the standalone helper exists and its SHA-256 matches. The ordinary `smoke.mjs` / `npm run smoke` accepts the source placeholder and therefore misses this packaging bug.
+- `SHA256SUMS.txt` was regenerated for the final archives and its entries were verified against the files actually uploaded to the release.
+
+Do not commit the generated `lib/official-installer.exe` or the generated manifest contents; keep the tracked manifest placeholder and let the build/release workflow regenerate them. If a release is published without the helper, rebuild the assets from the same source, replace every affected GitHub asset and `SHA256SUMS.txt`, reinstall the corrected package, and update the tag if the checksum file was committed.
+
 ## Deepfall — A DSH-based desktop AI assistant for Mac and Windows, built for DeepSeek
 
 **Press `⌥ Space` (`Alt + Space` on Windows), say or type what you need, and it reads your screen and works across your apps for you. It brings its own DSH background service and stays out of Purge's way.**
@@ -304,7 +331,7 @@ npm test                 # unit and contract tests
 npm run check:docs       # version and documentation consistency
 npm run check:client     # panel bundle matches the source
 npm run test:electron    # real Electron environment (temporary directory, does not change the installation)
-npm run smoke            # release package smoke test
+node scripts/build-official-installer.mjs && npm pack --ignore-scripts && node scripts/smoke.mjs --release  # required release package check
 ```
 
 The agent-facing operating instructions are in [AGENTS.md](AGENTS.md); when the two conflict, it takes precedence.
