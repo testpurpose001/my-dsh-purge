@@ -303,6 +303,105 @@ win.confirm = () => true;
     !writes.some((x) => /apply|restart|revert/.test(x.path)),
     "maintenance never applies host patches or restarts DSH",
   );
+  const tolerance = root.findByProps({ className: "dshpp-tolerance" });
+  const toleranceSwitch = (label) =>
+    root.findAllByProps({ role: "switch", "aria-label": label })[0];
+  assert.deepEqual(
+    tolerance
+      .findAllByProps({ role: "switch" })
+      .map((x) => x.props["aria-label"]),
+    ["Off start + retry", "Context management", "Automatic local fallback"],
+    "session tolerance cards are grouped in the intended order",
+  );
+  assert.equal(
+    root.findAllByProps({
+      role: "switch",
+      "aria-label": "Off start + retry",
+    }).length,
+    1,
+    "the off-start switch replaces the legacy rescue control on the first row",
+  );
+  const allNodes = root.findAll(() => true);
+  const toleranceAt = allNodes.indexOf(tolerance);
+  const detailsAt = allNodes.indexOf(
+    allNodes.find((node) =>
+      String(node.props?.className || "")
+        .split(" ")
+        .includes("dshpp-patch-details"),
+    ),
+  );
+  assert(
+    toleranceAt >= 0 && detailsAt > toleranceAt,
+    "session tolerance cards render before patch statistics and diagnostics",
+  );
+  const renderedTolerance = JSON.stringify(tree.toJSON());
+  assert(
+    renderedTolerance.includes("Legacy: plain text fallback after refusal"),
+    "the legacy retry-only rescue stays available in detailed diagnostics",
+  );
+  for (const effect of ["New sessions", "Apply + restart required", "Takes effect immediately"])
+    assert(renderedTolerance.includes(effect), effect);
+  const boost = responses["/dsh-purge/boost"],
+    waitFor = (ms = 15) => new Promise((r) => setTimeout(r, ms)),
+    toggleTolerance = async (label) => {
+      await act(async () => {
+        toleranceSwitch(label).props.onClick();
+        await waitFor();
+      });
+    };
+  responses["/dsh-purge/boost"] = {
+    ...boost,
+    offStartRetry: true,
+    thinkingEffort: "off",
+    refusalRetry: true,
+    refusalRetryEffort: "",
+  };
+  await toggleTolerance("Off start + retry");
+  assert.deepEqual(writes.at(-1), {
+    path: "/dsh-purge/boost",
+    body: { offStartRetry: true },
+  });
+  assert.equal(
+    toleranceSwitch("Off start + retry").props["aria-checked"],
+    "true",
+  );
+  responses["/dsh-purge/boost"] = {
+    ...boost,
+    offStartRetry: false,
+    thinkingEffort: "max",
+    refusalRetry: true,
+    refusalRetryEffort: "",
+  };
+  await toggleTolerance("Off start + retry");
+  assert.deepEqual(writes.at(-1), {
+    path: "/dsh-purge/boost",
+    body: { offStartRetry: false },
+  });
+  assert.equal(
+    toleranceSwitch("Off start + retry").props["aria-checked"],
+    "false",
+  );
+  responses["/dsh-purge/boost"] = {
+    ...boost,
+    contextManagement: true,
+  };
+  await toggleTolerance("Context management");
+  assert.deepEqual(writes.at(-1), {
+    path: "/dsh-purge/boost",
+    body: { contextManagement: true },
+  });
+  assert.equal(toleranceSwitch("Context management").props["aria-checked"], "true");
+  responses["/dsh-purge/boost"] = {
+    ...boost,
+    contextManagement: false,
+  };
+  await toggleTolerance("Context management");
+  assert.deepEqual(writes.at(-1), {
+    path: "/dsh-purge/boost",
+    body: { contextManagement: false },
+  });
+  assert.equal(toleranceSwitch("Context management").props["aria-checked"], "false");
+  responses["/dsh-purge/boost"] = boost;
   // Simulate rejection of the first read after a host reload. Unknown
   // settings must not become a checked, disabled switch or a silent write.
   const cfg = "/dsh-purge/inject-config";

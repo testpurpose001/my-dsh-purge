@@ -1255,6 +1255,37 @@ export function PurgifySection({
           !limited && s?.ok && h(ScopeSummary, { state: s, active }),
           h(CopyDiagnostics, { state: s, versions: displayVersions }),
         ),
+      page === "status" &&
+        !limited &&
+        h(
+          "section",
+          { className: "dshpp-tolerance" },
+          h(
+            "div",
+            { className: "dshpp-tolerance-head" },
+            h("strong", null, t("tolerance.title")),
+            h("span", null, t("tolerance.subtitle")),
+          ),
+          h(
+            "div",
+            {
+              className:
+                "dshpp-tolerance-grid" +
+                (readSettings && !scoped ? " is-triple" : ""),
+            },
+            readSettings &&
+              !scoped &&
+              h(
+                "div",
+                { className: "dshpp-tolerance-pair" },
+                h(PatchGroupSwitches, { state: s, onSaved: refreshStatus }),
+              ),
+            h(CompactionGuardSection, {
+              active,
+              namespace: s?.draft_namespace ?? null,
+            }),
+          ),
+        ),
       !limited &&
         scoped &&
         h(
@@ -1340,23 +1371,9 @@ export function PurgifySection({
         ),
       page === "status" &&
         !limited &&
-        h(
-          "div",
-          {
-            className:
-              "dshpp-options" + (readSettings && !scoped ? " is-pair" : ""),
-          },
-          readSettings &&
-            !scoped &&
-            h(PatchGroupSwitches, { state: s, onSaved: refreshStatus }),
-          h(
-            CompactionGuardSection,
-            { active, namespace: s?.draft_namespace ?? null },
-            readSettings &&
-              !scoped &&
-              h(HooksDenySection, { onSaved: refreshStatus }),
-          ),
-        ),
+        readSettings &&
+        !scoped &&
+        h(HooksDenySection, { onSaved: refreshStatus }),
 
       page === "status" &&
         h(

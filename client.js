@@ -1202,6 +1202,59 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   white-space: nowrap;
   width: 52px;
 }
+.dshpp-tolerance {
+  margin-top: 16px;
+}
+.dshpp-tolerance-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.dshpp-tolerance-head strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.dshpp-tolerance-head span {
+  color: var(--dshpp-mute);
+  font-size: 12.5px;
+}
+.dshpp-tolerance-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.dshpp-tolerance-grid > *,
+.dshpp-tolerance-pair,
+.dshpp-tolerance-pair > div {
+  min-width: 0;
+}
+.dshpp-tolerance-pair .dshpp-switches {
+  margin-top: 0;
+}
+.dshpp-tolerance-grid > .dshpp-cg-section {
+  margin-top: 0;
+}
+.dshpp-tolerance .dshpp-sw {
+  min-height: 136px;
+}
+@container purge-page (min-width: 740px) {
+  .dshpp-tolerance-grid.is-triple {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  .dshpp-tolerance-grid.is-triple .dshpp-tolerance-pair .dshpp-switches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dshpp-tolerance-grid.is-triple:has(.dshpp-cg-section details[open]) {
+    display: block;
+  }
+  .dshpp-tolerance-grid.is-triple:has(.dshpp-cg-section details[open])
+    .dshpp-cg-section {
+    margin-top: 12px;
+  }
+}
 .dshpp-options > * {
   min-width: 0;
 }
@@ -1331,6 +1384,10 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
 .dshpp-chip.is-on {
   color: var(--dshpp-accent);
   border-color: currentColor;
+}
+.dshpp-chip-effect {
+  border-color: transparent;
+  background: var(--dshpp-bg-2);
 }
 .dshpp-track {
   position: relative;
@@ -11595,6 +11652,8 @@ var panelZh = {
   "maint.off": "\u5173\u95ED",
   "maint.on": "\u5F00\u542F",
   "maint.plain": "\u62D2\u7B54 Off \u7EAF\u6587\u672C\u6551\u63F4",
+  "maint.plainLegacy": "\u65E7\u7248\uFF1A\u62D2\u7B54 Off \u7EAF\u6587\u672C\u6551\u63F4",
+  "maint.plainDesc": "\u9996\u6B21\u8BF7\u6C42\u6B63\u5E38\u601D\u8003\uFF1B\u4EC5\u62D2\u7B54\u540E\u7684\u91CD\u8BD5\u6539\u7528 Off\u3001\u65E0\u5DE5\u5177\u3001\u7EAF\u6587\u672C\u3002",
   "maint.plainHint": "\u53EF\u9009\u515C\u5E95\uFF0C\u9ED8\u8BA4\u5173\u95ED\u3002\u9996\u6B21\u8BF7\u6C42\u4ECD\u6309 Max/High \u6B63\u5E38\u601D\u8003\uFF1B\u53EA\u6709\u6A21\u578B\u62D2\u7B54\u540E\u7684\u91CD\u8BD5\u6539\u7528 Off\uFF0C\u5E76\u79FB\u9664\u5DE5\u5177\uFF0C\u53EA\u63A5\u6536\u7EAF\u6587\u672C\u6B63\u6587\u3002\u5DF2\u6709\u5DE5\u5177\u5386\u53F2\u7684\u8BF7\u6C42\u4E0D\u6539\u6863\u3002",
   "maint.default": "\u65B0\u4F1A\u8BDD\u9ED8\u8BA4\u5173\u95ED\u601D\u8003",
   "maint.defaultHint": "\u5355\u72EC\u7684\u53EF\u9009\u9884\u8BBE\u5F00\u5173\uFF0C\u9ED8\u8BA4\u5173\u95ED\u3002\u4EC5\u628A\u684C\u9762 profile \u4E4B\u540E\u65B0\u5EFA\u4F1A\u8BDD\u7684\u9ED8\u8BA4\u63A8\u7406\u6863\u8BBE\u4E3A Off\uFF1B\u4E0D\u4F1A\u4FEE\u6539\u5168\u5C40\u9ED8\u8BA4\uFF0C\u4E5F\u4E0D\u4F1A\u6539\u53D8\u5F53\u524D\u5BF9\u8BDD\uFF0C\u53EF\u968F\u65F6\u5173\u95ED\u6062\u590D Max\u3002",
@@ -11864,6 +11923,17 @@ var zh = {
   "sw.saved": "\u5DF2\u4FDD\u5B58\uFF0C\u70B9\u300C\u5E94\u7528\u300D\u5199\u5165\u5BBF\u4E3B",
   "sw.fail": "\u4FDD\u5B58\u5931\u8D25\uFF1A{error}",
   "sw.applyHint": "\u5F00\u5173\u53EA\u6539\u63D2\u4EF6\u8BBE\u7F6E\u3002\u70B9\u300C\u5E94\u7528\u300D\u5199\u5165\u5BBF\u4E3B\uFF0C\u518D\u6309\u63D0\u793A\u91CD\u542F\u3002",
+  "tolerance.title": "\u4F1A\u8BDD\u5BB9\u9519",
+  "tolerance.subtitle": "\u5904\u7406\u62D2\u7B54\u91CD\u8BD5\u4E0E\u957F\u4E0A\u4E0B\u6587\u5F02\u5E38\uFF1B\u90E8\u5206\u6A21\u5F0F\u4F1A\u6539\u53D8\u65B0\u4F1A\u8BDD\u63A8\u7406\u6863\u3002",
+  "tolerance.offStart": "Off \u8D77\u6B65 + retry",
+  "tolerance.offStartDesc": "\u65B0\u5EFA\u4F1A\u8BDD\u9ED8\u8BA4\u4F7F\u7528 Off\uFF0C\u5E76\u540C\u65F6\u5F00\u542F\u5168\u5C40\u62D2\u7B54\u91CD\u8BD5\uFF1B\u5DF2\u6709\u4F1A\u8BDD\u63A8\u7406\u6863\u4E0D\u53D8\u3002",
+  "tolerance.offStartHint": "\u5F00\u542F\u540E\uFF0C\u4E4B\u540E\u65B0\u5EFA\u7684\u684C\u9762\u4F1A\u8BDD\u9ED8\u8BA4\u63A8\u7406\u6863\u8BBE\u4E3A Off\uFF0C\u540C\u65F6\u5F00\u542F\u5168\u5C40\u62D2\u7B54\u91CD\u8BD5\u5E76\u6E05\u7A7A\u65E7\u7684\u4EC5\u91CD\u8BD5 Off \u8986\u76D6\uFF1B\u5DF2\u6709\u4F1A\u8BDD\u63A8\u7406\u6863\u4E0D\u53D8\u3002\u5173\u95ED\u540E\u4E4B\u540E\u7684\u65B0\u4F1A\u8BDD\u6062\u590D Max\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u5173\u95ED retry\u3002\u8BE5\u6A21\u5F0F\u4F1A\u964D\u4F4E\u65B0\u4F1A\u8BDD\u7684\u63A8\u7406\u6863\uFF0C\u53EF\u80FD\u5F71\u54CD\u590D\u6742\u4EFB\u52A1\u8D28\u91CF\u3002",
+  "tolerance.offStartOn": "\u5DF2\u5F00\u542F\uFF1A\u4E4B\u540E\u7684\u65B0\u4F1A\u8BDD\u4ECE Off \u8D77\u6B65\uFF0Cretry \u540C\u65F6\u5F00\u542F",
+  "tolerance.offStartOff": "\u5DF2\u5173\u95ED\uFF1A\u4E4B\u540E\u7684\u65B0\u4F1A\u8BDD\u6062\u590D Max\uFF0Cretry \u4E0D\u81EA\u52A8\u5173\u95ED",
+  "tolerance.newSessions": "\u65B0\u4F1A\u8BDD\u751F\u6548",
+  "tolerance.nextTurn": "\u4E0B\u4E00\u56DE\u5408\u751F\u6548",
+  "tolerance.applyRestart": "\u9700\u300C\u5E94\u7528\u300D+ \u91CD\u542F",
+  "tolerance.immediate": "\u7ACB\u5373\u751F\u6548",
   "steps.title": "\u5199\u5165\u6D41\u7A0B",
   "steps.1.t": "\u70B9\u300C\u5E94\u7528\u300D",
   "steps.1.d": "\u628A\u5F00\u5173\u5BF9\u5E94\u7684\u8865\u4E01\u5199\u8FDB\u5BBF\u4E3B\u6587\u4EF6\uFF0C\u5199\u524D\u81EA\u52A8\u5907\u4EFD\u3002",
@@ -12496,6 +12566,8 @@ var panelEn = {
   "maint.off": "Turn off",
   "maint.on": "Turn on",
   "maint.plain": "Plain text fallback after refusal",
+  "maint.plainLegacy": "Legacy: plain text fallback after refusal",
+  "maint.plainDesc": "Initial requests think normally; only retries after refusal use Off, no tools, and plain text.",
   "maint.plainHint": "Optional and off by default. Initial requests retain their reasoning level. Only retries after refusal use plain text without tools or thinking. Requests with existing tool history keep their settings.",
   "maint.default": "Disable thinking for new sessions",
   "maint.defaultHint": "Optional and off by default. Only new desktop sessions start with thinking off. Global settings and current conversations stay unchanged. Turn this off to restore Max.",
@@ -12765,6 +12837,17 @@ var en = {
   "sw.saved": "Saved. Press Apply to write to the host",
   "sw.fail": "Save failed: {error}",
   "sw.applyHint": "The switch only changes the plugin setting. Press Apply above and restart to reach the host.",
+  "tolerance.title": "Session tolerance",
+  "tolerance.subtitle": "Refusal recovery and long-context safeguards; some modes change the default reasoning for new sessions.",
+  "tolerance.offStart": "Off start + retry",
+  "tolerance.offStartDesc": "New sessions default to Off and enable global refusal retry. Existing sessions keep their reasoning level.",
+  "tolerance.offStartHint": "When enabled, new desktop sessions default to Off, global refusal retry is turned on, and the legacy retry-only Off override is cleared. Existing sessions keep their reasoning level. When disabled, new sessions return to Max without turning retry off. This lowers reasoning for new sessions and may affect complex tasks.",
+  "tolerance.offStartOn": "Enabled: new sessions start at Off with retry on",
+  "tolerance.offStartOff": "Disabled: new sessions return to Max; retry is not turned off",
+  "tolerance.newSessions": "New sessions",
+  "tolerance.nextTurn": "Takes effect next turn",
+  "tolerance.applyRestart": "Apply + restart required",
+  "tolerance.immediate": "Takes effect immediately",
   "steps.title": "Write flow",
   "steps.1.t": "Press Apply",
   "steps.1.d": "Writes the selected patches into host files, with a backup first.",
@@ -13701,6 +13784,7 @@ function Switch({
   hintTitle,
   hint,
   chip,
+  effect,
   onToggle
 }) {
   const t = useT();
@@ -13735,6 +13819,7 @@ function Switch({
       "div",
       { className: "dshpp-sw-f" },
       h("span", { className: "dshpp-chip" + (on ? " is-on" : "") }, chip),
+      effect ? h("span", { className: "dshpp-chip dshpp-chip-effect" }, effect) : null,
       busy ? h("span", { className: "dshpp-chip" }, t("sw.saving")) : null
     )
   );
@@ -13750,7 +13835,8 @@ function PatchGroupSwitches({ state, onSaved }) {
       if (!alive) return;
       if (!d?.ok) throw Error(d?.error || t("page.contextError"));
       setFlags({
-        contextManagement: d.contextManagement === true
+        contextManagement: d.contextManagement === true,
+        offStartRetry: d.offStartRetry === true
       });
     }).catch((error) => {
       if (alive) setNote({ kind: "error", text: error.message });
@@ -13774,22 +13860,43 @@ function PatchGroupSwitches({ state, onSaved }) {
       body: JSON.stringify({ [key]: next })
     }).then((d) => {
       if (!d || !d.ok) throw new Error(d && d.error || "save failed");
-      setFlags({
-        contextManagement: d.contextManagement === true
-      });
-      setNote({ kind: "ok", text: t("sw.saved") });
-      if (typeof onSaved === "function") onSaved();
+      const saved = {
+        contextManagement: d.contextManagement === true,
+        offStartRetry: d.offStartRetry === true
+      };
+      setFlags(saved);
+      if (key === "contextManagement") {
+        setNote({ kind: "ok", text: t("sw.saved") });
+        if (typeof onSaved === "function") onSaved();
+      } else {
+        setNote({
+          kind: "ok",
+          text: saved.offStartRetry ? t("tolerance.offStartOn") : t("tolerance.offStartOff")
+        });
+      }
     }).catch(
       (e) => setNote({ kind: "error", text: t("sw.fail", { error: String(e) }) })
     ).then(() => setBusy(""));
   };
   const ctxOn = flags ? flags.contextManagement : false;
+  const offStartOn = flags ? flags.offStartRetry : false;
   return h(
     "div",
     null,
     h(
       "div",
       { className: "dshpp-switches" },
+      flags && h(Switch, {
+        on: offStartOn,
+        busy: busy === "offStartRetry",
+        label: t("tolerance.offStart"),
+        desc: t("tolerance.offStartDesc"),
+        hintTitle: t("tolerance.offStart"),
+        hint: t("tolerance.offStartHint"),
+        chip: offStartOn ? t("maint.enabled") : t("maint.disabled"),
+        effect: t("tolerance.newSessions"),
+        onToggle: () => toggle("offStartRetry")
+      }),
       flags && h(Switch, {
         on: ctxOn,
         busy: busy === "contextManagement",
@@ -13802,6 +13909,7 @@ function PatchGroupSwitches({ state, onSaved }) {
           written: contextCounts.applied,
           pending: contextCounts.pending
         }) + (contextCounts.issues ? " \xB7 " + t("health.verdict.issues", { n: contextCounts.issues }) : "") : t("sw.chip.off", { n: CONTEXT_PATCH_IDS.length }),
+        effect: t("tolerance.applyRestart"),
         onToggle: () => toggle("contextManagement")
       })
     ),
@@ -13812,8 +13920,7 @@ function PatchGroupSwitches({ state, onSaved }) {
         role: "status"
       },
       note.text
-    ) : null,
-    h("p", { className: "dshpp-sw-hint" }, t("sw.applyHint"))
+    ) : null
   );
 }
 function PatchGroups({ state, focusIssues = false }) {
@@ -15056,7 +15163,7 @@ function ScopeSummary({ state, active }) {
 function safeDiagnostics(state, versions) {
   const version = (v) => typeof v === "string" && /^\d{1,5}\.\d{1,5}\.\d{1,5}(?:-(?:rc|alpha|beta)\.\d{1,5})?$/.test(v) ? v : "?";
   const known = (v, values) => values.includes(v) ? v : "?";
-  const panel = true ? "1.9.5" : "";
+  const panel = true ? "1.9.6" : "";
   const info = state?.ok === true ? state : {};
   const update = (versions ?? info.versions)?.available;
   const lines = [
@@ -15319,6 +15426,7 @@ function CompactionGuardSection({ active, children, namespace }) {
       hint: translate("compact.hint"),
       desc: fallback ? data.fallbackAvailable || data.fallbackPerPreset ? translate("compact.detail") : translate("compact.unavailable") : translate("compact.default"),
       chip: fallback ? translate("compact.on") : observe ? translate("compact.recording") : translate("compact.off"),
+      effect: translate("tolerance.immediate"),
       onToggle: () => save({ op: "mode", value: fallback ? "off" : "fallback" })
     }),
     (error || failure || data?.warning) && h(
@@ -16721,6 +16829,31 @@ function PurgifySection({
         !limited && s?.ok && h(ScopeSummary, { state: s, active }),
         h(CopyDiagnostics, { state: s, versions: displayVersions })
       ),
+      page === "status" && !limited && h(
+        "section",
+        { className: "dshpp-tolerance" },
+        h(
+          "div",
+          { className: "dshpp-tolerance-head" },
+          h("strong", null, t("tolerance.title")),
+          h("span", null, t("tolerance.subtitle"))
+        ),
+        h(
+          "div",
+          {
+            className: "dshpp-tolerance-grid" + (readSettings && !scoped ? " is-triple" : "")
+          },
+          readSettings && !scoped && h(
+            "div",
+            { className: "dshpp-tolerance-pair" },
+            h(PatchGroupSwitches, { state: s, onSaved: refreshStatus })
+          ),
+          h(CompactionGuardSection, {
+            active,
+            namespace: s?.draft_namespace ?? null
+          })
+        )
+      ),
       !limited && scoped && h(
         "details",
         {
@@ -16773,18 +16906,7 @@ function PurgifySection({
           focusIssues: !scoped
         })
       ),
-      page === "status" && !limited && h(
-        "div",
-        {
-          className: "dshpp-options" + (readSettings && !scoped ? " is-pair" : "")
-        },
-        readSettings && !scoped && h(PatchGroupSwitches, { state: s, onSaved: refreshStatus }),
-        h(
-          CompactionGuardSection,
-          { active, namespace: s?.draft_namespace ?? null },
-          readSettings && !scoped && h(HooksDenySection, { onSaved: refreshStatus })
-        )
-      ),
+      page === "status" && !limited && readSettings && !scoped && h(HooksDenySection, { onSaved: refreshStatus }),
       page === "status" && h(
         "details",
         {
@@ -17899,7 +18021,6 @@ function StatusExtras({ status = null, onStatus = () => {
   };
   const [boost, setBoost] = useState(null);
   const [rescue, setRescue] = useState(null);
-  const [thinkingOff, setThinkingOff] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const patchStates = JSON.stringify(status?.patch_status);
@@ -17913,7 +18034,6 @@ function StatusExtras({ status = null, onStatus = () => {
     apiJson("/dsh-purge/boost").then((r) => {
       setBoost(!!r.enabled);
       setRescue(r.refusalRetryEffort === "off");
-      setThinkingOff(r.thinkingEffort === "off");
     }).catch((e) => {
       setBoost(null);
       setNotice(e.message);
@@ -17945,26 +18065,17 @@ function StatusExtras({ status = null, onStatus = () => {
       setBusy(false);
     }
   }
-  async function switchSetting(field2) {
+  async function switchRescue() {
     try {
       const r = await apiJson("/dsh-purge/boost", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          [field2]: !(field2 === "rescue" ? rescue : thinkingOff)
-        })
+        body: JSON.stringify({ rescue: !rescue })
       });
-      if (field2 === "rescue") {
-        setRescue(r.refusalRetryEffort === "off");
-        setNotice(
-          r.refusalRetryEffort === "off" ? translate("maint.rescueOn") : translate("maint.rescueOff")
-        );
-      } else {
-        setThinkingOff(r.thinkingEffort === "off");
-        setNotice(
-          r.thinkingEffort === "off" ? translate("maint.defaultOff") : translate("maint.defaultMax")
-        );
-      }
+      setRescue(r.refusalRetryEffort === "off");
+      setNotice(
+        r.refusalRetryEffort === "off" ? translate("maint.rescueOn") : translate("maint.rescueOff")
+      );
     } catch (e) {
       setNotice(e.message);
     }
@@ -18137,8 +18248,8 @@ function StatusExtras({ status = null, onStatus = () => {
       h(
         "span",
         { className: "dshpp-line-main" },
-        translate("maint.plain"),
-        h(HelpTip, { title: translate("maint.plain") }, translate("maint.plainHint")),
+        translate("maint.plainLegacy"),
+        h(HelpTip, { title: translate("maint.plainLegacy") }, translate("maint.plainHint")),
         h(
           "b",
           null,
@@ -18150,33 +18261,9 @@ function StatusExtras({ status = null, onStatus = () => {
         {
           tiny: true,
           disabled: rescue === null,
-          onClick: () => switchSetting("rescue")
+          onClick: () => switchRescue()
         },
         rescue ? translate("maint.off") : translate("maint.on")
-      )
-    ),
-    h(
-      "div",
-      { className: "dshpp-line" },
-      h(
-        "span",
-        { className: "dshpp-line-main" },
-        translate("maint.default"),
-        h(HelpTip, { title: translate("maint.default") }, translate("maint.defaultHint")),
-        h(
-          "b",
-          null,
-          thinkingOff === null ? "\u2026" : thinkingOff ? translate("maint.newOff") : translate("maint.newMax")
-        )
-      ),
-      h(
-        Btn,
-        {
-          tiny: true,
-          disabled: thinkingOff === null,
-          onClick: () => switchSetting("thinkingOff")
-        },
-        thinkingOff ? translate("maint.off") : translate("maint.on")
       )
     ),
     evidence ? h(
@@ -18985,11 +19072,11 @@ function VersionNotice({ info }) {
     );
   }
   const backend = info?.plugin_version;
-  if (!backend || backend === "1.9.5") return null;
+  if (!backend || backend === "1.9.6") return null;
   return h(
     "p",
     { className: "dshpp-warn", role: "status" },
-    t("page.mismatch", { backend, panel: "1.9.5" })
+    t("page.mismatch", { backend, panel: "1.9.6" })
   );
 }
 function PurgePage() {
@@ -19054,7 +19141,7 @@ function PurgePage() {
           true ? h(
             "span",
             { className: "dshpp-page-ver" },
-            t("page.community") + (tab === "status" && info?.plugin_version ? "" : "1.9.5")
+            t("page.community") + (tab === "status" && info?.plugin_version ? "" : "1.9.6")
           ) : null
         )
       )
@@ -20541,7 +20628,7 @@ function NoticePage() {
 }
 function DetailSettings({ view } = {}) {
   if (view === "summary")
-    return h("span", null, "Purge \xB7 1.9.5");
+    return h("span", null, "Purge \xB7 1.9.6");
   return h("div", { className: "dshpp-detail-settings" }, h(NoticePage));
 }
 function PanelOverlays({ runtime, namespace } = {}) {
