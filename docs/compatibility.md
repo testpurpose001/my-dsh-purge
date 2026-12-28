@@ -9,13 +9,14 @@
 
 | Item | Value |
 | --- | --- |
-| Plugin version | `dsh-purge-community` 1.8.29 |
-| Declared range | `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.4.0-0 \|\| 0.4.0-alpha.1"` |
+| Plugin version | `dsh-purge-community` 1.9.5 |
+| Declared range | `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.4.0-0 \|\| 0.4.0-alpha.1 \|\| 0.4.0-rc.1"` |
 | profile | `desktop`, `web` |
 | Per-release status field | `dsh.compatibility.dshReleases` |
 
 | Host release | Status | Basis / notes |
 | --- | --- | --- |
+| 0.4.0-rc.1 | `compatible` | Adapted after 1.9.1 ([#633](https://github.com/kingcharleslzy-ai/dsh-purge/issues/633)). Isolated file copies from the official stable and develop macOS arm64 and Windows x64 builds verified signatures, tamper rejection, repeated apply and restoration of 67 files unchanged. Web was accepted for settings reload and preset isolation. Launching the desktop app was not accepted. |
 | 0.4.0-alpha.1 | `compatible` | Supported since 1.8.25 (upstream 1.8.24). Isolated copies of the official develop-channel macOS arm64 and Windows x64 builds verified the signed native files, refusal of file replacement, 52 applied patches, a repeated apply that rewrites nothing, and restoration of 65 files. The Web build was verified for settings reload and preset isolation. [Acceptance scope #596](https://github.com/kingcharleslzy-ai/dsh-purge/pull/596) |
 | 0.3.0-rc.5 | `compatible` | Supported since 1.8.24. On the official stable macOS arm64 and Windows x64 builds, an isolated copy verified the three signed native files, refusal of file replacement, 52 applied patches, a repeated apply that rewrites nothing, and restoration of 65 files. Two-way saving and reloading of Web settings were also verified. [Acceptance scope #589](https://github.com/kingcharleslzy-ai/dsh-purge/pull/589) |
 | 0.3.0-rc.4 | `compatible` | Supported since 1.8.13. Official macOS arm64 stable/develop signed packages: the three native modules are checked against the archive header, relative paths and the complete post-signature SHA-256; refusal of file replacement, unpacking, patch application, repeated application and restore are verified (66 files). The Windows stable/develop packages are checked against the managed signatures, runtime extraction / tamper refusal and restore records. On the npm rc.4 Web build 56/56 replay passes, a repeated apply writes nothing and 64 files are restored unchanged. Compatibility with later releases is not inferred. |
@@ -30,7 +31,7 @@
 | 0.2.1-rc.3 / rc.2 / rc.1 | `compatible` | Verified in the same batch |
 | 0.2.1-rc.4 | `unknown` | Not declared in the manifest |
 | Other 0.2.x, and any 0.3.x not listed separately (such as the final 0.3 release) | Applying is allowed, but `selfcheck` marks "unverified" | Unlisted desktop archives must pass signature and file verification, which does not establish full compatibility. Look at `diagnose` first; do not treat "it can write to disk" as "already adapted" |
-| >=0.4.0-0 (except 0.4.0-alpha.1) / <0.2.1-rc.1 | Outside the declared range | Do not infer an entry from a README range or an adjacent version |
+| >=0.4.0-0 (except 0.4.0-alpha.1 and 0.4.0-rc.1) / <0.2.1-rc.1 | Outside the declared range | Do not infer an entry from a README range or an adjacent version |
 
 ### 0.3.0-rc.1 and rc.2 upgrade boundaries
 
@@ -98,10 +99,32 @@ The host assembles sections sorted by `order`, in the interval `-1000…10200`; 
 | DSH desktop (Electron, sealed `app.asar`) | Write to disk + start the waiting helper, and the package is swapped after the user **fully exits** | No automatic exit/restart; `asar_handoff.phase` is the only evidence; the `desktop` profile is initialized by the Electron application, so a plain `--profile desktop --dump-config` reporting managed exclusively is expected — do not judge from it that the program is broken, and do not hand-craft an "agreement accepted / signed in" record |
 | Desktop (already unpacked) | Write directly to the source directory | Still needs an exit and reopen to load; the `app/runtime` link may need repair |
 | Web / standalone CLI | Write directly to the source directory; subpath requests locate the mount point by the actual plugin script path | The root path and the desktop entry point stay compatible; do not widen the Cookie domain or merge ports just to fix a 404 |
+| [dsh-go](#dsh-go) (Android) | The native engine uses its built-in DSH; an SSH connection uses the selected remote DSH Web | Install and restart on the target instance. Decide applicability from the actual kernel and components; do not apply the desktop archive-swap rules or desktop patch total. |
 
 - Across surfaces: when the Web GUI triggers "Apply", it likewise has to wait for the desktop to exit before swapping the package (`sealedDesktopHandoffAnySurface()` + `runningDesktopPid()`); if the desktop is not running it returns `needsDesktopApply` and does not pretend to succeed. The decision is covered by `planApplyRestartAction()` (sealed / cross-surface / manual / plain).
 - **The premium release**: this repository has no separate adaptation record for it, and `dshReleases` has no corresponding entry, so treat it as `unknown`; do not infer from the README or from desktop conclusions that premium works.
 - Third-party hosts/desktops: unverified questions stay separately unconfirmed; do not apply official-host conclusions just because it is "also Electron" (#63's third-party host compatibility is still unconfirmed).
+
+<a id="dsh-go"></a>
+
+### dsh-go support scope and regression coverage
+
+Purge Community officially maintains the DSH panel integration in dsh-go. [Install, update and restart](../README.md#dsh-go) according to the current connection. The App version identifies the client; `dsh.compatibility` is still judged by the DSH kernel. Separate profiles keep their own configuration. When two profiles share the same host files, writing and restoring affects that installation and cannot be isolated per profile.
+
+This round installed the [dsh-go 2.3.3 release APK](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v2.3.3) on two independent Android 15 ARM64 emulators and checked digests against the release manifest. Tests used temporary data and an isolated remote service.
+
+| Scenario | Verification result |
+| --- | --- |
+| Native phone DSH 0.3.0-rc.2 | Imported the plugin locally and opened the panel after the first confirmation. The layout went from 7/56 to 56/56 written; restarting the native engine confirmed loading. Saving the allowlist restored 46 host files; full disable and re-enable retained the selection. |
+| Update and rollback | The official 1.8.27 release detected and installed 1.8.28 from inside the plugin. A candidate package was backed up, the plugin rolled back to 1.8.27, then the candidate restored. After each version change the engine was restarted and both allowlists, workspace policy and custom rules body were checked. |
+| SSH to DSH Web 0.3.0-rc.5 | Entered the remote Web panel from dsh-go and read version, status, session and presets. Switching back to the phone verified the native version and allowlist. [A separate isolated connection](https://github.com/kingcharleslzy-ai/dsh-purge/issues/621) verified remote allowlist saving and switching back. Writing host patches on the remote host was not accepted. |
+| APK kernel files | Unpacked the bundled kernel in an isolated macOS directory, restored it, and checked digests of all 20,467 original files. This verifies file restoration; Android interaction was tested separately. |
+
+dsh-go 2.3.3 [rejects duplicate imports of a local package with the same name](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.3.3/app/lib/state/plugins/plugin_install_queue.dart#L317-L336). During update or rollback the UI may temporarily return to the session home; wait for the operation to finish, restart the target engine and verify the loaded version. Physical phones, phone app markets, other engines and real model replies were not verified.
+
+**Ongoing maintenance**　Keep the [dsh-go host regression](../test/dsh-go-host-anchors.test.mjs) and [two-entry panel regression](../packages/purge-panel/test/settings-entries-browser.mjs) in `npm test`. Linux checks the narrow-screen Web first confirmation, preset saving and restart prompts. Changes to host layout, panel loading, installation or updates also need isolated release-APK checks of the affected native and SSH flows, recording the App and both kernel versions. Browser simulation does not replace APK acceptance.
+
+**OpenHarmony / dsh-ohos**　The [author of #638](https://github.com/kingcharleslzy-ai/dsh-purge/pull/638) validated the proposal on a MatePad Mini (OpenHarmony 7.0.0, dsh-ohos 0.2.10, DSH 0.4.0-rc.1). When the sandbox rejects hard links, the merged build creates backups exclusively, forbids restoring from them before verification, and retains both old and new maintenance locks. It restarts automatically only after verifying the [dsh-ohos managed worker thread](https://github.com/dengxiangtian114-cloud/dsh-ohos/blob/v0.2.10/entry/src/main/resources/resfile/node/bootstrap.js#L927-L945) and that the session is idle. The merged build still needs device re-verification and does not establish compatibility with other HarmonyOS clients.
 
 <a id="c-unknown"></a>
 

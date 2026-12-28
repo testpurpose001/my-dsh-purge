@@ -242,13 +242,31 @@ export function PresetSettings({ active, onStatus }) {
   }
   function change(values) {
     setDraft({ ...draft, ...values });
-    setNotice(null);
+    if (!notice?.error) setNotice(null);
   }
   const roster = saved?.presets || [];
   const isInternalPreset = (row) =>
     /-child-|:child:/.test(String(row.id || ""));
   const primaryCount = roster.filter((row) => !isInternalPreset(row)).length;
   const idOf = (row) => (allow ? row.id : row.id.toLowerCase());
+  const internalCount = roster.length - primaryCount;
+  const checkedRows = showList
+    ? roster.filter((row) => selected.includes(idOf(row)) && !row.broken)
+    : [];
+  const checkedInternal = checkedRows.filter(isInternalPreset).length;
+  const counts = (primary, internal) =>
+    (showList
+      ? (allow ? t("scope.selected") : t("scope.excluded")) +
+        primary +
+        " / " +
+        primaryCount
+      : t("scope.total", { n: primaryCount })) +
+    (internalCount
+      ? " · " +
+        t("scope.internalCount", {
+          n: showList ? internal + " / " + internalCount : internalCount,
+        })
+      : "");
   const available = new Set(roster.map(idOf));
   const missing = (showList ? selected : [])
     .filter((id) => !available.has(id))
@@ -269,8 +287,6 @@ export function PresetSettings({ active, onStatus }) {
       h(
         "div",
         { className: "dshpp-scope-actions" },
-        dirty &&
-          h("span", { className: "dshpp-scope-muted" }, t("scope.unsaved")),
         h(Btn, { disabled: busy, onClick: refresh }, t("scope.refresh")),
         h(
           Btn,
@@ -290,14 +306,21 @@ export function PresetSettings({ active, onStatus }) {
     restart &&
       active &&
       h(ScopeRestart, { result: restart, onClose: () => setRestart(null) }),
-    notice &&
+    notice?.error &&
+      h("div", { role: "alert", className: "dshpp-warn" }, notice.text),
+    saved &&
       h(
         "div",
         {
-          role: notice.error ? "alert" : "status",
-          className: notice.error ? "dshpp-warn" : "dshpp-scope-ok",
+          role: "status",
+          className: "dshpp-scope-feedback dshpp-scope-muted",
+          "data-size": t("scope.waiting"),
         },
-        notice.text,
+        h(
+          "span",
+          { className: notice && !notice.error ? "dshpp-scope-ok" : undefined },
+          dirty ? t("scope.unsaved") : !notice?.error && notice?.text,
+        ),
       ),
     !saved && busy && h("p", { role: "status" }, t("scope.loading")),
     saved &&
@@ -344,8 +367,11 @@ export function PresetSettings({ active, onStatus }) {
             h("p", null, t("scope.logs")),
             saved.restart_required &&
               h("p", { role: "status" }, t("scope.disk")),
-            !dirty &&
-              h(Btn, { tiny: true, onClick: onStatus }, t("scope.status")),
+            h(
+              Btn,
+              { tiny: true, disabled: dirty || busy, onClick: onStatus },
+              t("scope.status"),
+            ),
           ),
         h(
           "div",
@@ -353,21 +379,15 @@ export function PresetSettings({ active, onStatus }) {
           h("strong", null, t("scope.agents")),
           h(
             "span",
-            { className: "dshpp-scope-muted" },
-            showList
-              ? (allow ? t("scope.selected") : t("scope.excluded")) +
-                  roster.filter(
-                    (row) => selected.includes(idOf(row)) && !row.broken,
-                  ).length +
-                  " / " +
-                  primaryCount +
-                  (roster.length > primaryCount
-                    ? ` (+ ${roster.length - primaryCount} internal sub-presets)`
-                    : "")
-              : t("scope.total", { n: primaryCount }) +
-                  (roster.length > primaryCount
-                    ? ` · plus ${roster.length - primaryCount} internal sub-presets`
-                    : ""),
+            {
+              className: "dshpp-scope-counts dshpp-scope-muted",
+              "data-size": counts(primaryCount, internalCount),
+            },
+            h(
+              "span",
+              null,
+              counts(checkedRows.length - checkedInternal, checkedInternal),
+            ),
           ),
           h("input", {
             type: "search",
@@ -424,11 +444,7 @@ export function PresetSettings({ active, onStatus }) {
                 h("span", { className: "dshpp-chip" }, t("scope.default")),
               // row.broken is the host's own load-failure reason and is shown as supplied.
               isInternalPreset(row) &&
-                h(
-                  "span",
-                  { className: "dshpp-chip" },
-                  "Internal compatibility",
-                ),
+                h("span", { className: "dshpp-chip" }, t("scope.internal")),
               row.broken &&
                 h("span", { className: "dshpp-scope-muted" }, row.broken),
             );
@@ -441,10 +457,12 @@ export function PresetSettings({ active, onStatus }) {
             ),
         ),
         showList &&
-          !selected.length &&
           h(
             "p",
-            { className: "dshpp-scope-muted" },
+            {
+              className: "dshpp-scope-muted",
+              style: { visibility: selected.length ? "hidden" : "visible" },
+            },
             allow ? t("scope.noneAllowed") : t("scope.noneExcluded"),
           ),
         h(LiangShenControl, { active }),

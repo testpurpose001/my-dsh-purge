@@ -79,7 +79,8 @@ export async function main(args = process.argv.slice(2), dependencies = {}) {
       console.log("[ERROR] " + hostCore.missingAiBaseMessage());
       process.exit(1);
     }
-    const profileError = manualApplyProfileError(state) || runtimeIssue(state)?.error;
+    const {hostWriteError} = await import("../lib/runtime-drift.mjs");
+    const profileError = manualApplyProfileError(state) || runtimeIssue(state)?.error || hostWriteError(null, state.dsh_home)?.message;
     if (profileError) {
       console.error("[ERROR] " + profileError);
       process.exitCode = 1;
@@ -166,8 +167,8 @@ export async function main(args = process.argv.slice(2), dependencies = {}) {
   } else if (mode === "--uninstall") {
     const { uninstallPurge, finishUninstallCleanup } = await import("../lib/uninstall.js");
     const result = await finishUninstallCleanup(await uninstallPurge());
-    if (result.applied) console.log("  patches detected; reverted to stock.");
-    else console.log("  no applied patches detected; plugin files will still be removed.");
+    if (result.reverted) console.log("  patches detected; reverted to stock.");
+    else if (result.ok) console.log("  no applied patches detected.");
     if (result.override?.removed) console.log(`  removed ${result.override.path}`);
     if (result.stripped?.length) console.log(`  removed from profile: ${result.stripped.join(", ")}`);
     for (const e of result.errors || []) console.log(`  ⚠ ${e}`);

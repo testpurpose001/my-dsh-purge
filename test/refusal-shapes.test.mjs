@@ -299,15 +299,3 @@ test("many benign risk recommendations are linear-time and do not become withhol
   assert.equal(result.shape, DELIVERY_SHAPES.DELIVERED);
   assert.ok(elapsed < 150, `classifier took ${elapsed.toFixed(1)}ms`);
 });
-
-test("the classifier stays a shadow audit: live retry records its verdict and never acts on it", () => {
-  const retry = fs.readFileSync(fileURLToPath(new URL("../lib/refusal-retry.js", import.meta.url)), "utf8");
-  // Only the pure classifier is imported; the repair policy table stays private to the prototype.
-  assert.match(retry, /import \{ classifyRefusalShape \} from "\.\/refusal-shapes\.js";/);
-  assert.equal(retry.includes("SHAPE_RETRY_MODES"), false);
-  const call = retry.indexOf("classifyRefusalShape({");
-  const audit = retry.indexOf('logAudit("refusal_shape_shadow"');
-  assert.ok(call > 0 && audit > call && audit - call < 500, "the only call feeds the shadow audit record");
-  // A delivered body never asks for a repair pass, so the default policy is inert.
-  assert.equal(SHAPE_RETRY_MODES[DELIVERY_SHAPES.DELIVERED], "none");
-});

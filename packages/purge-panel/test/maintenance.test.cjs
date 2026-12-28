@@ -60,16 +60,20 @@ function harness(transport, component = "CommunityMaintenance") {
   context.exports = context.module.exports;
   vm.runInNewContext(bundle, context);
   bindEnglish(context.module.exports);
-  return { Component: context.module.exports[component], calls };
+  return {
+    Component: context.module.exports[component],
+    calls,
+    window: context.window,
+  };
 }
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 const text = (tree) => JSON.stringify(tree.toJSON());
 const button = (tree, label) =>
   tree.root.findAllByType("button").find((b) => b.children.join("") === label);
-async function mount(h) {
+async function mount(h, props) {
   let tree;
   await act(async () => {
-    tree = create(React.createElement(h.Component));
+    tree = create(React.createElement(h.Component, props));
     await flush();
   });
   return tree;
@@ -178,7 +182,11 @@ test("successful update reports its version and DSH process restart, not a backu
             needRestart: true,
           }),
   );
-  const tree = await mount(h);
+  const tree = await mount(h, { surface: "desktop" });
+  h.window.confirm = (message) => {
+    assert.doesNotMatch(message, /dsh-go|SSH/);
+    return true;
+  };
   await click(tree, "Check for community updates");
   await click(tree, "Install selected version");
   assert(text(tree).includes("Plugin installed · 1.6.4"));
@@ -186,6 +194,39 @@ test("successful update reports its version and DSH process restart, not a backu
     text(tree).includes("Refreshing the browser does not load the new backend"),
   );
   assert(!text(tree).includes("Backup created · "));
+  await unmount(tree);
+});
+test("dsh-go shows which engine to restart before update or rollback and respects cancel", async () => {
+  const h = harness(() =>
+    reply({
+      ok: true,
+      backups: [backup("safe")],
+      versions: [{ asset: "tgz", ref: "v1.6.4", label: "1.6.4" }],
+    }),
+  );
+  const tree = await mount(h, { surface: "web" });
+  const prompts = [];
+  h.window.confirm = (message) => {
+    prompts.push(message);
+    return false;
+  };
+  await click(tree, "Check for community updates");
+  await click(tree, "Install selected version");
+  await act(async () => {
+    tree.root
+      .findByProps({ "aria-label": "Choose a backup to restore" })
+      .props.onChange({ target: { value: "safe" } });
+  });
+  await click(tree, "Roll back plugin");
+  assert.equal(prompts.length, 2);
+  assert.match(prompts[0], /Back up and install/);
+  assert.match(prompts[1], /Roll back Purge and its entry points/);
+  for (const message of prompts)
+    assert.match(message, /dsh-go.*local engine.*SSH/);
+  assert.deepEqual(
+    h.calls.filter((c) => c.method === "POST").map((c) => c.body.op),
+    ["check"],
+  );
   await unmount(tree);
 });
 test("no-op, backup success and partial update failure keep their own result semantics", async () => {
@@ -321,6 +362,7 @@ test("selfcheck inferred and unknown values show warning labels and explanation 
         url.endsWith("/boost")
           ? { enabled: true }
           : {
+              ok: false,
               state: "unknown",
               layers: [
                 {
@@ -357,6 +399,61 @@ test("selfcheck inferred and unknown values show warning labels and explanation 
   assert(!rendered.includes("layers in place"));
   assert(!rendered.includes("is-bad"));
   await unmount(tree);
+});
+test("selfcheck distinguishes a negative verdict from an unreadable report", async () => {
+  const layer = { title: "Example", ok: false, applied: 0, total: 1 };
+  for (const [result, expected] of [
+    [
+      { ok: false, layers: [{ ...layer, state: "pending", pending: [8] }] },
+      "Pending #8",
+    ],
+    [{ ok: false, layers: [{ ...layer, state: "broken" }] }, "Layers not active · 1"],
+    [
+      {
+        ok: false,
+        layers: [
+          {
+            ...layer,
+            state: "broken",
+            kind: "config",
+            detail: { scope: "profile-default" },
+          },
+        ],
+      },
+      "DSH permissions differ from the self-check baseline",
+    ],
+    [
+      {
+        ok: false,
+        layers: [
+          {
+            ...layer,
+            state: "broken",
+            kind: "config",
+            detail: { scope: "profile-default", error: "EACCES" },
+          },
+        ],
+      },
+      "Layers not active · 1",
+    ],
+    [
+      { ok: false, layers: [{ ...layer, ok: true }], state: "unknown" },
+      "Unconfirmed",
+    ],
+    [{ ok: false, error: "read failed" }, "read failed"],
+    [{ ok: true, layers: [{}] }, "Self-check unavailable"],
+  ]) {
+    const h = harness(
+      ({ url }) => reply(url.endsWith("/boost") ? { enabled: true } : result),
+      "StatusExtras",
+    );
+    const tree = await mount(h);
+    const rendered = text(tree);
+    assert(rendered.includes(expected), expected);
+    assert(!rendered.includes("layers in place"));
+    if (result.layers?.[0]?.title) assert(!rendered.includes("Self-check unavailable"));
+    await unmount(tree);
+  }
 });
 
 test("cached releases and failed fallbacks are visible instead of claiming latest", async () => {

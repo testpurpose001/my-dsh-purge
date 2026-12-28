@@ -12,9 +12,9 @@ A self-hosted control set for DeepSeek Harness (commonly called the "armor-break
 [![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend Daily #18, 2026-10-21](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-Current version: **1.8.29** · Compatible with **DSH Desktop 0.3.0-rc.5** (and the 0.4.0-alpha.1 preview) · [0.4.0-alpha.1 / 0.3.0-rc.1 / rc.2 / rc.3 / rc.4 / rc.5 compatibility range](docs/compatibility.md) · [English](docs/README.en.md)
+Current version: **1.9.5** · Compatible with **DSH Desktop 0.4.0-rc.1** · also compatible with **0.4.0-alpha.1 / 0.3.0-rc.5** · [compatibility range](docs/compatibility.md) · [English guide](docs/README.en.md)
 
-1.8.29 merges upstream 1.8.25–1.8.28 into this fork. It fixes loading of the two built-in presets on DSH 0.4.0-alpha.1 (red-team mode showed "load failed" and unrestricted disappeared from the list): registration now skips only optional components the new host removed, keeps personal presets' and sub-presets' tool restrictions, and older hosts keep the old components. Rewind drafts for same-numbered sessions are isolated per instance; late old requests cannot re-enable a cancelled preset after an allowlist change; turning injection off stops fallback polling, and re-enabling resumes it on the current page. Patch #71 is recognised after the LiangShen preset update; the tool-result pruning option works on 0.4.0-alpha.1 (context management stays off by default); version, install-directory and status-read warnings are shorter while keeping specific errors and advice. Panels pause their timers when hidden or when a feature is off and resume on the current page, old-session rewind polling backs off up to 5 seconds, and each panel manages its own listeners and keeps the pre-send check. Prompt injection gains an optional model allowlist under Prompt → injection → model allowlist (model IDs, `*` wildcard, case-insensitive; when the preset allowlist is also on both must match and exclusions win; on a miss, an unverifiable required ID or a malformed list the native prompt is kept, and a malformed list shows a fix hint; group routing matches by group ID only; it does not rewrite history or control global host patches; empty by default = old behaviour). Presets gains a default-off experimental "LiangShen mode (experimental, separate external preset)" switch that can enable the pinned `@linxin666/dsh-liangshen@0.4.35` (Apache-2.0) shipped in the offline package with its SHA-256 pinned. It installs it only as a separate preset, never copies its source into dsh-purge or sets it as the default, and enabling or disabling requires fully quitting and reopening DSH (the panel shows a pending restart and never restarts automatically). Disabling removes only that optional dependency and never touches chats, prompts, tuning or reasoning effort; the status area reports `installed/loaded/restartRequired` with clear errors, and preset counts show main presets and internal compatibility sub-presets separately with a label on the internal ones. The 1.8.28 changes provide the normal upgrade path for early 1.8.27 packages (the missing standalone Windows update helper is restored together with the three release assets and the market index), verify the offline package digest before enabling, keep a separate install source in the current instance's configuration directory, run enable and disable asynchronously with the dependency and plugin list re-verified afterwards, and keep the existing installation with advice when the source cannot be confirmed. The third-party preset 0.4.35 requires DSH 0.3.0-rc.4 or later; older hosts keep the previous Purge features; the switch never changes the default preset, existing sessions, prompts or reasoning settings. To update, click "Status → Maintenance → Check community updates" or refresh the market index; after the current task, quit DSH completely and reopen it, and confirm the plugin version is 1.8.29. There is no need to clear settings, prompts or presets. This fork keeps its own release channel and English documentation. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.29).
+1.9.5 is the English-fork release of upstream 1.9.0–1.9.4. It adds Purge Community support for DSH on Android through `dsh-go` (native local engine and SSH-connected desktop Web), a status overview with version, runtime and scope evidence, safer stamp renewal and restart guidance, Mobile steering and stable preset-alias handling, and verified support for DSH Desktop 0.4.0-rc.1 alongside 0.4.0-alpha.1 and 0.3.0-rc.5. Installation and rollback now share the host's Cordis peer, migrate pnpm 10 profile stores through the host transaction, verify reinstalled trees and preserve concurrent changes; hot updates recheck the active package version, desktop-Web preset saves only touch a verified original archive, and backup publication and maintenance locks handle OpenHarmony without hard links. Refusal retry now covers provider `CONTENT_REFUSED` and tool-tail refusals within the existing bounded budget without rewriting tool history; retry diagnostics keep only categories and counts, interrupted streams surface the original error instead of replaying partial output, and results are labelled `text_after_retry` rather than claiming recovery. Default prompts, reasoning defaults, tuning defaults, host patch count (73) and compatibility claims are unchanged. To update, click "Status → Updates and backups → Check for community updates" or refresh the market index; after the current task, quit DSH completely and reopen it, and confirm the plugin version is 1.9.5. There is no need to clear settings, prompts or presets. This fork keeps its own release channel, English panel and English documentation. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.9.5).
 
 Fork release 1.8.25 merged upstream 1.8.24 into this fork. It supports the official DSH 0.4.0-alpha.1 develop-channel preview while retaining support for the previously supported 0.2 and 0.3 hosts. Patch application, repeated application and restore have been verified in isolated copies of the official macOS arm64 and Windows x64 preview packages; other 0.4 previews are not verified yet. This release adapts to the new session components and dynamic settings reads, keeping options the user set explicitly plus the host's native login-cookie clearing and port isolation. It also fixes some NEXT environments where the host could be scanned but clicking "Apply" reported `Invalid selected host`: the plugin now checks the program and archive in the same installation directory and stops with a reason when it cannot confirm them. The matching directory layout has been verified; full functionality of third-party clients still needs separate checking. To update, click "Status → Maintenance → Check community updates" or refresh the market index; after the current task, quit DSH completely and reopen it, and confirm the plugin version is 1.8.25. If items are still pending after a host upgrade, click "Apply" and restart as prompted. No need to clear settings, prompts or presets. This fork keeps its own release channel and English documentation. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.8.25).
 
@@ -28,7 +28,7 @@ Earlier fork releases: 1.8.23 merged upstream 1.8.19–1.8.22 into this fork. Wi
 
 [Panel identity verification and compatibility boundaries](docs/http-owner-admission.md)
 
-**Host scope**　At present the official Desktop and Web are supported. TUI and headless have no dedicated adaptation yet, and the file self-check cannot confirm preset registration inside a session or where a restart will land. In a multi-profile environment, check the profile and host directory that are actually running. For third-party clients, record the shell version and the kernel version separately: the same kernel can still come with a different updater and plugin panel.
+**Host scope**　Purge Community supports official DSH Desktop, Web and the DSH connection in dsh-go. The phone and computer use their own configurations. Other engines, TUI and headless modes are outside the supported scope. For third-party clients, check the client version and the DSH kernel version separately.
 
 </div>
 
@@ -141,7 +141,7 @@ This fork ships as GitHub release assets, **not** through a plugin market. The m
 The command below applies to **CLI/Web users who already have the `dsh` command installed and use the `web` profile**, and is run in a macOS/Linux terminal or Windows PowerShell. Desktop users should prefer the interface above; do not download another host with `npx` just to install a plugin.
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.8.29/dsh-purge-community-1.8.29.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.9.5/dsh-purge-community-1.9.5.tgz"
 ```
 
 `web` must match the profile actually started; a custom data directory needs to keep that instance's `DSH_HOME`. The command uses the pinned version URL for this release; it is not `npm install -g`, and it is not installing a bare npm package name. This project ships through GitHub releases, so **do not replace it with `add dsh-purge` or `add dsh-purge-community`**. An official CLI install does not additionally run our installer's Release SHA256 comparison and migration snapshot; when you need those, choose Option 3. [Official CLI installation notes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -211,12 +211,12 @@ For the complete instance selection, rollback, and failure recovery steps, see t
 
 ## Panel
 
-A full page in the left sidebar, not a floating button:
+A full page in the left sidebar, not a floating button. The Status page works like this:
 
-- A single line at the top states the current status, and the primary action is "Apply";
-- The other sections are collapsible, their descriptions tucked into `?` and expanded when needed;
-- The maintenance page shows recent actions, backup usage, and update preferences;
-- 1.7.33 has removed the plugin's own session rewind button, settings, and commands. The old HTTP interface and draft recovery are still available. For retracting a conversation, use the entry point the current host provides.
+- The overview puts disk writes and process loading first, then the current scope and diagnostics. Disabled and not-applicable patches are excluded from progress counts.
+- Open patch details to find missing files, read failures or partial writes. If an operation result is unknown, refresh to check before retrying. "Copy redacted diagnostics" gives you a safe diagnostic report to share.
+- "Updates and backups" holds recent activity, backups and update preferences. Restore and uninstall live under "Advanced actions".
+- 1.7.33 removed the plugin's own session rewind button, settings and commands. The old HTTP interface and draft recovery remain available. Use the entry point provided by the current host to retract a conversation.
 
 The web panel accepts loopback addresses and the listening addresses configured on the host by default. When accessing it through your own reverse proxy, you can list the host names to accept, comma-separated, in `PURGE_TRUSTED_HOSTS` in the environment that starts the web service. The existing Origin and cross-site checks still apply.
 
@@ -232,24 +232,26 @@ The following is available from 1.8.11. Save what you are editing first, then op
 | Fully disable | Restores the host patches, pauses the current profile's runtime features and automatic updates, and keeps the panel entry point, personal settings, prompts, rules, presets, skills, and drill-platform data. |
 | "Apply" after disabling | Writes the patches again and loads from the saved settings. Options that were off stay off. No reinstall is needed. |
 
-On macOS you quit with ⌘Q; on Windows you quit from the system tray. The plugin does not restart for you. Host files are shared by every profile under the same installation, while the disabled flag is stored only for the current profile. Other profiles and DSH itself can still use the personal files each of them loads.
+On macOS you quit with ⌘Q; on Windows you quit from the system tray. The plugin does not restart for you. In dsh-go, restart the selected engine as described below. Host files are shared by every profile under the same installation, while the disabled flag is stored only for the current profile. Other profiles and DSH itself can still use the personal files each of them loads.
 
 If the panel reports the operation as unfinished, check the backup or the file access permissions on the path the panel gives you, then retry. If "Fully disable" fails partway through, the disabled flag stays in place so that the next start does not rewrite the host automatically. Do not use "Uninstall" in place of a temporary disable.
 
-### Viewing the panel in dsh-go
+<a id="dsh-go"></a>
 
-The phone shows the status and records of the currently selected DSH host. First confirm that Purge has been loaded into that host's web configuration, then open the panel according to the connection type.
+### Using Purge with dsh-go on Android
 
-| Current host | Open Purge in dsh-go |
-| --- | --- |
-| Connecting to a computer over SSH | After connecting, open "Chats → Switch to Web". In the Web view click "Chats and workspaces" in the top left, and click "Purge" under "Global panels". |
-| On-device engine | Choose "This phone" and wait for the engine to show "Running". Open "Chats → All features" and click the "Purge" panel. |
+First check which host dsh-go has selected. **"This phone" operates DSH on the phone; an SSH connection operates the remote DSH.** Install Purge separately on each side and check the host and plugin versions after switching connections.
 
-For the on-device engine, use the App's own plugin management or terminal; if reading the profile at startup reports `EACCES`, see [mobile file permission troubleshooting](docs/INSTALLATION.md#android-profile-access).
+| How to connect | First install and open the panel | After Apply, update or rollback |
+| --- | --- | --- |
+| Native phone engine | Choose "This phone" and wait for the engine to show Running. Download the versioned `dsh-purge-community-*.tgz` from [Releases](https://github.com/testpurpose001/my-dsh-purge/releases/latest). In "Chats → All features → Plugins → Import from local file", select the archive and enable it. Then return to "All features" and open Purge. | Save your work and wait for the operation to finish. Open the native engine from Chats and press "Restart". After it shows Running, reopen Purge and verify the version and status. |
+| SSH to a computer | [Install Purge](#installation) in the profile used by the DSH Web service on the computer. Connect dsh-go to that service and open "Chats → All features → Web", then "Chats and workspaces → Global panels → Purge" at the top left. Older clients can enter through "Switch to Web". | Restart the connected remote DSH service, then reopen the panel from the phone. Other instances do not need to restart. |
 
-The panel header shows the host and plugin versions. In the maintenance area of the "Status" page, click "Recent actions" to view the operation records of the current host.
+**Update earlier versions from inside Purge.** Open "Status → Updates and backups → Check for community updates", choose the stable release and confirm installation. In older panels the maintenance area is near the bottom. dsh-go 2.3.3's [local import is only for first install](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.3.3/app/lib/state/plugins/plugin_install_queue.dart#L317-L336); if it reports that the package is already installed, do not use Purge's Uninstall to clear your data.
 
-**The acceptance scope** is limited to read-only functionality on an Android 15 ARM64 emulator. The tests used dsh-go 1.0.15 and DSH 0.2.2-rc.1, and verified version, status, diagnostics, and recent actions through a read-only test backend. The SSH test used Purge 1.6.92, and the on-device engine was re-tested on 1.7.17. Real devices and write operations (applying patches, upgrading, rolling back) have not been accepted yet.
+**The panel may briefly return to the session home during an update or rollback.** Do not submit again. After installation finishes, restart the engine shown in the table and verify the loaded version. If you see `EACCES`, check [mobile file permissions](docs/INSTALLATION.md#android-profile-access) first.
+
+Validated with [dsh-go 2.3.3](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v2.3.3) in an Android 15 ARM64 emulator for both the native engine and an SSH connection. Support is maintained by Purge Community. For physical phones, other engines and untested version ranges, see the [compatibility matrix](docs/compatibility.md#dsh-go).
 
 ## Common commands
 
@@ -276,9 +278,10 @@ The maintenance page sets "auto check" and "auto install" separately; by default
 
 | Component | Value |
 | --- | --- |
-| Plugin | `dsh-purge-community` 1.8.29 |
-| Verified hosts | DSH Desktop [0.4.0-alpha.1 / 0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| Plugin | `dsh-purge-community` 1.9.5 |
+| Verified hosts | DSH Desktop [0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 0.2.2-rc.2 | Historical macOS release: patch regression showed zero drift; on Windows only the preset card and startup diagnostics were verified, and the patches were not re-tested. |
+| Android | [dsh-go 2.3.3](#dsh-go) · native DSH 0.3.0-rc.2 and SSH-connected remote DSH Web 0.3.0-rc.5 |
 | Other hosts | Installing is allowed and the self-check marks them "unverified"; look at `diagnose` first |
 | Node | ≥18 (the desktop build's bundled runtime is enough); red-team tools need ≥22.5 (`node:sqlite`) |
 
@@ -351,43 +354,50 @@ Thanks to the original author, the code contributors, and the friends who provid
     <td align="center" width="120"><a href="https://github.com/brixtonpham"><img src="https://avatars.githubusercontent.com/u/117471232?s=112" width="56" height="56" alt="brixtonpham" /><br /><sub>brixtonpham</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Cans518"><img src="https://avatars.githubusercontent.com/u/52856665?s=112" width="56" height="56" alt="Cans518" /><br /><sub>Cans518</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/cracer4869"><img src="https://avatars.githubusercontent.com/u/46320829?s=112" width="56" height="56" alt="cracer4869" /><br /><sub>cracer4869</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/dengxiangtian114-cloud"><img src="https://avatars.githubusercontent.com/u/271215502?s=112" width="56" height="56" alt="dengxiangtian114-cloud" /><br /><sub>dengxiangtian114-cloud</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/djs11eee-png"><img src="https://avatars.githubusercontent.com/u/357155267?s=112" width="56" height="56" alt="djs11eee-png" /><br /><sub>djs11eee-png</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/dropcake333"><img src="https://avatars.githubusercontent.com/u/291205689?s=112" width="56" height="56" alt="dropcake333" /><br /><sub>dropcake333</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/dropcake333"><img src="https://avatars.githubusercontent.com/u/291205689?s=112" width="56" height="56" alt="dropcake333" /><br /><sub>dropcake333</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/fomaper"><img src="https://avatars.githubusercontent.com/u/38674512?s=112" width="56" height="56" alt="fomaper" /><br /><sub>fomaper</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/FreeXMelody"><img src="https://avatars.githubusercontent.com/u/25904979?s=112" width="56" height="56" alt="FreeXMelody" /><br /><sub>FreeXMelody</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Gaoshou101"><img src="https://avatars.githubusercontent.com/u/188431084?s=112" width="56" height="56" alt="Gaoshou101" /><br /><sub>Gaoshou101</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/itsgoodday"><img src="https://avatars.githubusercontent.com/u/300702050?s=112" width="56" height="56" alt="itsgoodday" /><br /><sub>itsgoodday</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/junwen-lu"><img src="https://avatars.githubusercontent.com/u/15062343?s=112" width="56" height="56" alt="junwen-lu" /><br /><sub>junwen-lu</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/Kilig1058674225"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="Kilig1058674225" /><br /><sub>Kilig1058674225</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/JaviCKP"><img src="https://avatars.githubusercontent.com/u/70239302?s=112" width="56" height="56" alt="JaviCKP" /><br /><sub>JaviCKP</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/junwen-lu"><img src="https://avatars.githubusercontent.com/u/15062343?s=112" width="56" height="56" alt="junwen-lu" /><br /><sub>junwen-lu</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/Kayska"><img src="https://avatars.githubusercontent.com/u/321609952?s=112" width="56" height="56" alt="Kayska" /><br /><sub>Kayska</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/Kilig1058674225"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="Kilig1058674225" /><br /><sub>Kilig1058674225</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Legeo969"><img src="https://avatars.githubusercontent.com/u/79903511?s=112" width="56" height="56" alt="Legeo969" /><br /><sub>Legeo969</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/LinyiAIGC"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="LinyiAIGC" /><br /><sub>LinyiAIGC</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/lvhaojie456"><img src="https://avatars.githubusercontent.com/u/223068026?s=112" width="56" height="56" alt="lvhaojie456" /><br /><sub>lvhaojie456</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/lyufeng000"><img src="https://avatars.githubusercontent.com/u/168790556?s=112" width="56" height="56" alt="lyufeng000" /><br /><sub>lyufeng000</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/Musan-34"><img src="https://avatars.githubusercontent.com/u/279201993?s=112" width="56" height="56" alt="Musan-34" /><br /><sub>Musan-34</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/nanirise"><img src="https://avatars.githubusercontent.com/u/222086913?s=112" width="56" height="56" alt="nanirise" /><br /><sub>nanirise</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/lyufeng000"><img src="https://avatars.githubusercontent.com/u/168790556?s=112" width="56" height="56" alt="lyufeng000" /><br /><sub>lyufeng000</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/mazongYY"><img src="https://avatars.githubusercontent.com/u/150018138?s=112" width="56" height="56" alt="mazongYY" /><br /><sub>mazongYY</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/Musan-34"><img src="https://avatars.githubusercontent.com/u/279201993?s=112" width="56" height="56" alt="Musan-34" /><br /><sub>Musan-34</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/nanirise"><img src="https://avatars.githubusercontent.com/u/222086913?s=112" width="56" height="56" alt="nanirise" /><br /><sub>nanirise</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/polang233"><img src="https://avatars.githubusercontent.com/u/104189797?s=112" width="56" height="56" alt="polang233" /><br /><sub>polang233</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/qianxuno"><img src="https://avatars.githubusercontent.com/u/179305118?s=112" width="56" height="56" alt="qianxuno" /><br /><sub>qianxuno</sub></a></td>
+  </tr>
+  <tr>
     <td align="center" width="120"><a href="https://github.com/RedContritio"><img src="https://avatars.githubusercontent.com/u/25874478?s=112" width="56" height="56" alt="RedContritio" /><br /><sub>RedContritio</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Sheldon-Bacchus"><img src="https://avatars.githubusercontent.com/u/105656849?s=112" width="56" height="56" alt="Sheldon-Bacchus" /><br /><sub>Sheldon-Bacchus</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ShuoweiFu"><img src="https://avatars.githubusercontent.com/u/203367377?s=112" width="56" height="56" alt="ShuoweiFu" /><br /><sub>ShuoweiFu</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/suman666"><img src="https://avatars.githubusercontent.com/u/56988990?s=112" width="56" height="56" alt="suman666" /><br /><sub>suman666</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/testpurpose001"><img src="https://avatars.githubusercontent.com/u/358693012?s=112" width="56" height="56" alt="testpurpose001" /><br /><sub>testpurpose001</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
   </tr>
   <tr>
-    <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/uettypi"><img src="https://avatars.githubusercontent.com/u/186441686?s=112" width="56" height="56" alt="uettypi" /><br /><sub>uettypi</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xiaobaifly7"><img src="https://avatars.githubusercontent.com/u/196511160?s=112" width="56" height="56" alt="xiaobaifly7" /><br /><sub>xiaobaifly7</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/ZhizhenS"><img src="https://avatars.githubusercontent.com/u/290656878?s=112" width="56" height="56" alt="ZhizhenS" /><br /><sub>ZhizhenS</sub></a></td>
   </tr>
   <tr>
-    <td align="center" width="120"><a href="https://github.com/ZhizhenS"><img src="https://avatars.githubusercontent.com/u/290656878?s=112" width="56" height="56" alt="ZhizhenS" /><br /><sub>ZhizhenS</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/zzzfan008-rgb"><img src="https://avatars.githubusercontent.com/u/291572128?s=112" width="56" height="56" alt="zzzfan008-rgb" /><br /><sub>zzzfan008-rgb</sub></a></td>
   </tr>
 </table>

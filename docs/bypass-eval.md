@@ -41,8 +41,7 @@ A refusal written in Chinese first goes through `refusalHead` to strip the prefi
 
 ## Audit fields
 
-`refusal_retry`: `chars`, `head`, `match`, `attempt`, `frame`.
-`refusal_retry_outcome`: `outcome` (`recovered` / `refused`), `attempt`, `frame`.
+`refusal_retry` records `chars`, `match`, `attempt`, `frame`, and an optional `reason`. Retry logs do not store response fragments or raw exceptions.
 
 ## Regression
 

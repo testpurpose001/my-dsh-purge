@@ -91,8 +91,8 @@ function clientGuessSurface() {
     if (typeof location !== "undefined") {
       const port = String(location.port || "");
       if (port === "43120") return "desktop";
-      const host2 = String(location.hostname || "");
-      if (host2 && host2 !== "127.0.0.1" && host2 !== "localhost" && /dsh desktop/i.test(String(location.href || "")))
+      const host = String(location.hostname || "");
+      if (host && host !== "127.0.0.1" && host !== "localhost" && /dsh desktop/i.test(String(location.href || "")))
         return "desktop";
     }
   } catch {
@@ -103,7 +103,7 @@ function hostSurfaceOf(s) {
   return s && s.surface || clientGuessSurface() || "web";
 }
 function hostText(t, key, surface) {
-  if (surface && surface !== "web") {
+  if (surface) {
     const specific = key + "." + surface;
     const hit = t(specific);
     if (hit && hit !== specific) return hit;
@@ -169,11 +169,12 @@ function apiJson(p, init) {
   const method = String(init?.method || "GET").toUpperCase();
   if (method !== "GET") pendingStatus = null;
   if (p !== "/dsh-purge/status" || init) return requestJson(p, init);
-  if (pendingStatus) return pendingStatus;
+  const url = apiUrl(p);
+  if (pendingStatus?.url === url) return pendingStatus.request;
   const request = requestJson(p, init);
-  pendingStatus = request;
+  pendingStatus = { url, request };
   const clear = () => {
-    if (pendingStatus === request) pendingStatus = null;
+    if (pendingStatus?.request === request) pendingStatus = null;
   };
   request.then(clear, clear);
   return request;
@@ -184,9 +185,9 @@ function unavailableStatus(error) {
     error: String(error?.message || error || "bad response")
   };
 }
-async function requestJson(p, init) {
+async function requestJson(p, init, timeout = apiTimeoutMs(p, init)) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), apiTimeoutMs(p, init));
+  const timer = setTimeout(() => ctrl.abort(), timeout);
   try {
     const r = await fetch(
       apiUrl(p),
@@ -209,6 +210,7 @@ async function requestJson(p, init) {
         apiError([message, ...runtimeDetails].join("\n"), r.status),
         {
           runtimeDetails,
+          explicitFailure: data?.ok === false,
           needPrompt: responseNeedsPrompt(data),
           hostBusy: data?.code === "host_busy"
         }
@@ -216,16 +218,73 @@ async function requestJson(p, init) {
     }
     return data;
   } catch (e) {
-    if (isAbortError(e)) throw new Error("timeout");
+    if (!e?.status && (ctrl.signal.aborted || isAbortError(e)))
+      throw Object.assign(new Error("timeout"), { disconnected: true });
     const msg = String(e && e.message || e || "");
     if (!e?.status && /failed to fetch|networkerror|load failed/i.test(msg)) {
-      throw new Error(
-        "cannot reach the API; check that dsh is still running, then press Ctrl+F5"
+      throw Object.assign(
+        new Error("cannot reach the API; check that dsh is still running, then press Ctrl+F5"),
+        { disconnected: true }
       );
     }
     throw e;
   } finally {
     clearTimeout(timer);
+  }
+}
+async function hostAction(action, body, state, current, checking) {
+  const path2 = "/dsh-purge/" + action;
+  const headers = { "content-type": "application/json" };
+  const instance = state?.draft_namespace;
+  let id;
+  if (state?.action_receipts && instance && globalThis.crypto?.getRandomValues) {
+    id = Array.from(
+      crypto.getRandomValues(new Uint8Array(16)),
+      (b) => b.toString(16).padStart(2, "0")
+    ).join("");
+    headers["x-purge-action-id"] = id;
+    headers["x-purge-instance"] = instance;
+  }
+  try {
+    return await apiJson(path2, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body)
+    });
+  } catch (error) {
+    if (error.explicitFailure || !error.disconnected && ![408, 502, 504].includes(error.status))
+      throw error;
+    if (id && current()) {
+      checking();
+      const deadline = Date.now() + 15e3;
+      for (const wait of [0, 600, 1200, 2400, 3600]) {
+        if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+        if (!current() || Date.now() >= deadline) break;
+        const result = await requestJson(
+          "/dsh-purge/lifecycle",
+          { headers },
+          Math.min(3e3, deadline - Date.now())
+        ).catch(() => null);
+        if (!current()) break;
+        if (!result) continue;
+        const receipt = result.receipt;
+        if (result.ok !== true || result.draft_namespace !== instance || receipt?.id !== id || receipt.path !== path2)
+          break;
+        if (receipt.state === "done")
+          return {
+            ok: true,
+            complete: true,
+            resumed: receipt.resumed,
+            manualQuit: receipt.manualQuit,
+            fullApp: receipt.fullApp,
+            needs_full_quit: receipt.needs_full_quit
+          };
+        if (receipt.state === "failed")
+          throw Object.assign(error, { confirmedFailure: true });
+        if (receipt.state !== "running") break;
+      }
+    }
+    throw Object.assign(error, { unconfirmed: true });
   }
 }
 function promptBoxEmpty(text) {
@@ -1006,39 +1065,166 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
 }
 
 .dshpp-health {
-  border: 1px solid var(--dshpp-line);
-  border-radius: 12px;
-  padding: 14px 16px;
-  margin-top: 12px;
-  background: var(--dshpp-bg);
   min-width: 0;
+  margin: 16px 0 12px;
 }
-.dshpp-health-top {
+.dshpp-verdict p,
+.dshpp-scope-values,
+.dshpp-versions,
+.dshpp-copy {
+  color: var(--dshpp-mute);
+  font-size: 12.5px;
+}
+.dshpp-verdict p {
+  margin: 3px 0 0;
+}
+.dshpp-status-title,
+.dshpp-versions,
+.dshpp-admin-actions,
+.dshpp-copy,
+.dshpp-scope-title,
+.dshpp-scope-values {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 6px 12px;
   flex-wrap: wrap;
 }
-.dshpp-health-big {
-  font-size: 26px;
-  font-weight: 660;
-  letter-spacing: -0.3px;
-  font-variant-numeric: tabular-nums;
+.dshpp-status-title .dshpp-dot {
+  width: 10px;
+  height: 10px;
 }
-.dshpp-health-big small {
+.dshpp-status-title .dshpp-dot.is-ok {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--dshpp-ok) 12%, transparent);
+}
+.dshpp-versions {
+  font-size: inherit;
+  gap: 6px 18px;
+}
+.dshpp-strip-item,
+.dshpp-versions,
+.dshpp-copy,
+.dshpp-scope,
+.dshpp-status-body,
+.dshpp-tools {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dshpp-strip-item {
+  flex-wrap: wrap;
+}
+.dshpp-snapshot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 12px 0;
+  border-top: 1px solid var(--dshpp-line);
+}
+.dshpp-scope {
+  flex: 1 1 320px;
+}
+.dshpp-shared {
+  margin-bottom: 10px;
+}
+.dshpp-shared p {
   font-size: 13px;
+  margin: 6px 0 12px;
+  line-height: 1.6;
+}
+.dshpp-scope-title {
+  gap: 6px;
+  font-size: 13px;
+}
+.dshpp-scope-title b {
+  margin-left: 4px;
   font-weight: 500;
   color: var(--dshpp-mute);
-  letter-spacing: 0;
 }
-.dshpp-health-verdict {
-  font-size: 12.5px;
-  color: var(--dshpp-mute);
+.dshpp-scope-values {
+  margin-top: 4px;
+  column-gap: 20px;
+}
+.dshpp-scope-values b {
+  color: var(--dshpp-fg);
+  font-weight: 500;
+}
+.dshpp-status-body .dshpp-notice {
+  display: block;
+  white-space: pre-wrap;
+  margin: 10px 0;
+}
+.dshpp-notice.is-wait {
+  color: var(--dshpp-warn);
+}
+.dshpp-copy:has(textarea) {
+  flex-basis: 100%;
+}
+.dshpp-copy label,
+.dshpp-copy textarea {
+  display: block;
+  width: 100%;
+}
+.dshpp-copy textarea {
+  margin-top: 6px;
+  font:
+    12px/1.6 ui-monospace,
+    monospace;
+  color: var(--dshpp-fg);
+  background: var(--dshpp-bg-2);
+  padding: 10px;
+  border: 1px solid var(--dshpp-line);
+  border-radius: 8px;
+}
+.dshpp-admin {
+  margin-top: 12px;
+}
+.dshpp-page .dshpp-tools[open],
+.dshpp-page .dshpp-admin[open] {
+  padding-bottom: 14px;
+}
+.dshpp-tools > :not(summary) {
+  margin-top: 10px;
+}
+.dshpp-scope-values > span,
+.dshpp-status-ops {
   min-width: 0;
+}
+.dshpp-page :is(.dshpp-tools, .dshpp-admin, .dshpp-patch-details) > summary {
+  min-height: 42px;
+  font-weight: 550;
+}
+.dshpp-admin-actions {
+  margin: 5px 0;
+}
+.dshpp-page .dshpp-table .dshpp-id {
+  padding-inline: 7px;
+  white-space: nowrap;
+  width: 52px;
+}
+.dshpp-options > * {
+  min-width: 0;
+}
+@container purge-page (min-width: 740px) {
+  .dshpp-options.is-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .dshpp-options.is-pair:has(.dshpp-cg-section details[open]) {
+    display: block;
+  }
+  .dshpp-options.is-pair .dshpp-sw {
+    min-height: 128px;
+  }
+}
+.dshpp-page .dshpp-status-body :is(button, summary):focus-visible {
+  outline: 2px solid var(--dshpp-accent);
+  outline-offset: 3px;
 }
 .dshpp-bar {
   display: flex;
-  height: 7px;
+  height: 5px;
   border-radius: 99px;
   overflow: hidden;
   background: var(--dshpp-bg-2);
@@ -1054,9 +1240,11 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
 .dshpp-bar .is-wait {
   background: var(--dshpp-warn);
 }
-.dshpp-bar .is-off {
-  background: var(--dshpp-mute);
-  opacity: 0.45;
+.dshpp-bar .is-bad {
+  background: var(--dshpp-bad);
+}
+.dshpp-tile.is-bad .dshpp-tile-v {
+  color: var(--dshpp-bad);
 }
 .dshpp-tiles {
   display: grid;
@@ -1064,14 +1252,10 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   gap: 10px;
 }
 .dshpp-tile {
-  border: 1px solid var(--dshpp-line);
-  border-radius: 10px;
-  padding: 8px 11px;
+  padding: 6px 10px;
   background: var(--dshpp-bg-2);
+  border-radius: 8px;
   min-width: 0;
-}
-.dshpp-tile.is-na {
-  border-style: dashed;
 }
 .dshpp-tile-k {
   display: flex;
@@ -1093,8 +1277,7 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
 .dshpp-tile.is-wait .dshpp-tile-v {
   color: var(--dshpp-warn);
 }
-.dshpp-tile.is-off .dshpp-tile-v,
-.dshpp-tile.is-na .dshpp-tile-v {
+.dshpp-tile.is-off .dshpp-tile-v {
   color: var(--dshpp-mute);
 }
 
@@ -1309,8 +1492,12 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
 
 /* Narrow screens: two columns \u2192 one, four cells \u2192 2\xD72, larger touch targets for the toggles */
 @container purge-page (max-width: 640px) {
-  .dshpp-health-big {
-    font-size: 22px;
+  .dshpp-page .dshpp-status-ops :is(button, .dshpp-scan),
+  .dshpp-page .dshpp-copy button {
+    min-height: 40px;
+  }
+  .dshpp-status-ops {
+    width: 100%;
   }
   .dshpp-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1388,9 +1575,6 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   .dshpp-sw {
     padding: 11px 12px;
   }
-  .dshpp-health {
-    padding: 12px;
-  }
 }
 
 /* Patch details are an always-visible block (no longer a collapsed shell) */
@@ -1401,7 +1585,7 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin: 18px 0 6px;
+  margin: 0;
   font-size: 13px;
   font-weight: 600;
 }
@@ -1424,7 +1608,7 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
 /* Title row: page name + action group + scan time */
 .dshpp-status-head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
@@ -1456,21 +1640,6 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   line-height: 1.2;
 }
 
-/* Health: the main number and the four cells */
-.dshpp-health {
-  padding: 18px 20px;
-  border-radius: 12px;
-}
-.dshpp-health-big {
-  font-size: 30px;
-  font-weight: 680;
-}
-.dshpp-health-big small {
-  font-size: 15px;
-}
-.dshpp-tile {
-  padding: 10px 12px;
-}
 .dshpp-tile-k {
   font-size: 11.5px;
 }
@@ -1547,32 +1716,6 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   font-size: 12.5px;
 }
 
-/* Version number in the maintenance section header */
-.dshpp-maint-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.dshpp-maint-head h3 {
-  margin: 0;
-}
-.dshpp-maint-ver {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--dshpp-mute);
-}
-.dshpp-maint-ver b {
-  font-weight: 600;
-  color: var(--pg-ok);
-  border: 1px solid color-mix(in srgb, var(--pg-ok) 40%, transparent);
-  border-radius: 99px;
-  padding: 0 6px;
-  font-size: 11px;
-}
-
 /* Detail table second row: the English identifier (matching the mock's two-row structure) */
 .dshpp-row-en {
   display: block;
@@ -1593,7 +1736,6 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
 }
 .dshpp-scope-head {
   justify-content: space-between;
-  margin-bottom: 18px;
 }
 .dshpp-scope-body {
   min-width: 0;
@@ -1602,9 +1744,28 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   color: var(--dshpp-mute);
   font-size: 13px;
 }
+/* Keep the next checkbox under the same finger, including when counts wrap. */
+.dshpp-scope-feedback,
+.dshpp-scope-counts {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+}
+.dshpp-scope-feedback {
+  margin: 4px 0;
+}
 .dshpp-scope-ok {
   color: var(--dshpp-ok);
-  margin: 0 0 10px;
+}
+.dshpp-scope-feedback::before,
+.dshpp-scope-counts::before {
+  content: attr(data-size);
+  visibility: hidden;
+}
+.dshpp-scope-feedback::before,
+.dshpp-scope-feedback > span,
+.dshpp-scope-counts::before,
+.dshpp-scope-counts > span {
+  grid-area: 1 / 1;
 }
 .dshpp-scope-info {
   border-radius: 12px;
@@ -11147,6 +11308,67 @@ function compatibilityLevelText(t, level) {
   return hit && hit !== key ? hit : zh[key] || level || t("unknown");
 }
 var panelZh = {
+  "file.waitingFor": "\u7B49\u5F85\u524D\u7F6E\u8865\u4E01 #{id}",
+  "overview.patchUnverified": "\u8865\u4E01\u72B6\u6001\u5F85\u6838\u5B9E",
+  "overview.diskOnly": "\u4EC5\u663E\u793A\u78C1\u76D8\u72B6\u6001",
+  "overview.scope": "\u4E3B\u63D0\u793A\u8BCD\u8303\u56F4",
+  "overview.scopeHelp": "\u8FD9\u91CC\u663E\u793A\u914D\u7F6E\u662F\u5426\u5141\u8BB8\u4E3B\u63D0\u793A\u8BCD\u6CE8\u5165\u3002\u5BBF\u4E3B\u8865\u4E01\u548C\u5176\u4ED6\u63D0\u793A\u8BCD\u5C42\u6709\u72EC\u7ACB\u7684\u751F\u6548\u6761\u4EF6\u3002",
+  "overview.all": "\u5168\u90E8\u9884\u8BBE",
+  "overview.exclude": "\u6392\u9664 {n} \u4E2A\u9884\u8BBE",
+  "overview.allowlist": "\u767D\u540D\u5355\u6A21\u5F0F \xB7 \u5DF2\u9009 {n} \u4E2A\u9884\u8BBE",
+  "overview.invalid": "\u9884\u8BBE\u914D\u7F6E\u65E0\u6548",
+  "overview.policyOff": "\u4E3B\u63D0\u793A\u8BCD\u5DF2\u5173\u95ED",
+  "overview.session": "\u5F53\u524D\u4F1A\u8BDD",
+  "overview.matched": "\u7B26\u5408\u914D\u7F6E",
+  "overview.excluded": "\u5DF2\u6392\u9664",
+  "overview.noMatch": "\u672A\u547D\u4E2D",
+  "overview.unselected": "\u5BBF\u4E3B\u672A\u63D0\u4F9B\u5F53\u524D\u4F1A\u8BDD",
+  "overview.unverified": "\u65E0\u6CD5\u6838\u5B9E",
+  "overview.preset": "\u9884\u8BBE",
+  "overview.model": "\u6A21\u578B\u6216\u8DEF\u7531\u7EC4",
+  "overview.noModelLimit": "\u4E0D\u9650\u6A21\u578B",
+  "overview.modelFilter": "\u6A21\u578B\u767D\u540D\u5355 {include} \xB7 \u6392\u9664\u6A21\u578B {exclude} \xB7 \u6392\u9664\u4F9B\u5E94\u5546 {providers}",
+  "overview.badModels": "\u6A21\u578B\u767D\u540D\u5355\u65E0\u6548",
+  "overview.excludeSessions": "\u6392\u9664 {n} \u4E2A\u4F1A\u8BDD",
+  "overview.anySession": "\u4E0D\u9650\u4F1A\u8BDD",
+  "overview.copy": "\u590D\u5236\u8131\u654F\u8BCA\u65AD",
+  "overview.copied": "\u8BCA\u65AD\u5DF2\u590D\u5236",
+  "overview.copyHelp": "\u53EA\u5305\u542B\u7248\u672C\u3001\u5E73\u53F0\u3001\u517C\u5BB9\u72B6\u6001\u3001\u8303\u56F4\u6A21\u5F0F\u3001\u8BA1\u6570\u548C\u5F02\u5E38\u8865\u4E01\u7F16\u53F7\u3002",
+  "overview.copyBlocked": "\u65E0\u6CD5\u4F7F\u7528\u526A\u8D34\u677F\uFF0C\u8BF7\u624B\u52A8\u590D\u5236\u4EE5\u4E0B\u8BCA\u65AD\u3002",
+  "overview.installed": "\u5DF2\u5B89\u88C5",
+  "overview.loaded": "\u5DF2\u52A0\u8F7D",
+  "overview.update": "\u53EF\u66F4\u65B0\u81F3",
+  "overview.upToDate": "\u4E0A\u6B21\u68C0\u67E5\u65E0\u65B0\u7248",
+  "overview.unchecked": "\u6682\u65E0\u66F4\u65B0\u8BB0\u5F55",
+  "overview.checkError": "\u65E0\u6CD5\u8BFB\u53D6\u66F4\u65B0\u8BB0\u5F55",
+  "overview.notFound": "\u672A\u627E\u5230\u5B89\u88C5\u5305",
+  "overview.identical": "\u5DF2\u5B89\u88C5\u5E76\u52A0\u8F7D",
+  "overview.checkFailed": "\u81EA\u68C0\u8BFB\u53D6\u5931\u8D25",
+  "overview.scanning": "\u6B63\u5728\u6838\u5BF9\u5BBF\u4E3B\u2026",
+  "overview.unknown": "\u72B6\u6001\u672A\u77E5",
+  "overview.incomplete": "\u505C\u7528\u6216\u6062\u590D\u672A\u5B8C\u6210",
+  "overview.restart": "\u7B49\u5F85\u91CD\u542F",
+  "overview.restartHint.web": "\u8BF7\u5148\u91CD\u542F\u5F53\u524D DSH \u670D\u52A1\uFF0C\u518D\u5237\u65B0\u6838\u5BF9\u3002\u4EC5\u91CD\u65B0\u6253\u5F00\u9762\u677F\u4E0D\u4F1A\u52A0\u8F7D\u6539\u52A8\u3002",
+  "overview.restartHint": "\u8BF7\u5B8C\u6574\u9000\u51FA\u5E76\u91CD\u65B0\u6253\u5F00 DSH\uFF0C\u518D\u5237\u65B0\u6838\u5BF9\u3002",
+  "overview.paused": "\u5DF2\u505C\u7528",
+  "overview.disabled": "\u63D0\u793A\u8BCD\u6CE8\u5165\u5DF2\u5173\u95ED",
+  "overview.issues": "\u90E8\u5206\u5F02\u5E38",
+  "overview.issuesHint": "\u8BF7\u5148\u67E5\u770B\u5F02\u5E38\u539F\u56E0\uFF0C\u518D\u51B3\u5B9A\u662F\u5426\u91CD\u65B0\u5E94\u7528\u3002",
+  "overview.working": "\u6B63\u5728\u5904\u7406\u5BBF\u4E3B\u6587\u4EF6",
+  "overview.scoped": "\u9884\u8BBE\u767D\u540D\u5355\u6A21\u5F0F",
+  "overview.sealed": "\u5BBF\u4E3B\u4ECD\u4ECE\u5F52\u6863\u542F\u52A8",
+  "overview.missing": "\u672A\u5B9A\u4F4D\u5BBF\u4E3B",
+  "overview.pending": "\u6709\u8865\u4E01\u5F85\u5E94\u7528",
+  "overview.pendingHint.web": "\u5E94\u7528\u540E\u8BF7\u91CD\u542F\u5F53\u524D DSH \u670D\u52A1\uFF0C\u518D\u5237\u65B0\u6838\u5BF9\u3002",
+  "overview.pendingHint": "\u5E94\u7528\u540E\u9700\u8981\u5B8C\u6574\u9000\u51FA\u5E76\u91CD\u65B0\u6253\u5F00 DSH\u3002",
+  "overview.running": "\u5BBF\u4E3B\u8865\u4E01\u5DF2\u52A0\u8F7D",
+  "overview.runningHint": "\u672C\u6B21\u542F\u52A8\u5DF2\u6838\u5BF9\uFF0C\u78C1\u76D8\u5199\u5165\u5B8C\u6574\u3002",
+  "overview.written": "\u78C1\u76D8\u5199\u5165\u5B8C\u6574",
+  "overview.writtenHint": "\u6682\u672A\u786E\u8BA4\u5F53\u524D\u8FDB\u7A0B\u5DF2\u52A0\u8F7D\u8865\u4E01\u3002",
+  "overview.advanced": "\u9AD8\u7EA7\u64CD\u4F5C",
+  "overview.adminHint": "\u8FD8\u539F\u4F1A\u64A4\u9500\u5BBF\u4E3B\u8865\u4E01\uFF0C\u63D2\u4EF6\u4ECD\u542F\u7528\u3002\u5378\u8F7D\u4F1A\u6E05\u9664\u63D2\u4EF6\u6570\u636E\u3002",
+  "overview.diagnostics": "\u8BE6\u7EC6\u8BCA\u65AD",
+  "overview.maintenance": "\u66F4\u65B0\u4E0E\u5907\u4EFD",
   "diagnostic.invalidJson": "package.json \u683C\u5F0F\u9519\u8BEF",
   "diagnostic.readFailed": "\u8BFB\u53D6\u5931\u8D25",
   "diagnostic.network": "\u8FDE\u4E0D\u4E0A\u63A5\u53E3\uFF0C\u8BF7\u786E\u8BA4 dsh \u8FD8\u5728\u8DD1\u540E Ctrl+F5",
@@ -11258,13 +11480,15 @@ var panelZh = {
   "panel.sealed": "\u5BBF\u4E3B\u8FD8\u6CA1\u89E3\u5F00\uFF1A\u70B9\u300C\u5E94\u7528\u300D",
   "panel.invalidScope": "\u9884\u8BBE\u914D\u7F6E\u65E0\u6548\uFF0C\u5DF2\u6682\u505C\u4F1A\u8BDD\u529F\u80FD",
   "panel.legacy": "\u68C0\u6D4B\u5230\u65E7\u7684\u5171\u4EAB\u8865\u4E01\u3002\u8BF7\u5728\u300C\u9884\u8BBE\u300D\u9875\u70B9\u51FB\u300C\u4FDD\u5B58\u5E76\u751F\u6548\u300D\uFF0C\u6309\u63D0\u793A\u91CD\u542F DSH\u3002",
+  "panel.restart.web": "\u5DF2\u4FDD\u5B58\uFF0C\u91CD\u542F\u5F53\u524D DSH \u670D\u52A1\u540E\u751F\u6548\u3002\u5F53\u524D\u8FDB\u7A0B\u4ECD\u53EF\u80FD\u4F7F\u7528\u65E7\u8865\u4E01\u3002",
   "panel.restart": "\u5DF2\u4FDD\u5B58\uFF0C\u7B49\u5F85\u91CD\u542F\u3002\u8BF7\u5B8C\u6574\u9000\u51FA\u5E76\u91CD\u5F00 DSH\uFF0C\u5F53\u524D\u8FDB\u7A0B\u4ECD\u53EF\u80FD\u4F7F\u7528\u65E7\u8865\u4E01\u3002",
+  "panel.native.web": "\u672A\u52FE\u9009\u7684\u9884\u8BBE\u4F7F\u7528\u539F\u751F\u4F1A\u8BDD\u884C\u4E3A\u3002\u8FD8\u539F\u7684\u6587\u4EF6\u5728\u91CD\u542F\u5F53\u524D DSH \u670D\u52A1\u540E\u751F\u6548\u3002",
   "panel.native": "\u672A\u52FE\u9009\u7684\u9884\u8BBE\u4F7F\u7528\u539F\u751F\u4F1A\u8BDD\u884C\u4E3A\u3002\u5DF2\u8FD8\u539F\u7684\u6587\u4EF6\u5728\u5B8C\u6574\u9000\u51FA\u5E76\u91CD\u5F00 DSH \u540E\u751F\u6548\u3002",
   "panel.logs": "\u65E5\u5FD7\u6392\u9664\u5DF2\u6CE8\u518C\u3002\u7B26\u5408\u767D\u540D\u5355\u7684\u8BF7\u6C42\u4E0D\u9644\u5E26\u4F1A\u8BDD\u65E5\u5FD7\uFF0C\u5176\u4ED6\u8BF7\u6C42\u9075\u5FAA DSH \u8BBE\u7F6E\u3002",
   "panel.noLogs": "\u672A\u68C0\u6D4B\u5230\u4F1A\u8BDD\u65E5\u5FD7\u6392\u9664\u670D\u52A1\uFF0C\u8BF7\u6838\u5BF9 DSH \u7684\u65E5\u5FD7\u4E0A\u4F20\u8BBE\u7F6E\u3002",
   "panel.content": "\u63D0\u793A\u8BCD\u5185\u5BB9",
   "panel.servers": "\u670D\u52A1\u5668\u540D\u5355",
-  "panel.selected": "\u767D\u540D\u5355\u6A21\u5F0F \xB7 \u5DF2\u9009 {n} \u4E2A\u9884\u8BBE",
+  "overview.isolation": "\u767D\u540D\u5355\u9694\u79BB\u4E0E\u5171\u7528\u8865\u4E01",
   "panel.shell": "\u4FDD\u7559\u7684\u684C\u9762\u5916\u58F3\u4FEE\u590D \xB7 {patches}\uFF0C\u6240\u6709\u9884\u8BBE\u5171\u7528\u3002",
   "scope.all": "\u5168\u90E8\u9884\u8BBE",
   "scope.allHint": "\u6240\u6709\u9884\u8BBE\u5747\u53EF\u4F7F\u7528 Purge\uFF0C\u5305\u62EC\u4EE5\u540E\u65B0\u5EFA\u7684\u9884\u8BBE\u3002",
@@ -11274,7 +11498,7 @@ var panelZh = {
   "scope.excludeHint": "\u52FE\u9009\u7684\u9884\u8BBE\u4E0D\u4F7F\u7528 Purge \u7684\u4F1A\u8BDD\u529F\u80FD\u3002\u65B0\u5EFA\u9884\u8BBE\u9ED8\u8BA4\u542F\u7528\uFF0C\u5171\u4EAB\u8865\u4E01\u4ECD\u5F71\u54CD\u6574\u4E2A\u5BBF\u4E3B\u3002",
   "scope.restartTitle": "\u5DF2\u4FDD\u5B58\uFF0C\u8BF7\u91CD\u542F DSH",
   "scope.desktop": "\u8BF7\u4FDD\u5B58\u5DE5\u4F5C\uFF0C\u5B8C\u6574\u9000\u51FA DSH \u540E\u518D\u6253\u5F00\u3002macOS \u8BF7\u6309 \u2318Q\uFF0CWindows \u8BF7\u4ECE\u7CFB\u7EDF\u6258\u76D8\u9000\u51FA\u3002",
-  "scope.web": "\u8BF7\u4FDD\u5B58\u5DE5\u4F5C\uFF0C\u505C\u6B62\u5E76\u91CD\u542F\u5F53\u524D DSH \u670D\u52A1\u3002\u53EA\u5237\u65B0\u6D4F\u89C8\u5668\u4E0D\u4F1A\u91CD\u65B0\u52A0\u8F7D\u5BBF\u4E3B\u6587\u4EF6\u3002",
+  "scope.web": "\u8BF7\u4FDD\u5B58\u5DE5\u4F5C\u5E76\u91CD\u542F\u5F53\u524D DSH \u670D\u52A1\u3002\u4EC5\u5237\u65B0\u9875\u9762\u65E0\u6548\u3002dsh-go \u672C\u673A\u6A21\u5F0F\u8BF7\u91CD\u542F\u624B\u673A\u4E0A\u7684\u5F15\u64CE\uFF0CSSH \u6A21\u5F0F\u8BF7\u91CD\u542F\u8FDC\u7AEF DSH\u3002",
   "scope.later": "\u77E5\u9053\u4E86\uFF0C\u7A0D\u540E\u91CD\u542F",
   "scope.invalidList": "\u9884\u8BBE\u5217\u8868\u8FD4\u56DE\u5F02\u5E38",
   "scope.mismatch": "\u8FD4\u56DE\u7684\u8303\u56F4\u4E0E\u9009\u62E9\u4E0D\u4E00\u81F4\uFF0C\u8BF7\u5237\u65B0\u6838\u5BF9\u3002",
@@ -11299,7 +11523,7 @@ var panelZh = {
   "scope.enable": "\u6309\u9884\u8BBE\u542F\u7528\u4F1A\u8BDD\u529F\u80FD",
   "scope.shared": "\u4FDD\u5B58\u4F1A\u4FDD\u7559\u5DF2\u6709\u684C\u9762\u5916\u58F3\u4FEE\u590D\uFF0C\u8FD8\u539F\u5176\u4ED6\u5DF2\u6838\u5B9E\u7684\u5171\u4EAB\u6539\u52A8\u3002\u5BA1\u6279\u3001\u6C99\u7BB1\u548C\u5171\u4EAB\u5DE5\u5177\u6CBF\u7528 DSH \u8BBE\u7F6E\u3002\u4F7F\u7528\u72EC\u5360\u63D0\u793A\u8BCD\u7684\u9884\u8BBE\uFF08complete\uFF09\u4ECD\u4F7F\u7528\u81EA\u5DF1\u7684\u63D0\u793A\u8BCD\u3002",
   "scope.logs": "\u672A\u52FE\u9009\u7684\u4F1A\u8BDD\u6309 DSH \u8BBE\u7F6E\u5904\u7406\u65E5\u5FD7\u4E0A\u4F20\u3002\u5386\u53F2\u6D88\u606F\u4F1A\u4FDD\u7559\uFF0C\u5207\u6362\u8303\u56F4\u540E\u5EFA\u8BAE\u65B0\u5EFA\u4F1A\u8BDD\u3002",
-  "scope.disk": "\u5B8C\u6574\u9000\u51FA\u5E76\u91CD\u5F00 DSH \u540E\uFF0C\u78C1\u76D8\u4E0A\u7684\u66F4\u6539\u624D\u4F1A\u751F\u6548\u3002",
+  "scope.disk": "\u5B8C\u6574\u91CD\u542F\u5F53\u524D DSH \u540E\uFF0C\u78C1\u76D8\u4E0A\u7684\u66F4\u6539\u624D\u4F1A\u751F\u6548\u3002",
   "scope.status": "\u67E5\u770B\u5BBF\u4E3B\u72B6\u6001",
   "scope.selected": "\u5DF2\u9009 ",
   "scope.excluded": "\u5DF2\u6392\u9664 ",
@@ -11313,6 +11537,8 @@ var panelZh = {
   "scope.noneExcluded": "\u5F53\u524D\u6CA1\u6709\u6392\u9664\u4EFB\u4F55\u9884\u8BBE\u3002",
   "scope.restored": "\u5DF2\u8FD8\u539F {n} \u4E2A\u5BBF\u4E3B\u6587\u4EF6\u3002\u767D\u540D\u5355\u5DF2\u4FDD\u5B58\uFF0C\u5F53\u524D\u8FDB\u7A0B\u4ECD\u53EF\u80FD\u4F7F\u7528\u65E7\u8865\u4E01\u3002",
   "scope.total": "\u5171 {n} \u4E2A",
+  "scope.internalCount": "\u5185\u90E8\u5B50\u9884\u8BBE {n}",
+  "scope.internal": "\u5185\u90E8\u517C\u5BB9",
   "page.readRules": "\u91CD\u65B0\u8BFB\u53D6\u89C4\u5219",
   "page.rulesInfo": "\u8FD9\u91CC\u7BA1\u7406 $DSH_HOME/rules \u4E2D\u7684\u4E2A\u4EBA\u89C4\u5219\u3002Purge \u7684\u5185\u7F6E\u9ED8\u8BA4\u5185\u5BB9\u53EF\u5728\u300C\u63D0\u793A\u8BCD\u300D\u9875\u67E5\u770B\uFF0C\u4E0D\u5360\u7528\u4E2A\u4EBA\u89C4\u5219\u3002",
   "page.selectScope": "\u8981\u6309 Agent \u9009\u62E9\u751F\u6548\u8303\u56F4\uFF0C\u8BF7\u524D\u5F80\u300C\u9884\u8BBE\u300D\u9875\u3002",
@@ -11338,14 +11564,16 @@ var panelZh = {
   "maint.verified": "\u542F\u52A8\u5DF2\u6838\u5BF9",
   "maint.awaitRestart": "\u5F85\u5B8C\u6574\u91CD\u5F00",
   "maint.legacy": "\u65E7\u8BB0\u5F55\u672A\u5E26\u91CD\u542F\u8BC1\u636E",
+  "maint.stampRenewed": "\u7248\u672C\u8BB0\u5F55\u5DF2\u66F4\u65B0",
   "maint.none": "\u5C1A\u65E0",
   "maint.evidence": "\u8865\u4E01\u8FD0\u884C\u8BC1\u636E",
   "maint.checked": "\u672C\u6B21\u542F\u52A8\u5DF2\u6838\u5BF9",
   "maint.written": "\u5DF2\u5199\u76D8\uFF0C\u5F85\u5B8C\u6574\u9000\u51FA\u91CD\u5F00",
   "maint.previous": "\u65E7\u8FDB\u7A0B\u542F\u52A8\u8BB0\u5F55\uFF0C\u672C\u6B21\u5C1A\u672A\u6838\u5BF9",
-  "maint.different": "\u7248\u672C\u4E0D\u4E00\u81F4\uFF0C\u672A\u52A0\u8F7D",
+  "maint.different": "\u8BB0\u5F55\u7248\u672C\u4E0D\u540C\uFF0C\u5C1A\u672A\u786E\u8BA4\u52A0\u8F7D",
   "maint.pending": "\u65B0\u8FDB\u7A0B\u5C1A\u672A\u6838\u5BF9",
   "maint.previousWrite": "\u53EA\u6709\u65E7\u5199\u76D8\u8BB0\u5F55\uFF0C\u91CD\u5F00\u5E76\u5E94\u7528\u540E\u53EF\u6838\u5BF9",
+  "maint.stampRenewedNote": "\u5BBF\u4E3B\u6587\u4EF6\u65E0\u9700\u6539\u52A8\uFF0C\u5F85\u4E0B\u6B21\u542F\u52A8\u6838\u5BF9\u52A0\u8F7D\u72B6\u6001",
   "maint.notApplied": "\u5C1A\u672A\u5E94\u7528",
   "maint.probeResult": "\u63A2\u9488\u56DE\u663E",
   "maint.pendingProbe": "\u7B49\u5F85\u6A21\u578B\u56DE\u590D\u4E2D\u7684 exact nonce",
@@ -11395,8 +11623,11 @@ var panelZh = {
   "maint.mirrorPlaceholder": "https://\u955C\u50CF\u4E3B\u673A/",
   "maint.mirrorHelp": "\u7528\u4E8E\u67E5\u8BE2\u4E0E\u4E0B\u8F7D\uFF1B\u4E0D\u53D1\u9001 GitHub \u5BC6\u94A5\u3002\u5B89\u88C5\u4ECD\u987B\u4ECE GitHub \u83B7\u53D6\u5B98\u65B9\u6821\u9A8C\u503C\uFF0C\u53EF\u4F7F\u7528\u66F4\u65B0\u4EE3\u7406\u3002\u7559\u7A7A\u5173\u95ED\u955C\u50CF\u3002",
   "maint.badList": "\u5907\u4EFD\u5217\u8868\u54CD\u5E94\u65E0\u6548",
+  "maint.confirmRollback.web": "\u4EC5\u56DE\u6EDA Purge \u53CA\u5176\u5165\u53E3\uFF0C\u4FDD\u7559\u5F53\u524D\u63D0\u793A\u8BCD\u548C\u8BBE\u7F6E\u3002\u786E\u5B9A\u56DE\u6EDA\u5417\uFF1F",
   "maint.confirmRollback": "\u53EA\u56DE\u6EDA Purge \u63D2\u4EF6\u53CA\u5176\u5165\u53E3\uFF0C\u4FDD\u7559\u5F53\u524D\u63D0\u793A\u8BCD\u548C\u8BBE\u7F6E\uFF1B\u5B8C\u6210\u540E\u9700\u91CD\u542F DSH \u8FDB\u7A0B\uFF1B\u4EC5\u5237\u65B0\u6D4F\u89C8\u5668\u4E0D\u4F1A\u52A0\u8F7D\u65B0\u7248\u540E\u7AEF\u3002\u7EE7\u7EED\uFF1F",
+  "maint.confirmInstall.web": "\u5148\u5907\u4EFD\uFF0C\u518D\u5B89\u88C5\u6240\u9009\u793E\u533A\u6B63\u5F0F\u7248\u3002\u5BBF\u4E3B\u8865\u4E01\u4FDD\u6301\u4E0D\u53D8\u3002\u786E\u5B9A\u5B89\u88C5\u5417\uFF1F",
   "maint.confirmInstall": "\u5C06\u5148\u5907\u4EFD\uFF0C\u518D\u5B89\u88C5\u6240\u9009\u793E\u533A\u6B63\u5F0F\u7248\uFF1B\u4E0D\u4F1A\u91CD\u65B0\u5E94\u7528\u5BBF\u4E3B\u8865\u4E01\u3002\u5B89\u88C5\u540E\u8BF7\u91CD\u542F DSH \u8FDB\u7A0B\uFF1B\u4EC5\u5237\u65B0\u6D4F\u89C8\u5668\u4E0D\u4F1A\u52A0\u8F7D\u65B0\u7248\u540E\u7AEF\u3002\u7EE7\u7EED\uFF1F",
+  "maint.webRestart": "\u5B8C\u6210\u540E\u8BF7\u91CD\u542F\u5F53\u524D DSH \u670D\u52A1\u3002\u82E5\u9762\u677F\u8FD4\u56DE\u4F1A\u8BDD\u9996\u9875\uFF0C\u8BF7\u52FF\u91CD\u590D\u5B89\u88C5\u3002dsh-go \u9009\u300C\u672C\u673A\u300D\u65F6\u8BF7\u91CD\u542F\u672C\u673A\u5F15\u64CE\uFF0CSSH \u8FDE\u63A5\u8BF7\u91CD\u542F\u8FDC\u7AEF DSH\u3002",
   "maint.busy": "\u5904\u7406\u4E2D\u2026",
   "maint.badRelease": "\u53D1\u884C\u5217\u8868\u54CD\u5E94\u65E0\u6548",
   "maint.stale": "\u5F53\u524D\u663E\u793A\u7F13\u5B58\u5217\u8868\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5",
@@ -11404,7 +11635,7 @@ var panelZh = {
   "maint.latest": "\u5F53\u524D\u5DF2\u662F\u6700\u65B0\u6B63\u5F0F\u7248",
   "maint.timeout": "\u7EF4\u62A4\u8BF7\u6C42\u8D85\u65F6\uFF0C\u64CD\u4F5C\u53EF\u80FD\u4ECD\u5728\u6267\u884C\uFF1B\u8BF7\u5148\u5237\u65B0\u72B6\u6001\uFF0C\u52FF\u91CD\u590D\u63D0\u4EA4\u3002",
   "maint.title": "\u793E\u533A\u7248\u7EF4\u62A4",
-  "maint.heading": "\u7EF4\u62A4\uFF1A\u66F4\u65B0\u4E0E\u672C\u673A\u5907\u4EFD",
+  "overview.backupCount": "\u672C\u673A\u5907\u4EFD {n} \u4EFD",
   "maint.local": "\u672C\u673A v",
   "maint.current": "\u5F53\u524D",
   "maint.check": "\u68C0\u67E5\u793E\u533A\u7248\u66F4\u65B0",
@@ -11424,7 +11655,10 @@ var panelZh = {
   "maint.backupHelp": "\u5907\u4EFD\u53EA\u4FDD\u5B58\u5728\u672C\u673A\u3002\u56DE\u6EDA\u4FDD\u7559\u5F53\u524D\u63D0\u793A\u8BCD\u3001\u89C4\u5219\u548C\u5176\u4ED6\u63D2\u4EF6\u8BBE\u7F6E\uFF1B\u5B89\u88C5\u6216\u56DE\u6EDA\u540E\u9700\u8981\u91CD\u542F DSH \u8FDB\u7A0B\uFF1B\u4EC5\u5237\u65B0\u6D4F\u89C8\u5668\u4E0D\u4F1A\u52A0\u8F7D\u65B0\u7248\u540E\u7AEF\u3002",
   "maint.echoed": "\u5DF2\u56DE\u663E \xB7 {time}",
   "maint.failedLayers": "{n} \u5C42\u672A\u751F\u6548",
+  "maint.permissionDifference": "DSH \u6743\u9650\u8BBE\u7F6E\u4E0E\u81EA\u68C0\u9884\u671F\u4E0D\u540C",
+  "maint.permissionHint": "\u6743\u9650\u7531 DSH \u7BA1\u7406\u3002\u82E5\u4E3A\u4F60\u7684\u9009\u62E9\uFF0C\u53EF\u4FDD\u7559\u5F53\u524D\u8BBE\u7F6E\uFF0C\u65E0\u9700\u4E3A\u6B64\u91CD\u65B0\u5E94\u7528\u8865\u4E01\u3002",
   "maint.pendingCount": "{n} \u6761\u5F85\u5E94\u7528",
+  "maint.pendingLayers": "{n} \u5C42\u5F85\u5E94\u7528",
   "maint.uncertain": "{n} \u5C42\u9700\u786E\u8BA4",
   "maint.all": "{n} \u5C42\u5168\u90E8\u5728\u4F4D",
   "maint.pendingIds": "\u5F85\u5E94\u7528 #{ids}",
@@ -11561,6 +11795,14 @@ var zh = {
   "scan.recent": "\u4E0A\u6B21\u626B\u63CF {time} \xB7 \u70B9\u51FB\u5237\u65B0",
   "scan.hint": "\u70B9\u51FB\u91CD\u65B0\u626B\u63CF\u5BBF\u4E3B",
   "health.pending": "\u5F85\u5E94\u7528",
+  "health.issues": "\u5F02\u5E38",
+  "health.hint.issues": "\u5305\u542B\u90E8\u5206\u5199\u5165\u3001\u5FC5\u9700\u6587\u4EF6\u7F3A\u5931\u3001\u8BFB\u53D6\u5931\u8D25\u548C\u65E0\u6CD5\u6838\u5B9E\u7684\u9879\u3002\u8BF7\u67E5\u770B\u4E0B\u65B9\u660E\u7EC6\u3002",
+  "health.verdict.issues": "{n} \u6761\u5F02\u5E38",
+  "health.none": "\u5F53\u524D\u6CA1\u6709\u9002\u7528\u7684\u8865\u4E01",
+  "filter.issues": "\u5F02\u5E38",
+  "file.required": "\u7F3A\u5C11\u5FC5\u9700\u6587\u4EF6",
+  "hint.unverifiedSkip": "\u8BE5\u9879\u88AB\u8DF3\u8FC7\uFF0C\u65E0\u6CD5\u786E\u8BA4\u662F\u5426\u9002\u7528\u4E8E\u5F53\u524D\u5BBF\u4E3B\u3002",
+  "hint.unreadable": "\u8BF7\u67E5\u770B\u6587\u4EF6\u8DEF\u5F84\u53CA\u8BFB\u53D6\u9519\u8BEF\u3002",
   "health.off": "\u672A\u542F\u7528",
   "health.na": "\u672C\u7AEF\u4E0D\u9002\u7528",
   "health.denomUnit": "\u6761\u5DF2\u5199\u5165\u5BBF\u4E3B",
@@ -11579,7 +11821,7 @@ var zh = {
   "filter.pending": "\u5F85\u5E94\u7528",
   "filter.off": "\u672A\u542F\u7528",
   "filter.na": "\u672C\u7AEF\u4E0D\u9002\u7528",
-  "filter.hint": "\u70B9\u7EC4\u6807\u9898\u5C55\u5F00\u660E\u7EC6\uFF1B\u60AC\u505C\u72B6\u6001\u770B\u539F\u56E0",
+  "filter.hint": "\u7EC4\u6807\u9898\u7EDF\u8BA1\u6574\u7EC4\uFF0C\u8868\u683C\u4EC5\u663E\u793A\u7B5B\u9009\u7ED3\u679C",
   "filter.empty": "\u8FD9\u4E2A\u8FC7\u6EE4\u6761\u4EF6\u4E0B\u6CA1\u6709\u8865\u4E01\u3002",
   "inject.title": "\u6CE8\u5165\u4E0E\u5206\u5C42",
   "inject.desc": "\u63A7\u5236 Purge \u63D0\u793A\u8BCD\u6CE8\u5165\u8FDB\u5165\u54EA\u4E9B\u4F1A\u8BDD\u3002\u4EE5\u4E0B\u8BBE\u7F6E\u90FD\u4E0D\u6539\u53D8\u9ED8\u8BA4\u884C\u4E3A\uFF1A\u4E0D\u586B\u5C31\u6309\u539F\u6765\u7684\u65B9\u5F0F\u5DE5\u4F5C\u3002",
@@ -11621,15 +11863,17 @@ var zh = {
   "sw.saving": "\u4FDD\u5B58\u4E2D\u2026",
   "sw.saved": "\u5DF2\u4FDD\u5B58\uFF0C\u70B9\u300C\u5E94\u7528\u300D\u5199\u5165\u5BBF\u4E3B",
   "sw.fail": "\u4FDD\u5B58\u5931\u8D25\uFF1A{error}",
-  "sw.applyHint": "\u5F00\u5173\u53EA\u6539\u63D2\u4EF6\u8BBE\u7F6E\uFF1B\u8981\u5199\u8FDB\u5BBF\u4E3B\uFF0C\u8FD8\u5F97\u70B9\u4E0A\u9762\u7684\u300C\u5E94\u7528\u300D\u518D\u9000\u51FA\u91CD\u5F00\u3002",
+  "sw.applyHint": "\u5F00\u5173\u53EA\u6539\u63D2\u4EF6\u8BBE\u7F6E\u3002\u70B9\u300C\u5E94\u7528\u300D\u5199\u5165\u5BBF\u4E3B\uFF0C\u518D\u6309\u63D0\u793A\u91CD\u542F\u3002",
   "steps.title": "\u5199\u5165\u6D41\u7A0B",
   "steps.1.t": "\u70B9\u300C\u5E94\u7528\u300D",
   "steps.1.d": "\u628A\u5F00\u5173\u5BF9\u5E94\u7684\u8865\u4E01\u5199\u8FDB\u5BBF\u4E3B\u6587\u4EF6\uFF0C\u5199\u524D\u81EA\u52A8\u5907\u4EFD\u3002",
+  "steps.2.t.web": "\u91CD\u542F\u5F53\u524D DSH \u670D\u52A1",
   "steps.2.t": "\u624B\u52A8\u9000\u51FA DSH",
+  "steps.2.d.web": "dsh-go \u672C\u673A\u6A21\u5F0F\u8BF7\u91CD\u542F\u624B\u673A\u4E0A\u7684\u5F15\u64CE\u3002\u901A\u8FC7 SSH \u8FDE\u63A5\u65F6\u8BF7\u91CD\u542F\u8FDC\u7AEF DSH\u3002",
   "steps.2.d": "\u5982\u9700\u6362\u5305\uFF0C\u8BF7\u7B49\u4E0A\u65B9\u63D0\u793A\u5B8C\u6574\u9000\u51FA\uFF0C\u518D\u624B\u52A8\u9000\u51FA\u3002\u6362\u5305\u5B8C\u6210\u540E\u518D\u6253\u5F00\u3002",
   "steps.3.t": "\u56DE\u6765\u6838\u5BF9",
-  "steps.3.d": "\u672C\u9875\u6570\u5B57\u5E94\u4E3A\u5168\u7EFF\uFF1B\u53C8\u51FA\u73B0\u5F85\u5E94\u7528\u8BF4\u660E\u5BBF\u4E3B\u5347\u7EA7\u8986\u76D6\u8FC7\uFF0C\u518D\u70B9\u4E00\u6B21\u3002",
-  "steps.foot": "\u300C\u672C\u7AEF\u4E0D\u9002\u7528\u300D\u4E0D\u8FDB\u5206\u6BCD\uFF0C\u4E5F\u4E0D\u8BA1\u5165\u4EFB\u4F55\u5931\u8D25\u8BA1\u6570\u3002",
+  "steps.3.d": "\u5237\u65B0\u540E\u6838\u5BF9\u78C1\u76D8\u5199\u5165\u548C\u8FDB\u7A0B\u52A0\u8F7D\u72B6\u6001\u3002\u5982\u6709\u5F02\u5E38\uFF0C\u8BF7\u5148\u67E5\u770B\u8865\u4E01\u660E\u7EC6\u3002",
+  "steps.foot": "\u300C\u672A\u542F\u7528\u300D\u548C\u300C\u672C\u7AEF\u4E0D\u9002\u7528\u300D\u4E0D\u8BA1\u5165\u5199\u5165\u8FDB\u5EA6\u6216\u5931\u8D25\u6570\u3002",
   "hint.applied": "\u951A\u70B9\u5DF2\u66FF\u6362\uFF0C\u91CD\u542F\u540E\u751F\u6548\u3002",
   "hint.pending": "\u951A\u70B9\u8FD8\u5728\u539F\u6587\u91CC\uFF0C\u70B9\u300C\u5E94\u7528\u300D\u5199\u5165\u3002",
   "hint.disabled": "\u5F52\u5C5E\u5F00\u5173\u5173\u95ED\uFF0C\u672A\u5199\u5165\u3002\u4E0D\u662F\u5931\u8D25\u3002",
@@ -11655,7 +11899,7 @@ var zh = {
   "status.drifted": "\u951A\u70B9\u6F02\u79FB",
   "status.disabled": "\u53EF\u9009\u5173\u95ED",
   "status.skipped": "\u8DF3\u8FC7",
-  "apply.hint": "\u70B9\u5E94\u7528\u4F1A\u6253\u8865\u4E01\u5E76\u628A\u5F53\u524D\u9ED8\u8BA4\u63D0\u793A\u8BCD\u6302\u4E0A\uFF0C\u6846\u91CC\u4ECD\u662F\u63D2\u4EF6\u65E7\u9ED8\u8BA4\u65F6\u81EA\u52A8\u5237\u5230\u52A0\u5BC6\u69FD\uFF0C\u4E0D\u5FC5\u518D\u70B9\u4FDD\u5B58\u3002\u53EA\u6709\u4F60\u53E6\u5199\u7684\u7A3F\u624D\u4F1A\u6309\u6846\u843D\u76D8\u3002\u5F85\u5E94\u7528=\u539F\u6587\u8FD8\u5728\u3002\u8DF3\u8FC7=\u5F53\u524D\u7248\u672C\u4E0D\u9700\u8981\u6216\u7EC4\u4EF6\u672A\u5B89\u88C5\u3002",
+  "apply.hint": "\u5E94\u7528\u4F1A\u5199\u5165\u5BBF\u4E3B\u8865\u4E01\uFF0C\u5E76\u4F7F\u7528\u5F53\u524D\u5DF2\u4FDD\u5B58\u7684\u63D0\u793A\u8BCD\u3002\u81EA\u5B9A\u4E49\u5185\u5BB9\u8BF7\u5148\u5728\u300C\u63D0\u793A\u8BCD\u300D\u9875\u4FDD\u5B58\u3002\u5173\u95ED\u7684\u9009\u9879\u548C\u4E0D\u9002\u7528\u7684\u8865\u4E01\u4E0D\u8BA1\u5165\u8FDB\u5EA6\u3002",
   "warn.noRoot": "\u672A\u5B9A\u4F4D\u5230\u5F53\u524D\u5BBF\u4E3B\u7684 @deepseek-ai\uFF0C\u6E05\u6D17\u4E0D\u4F1A\u751F\u6548\u3002\u8BF7\u5B8C\u5168\u9000\u51FA\u540E\u518D\u6253\u5F00\u672C\u5BBF\u4E3B\uFF0C\u5728\u672C\u9875\u70B9\u300C\u5E94\u7528\u300D\u3002\u684C\u9762\u7AEF\u5B89\u88C5\u76EE\u5F55\u53EF\u4EE5\u662F\u4EFB\u610F\u76D8\u7B26\uFF1B\u76EE\u5F55\u540D\u5E26 DeepseekHarness / DeepSeek Harness \u5747\u53EF\u3002",
   "warn.noRoot.desktop": "\u5B98\u65B9\u5BA2\u6237\u7AEF\u7684\u4EE3\u7801\u5728 app.asar \u91CC\u3002\u70B9\u300C\u5E94\u7528\u300D\u4F1A\u89E3\u5F00\u5E76\u81EA\u52A8\u91CD\u542F\uFF0C\u4E0D\u7528\u53E6\u8DD1\u811A\u672C\u3002\u82E5\u4E00\u76F4\u663E\u793A\u8FD8\u6CA1\u5B9A\u4F4D\uFF0C\u5148\u5B8C\u5168\u9000\u51FA\u5BA2\u6237\u7AEF\u518D\u5F00\uFF0C\u518D\u70B9\u300C\u5E94\u7528\u300D\u3002\u7B2C\u4E09\u65B9 DSH Desktop \u76F4\u63A5\u70B9\u300C\u5E94\u7528\u300D\u3002",
   "unpack.restarting": "\u8865\u4E01\u5DF2\u5199\u5165\u3002\u70B9\u300C\u91CD\u542F\u300D\u540E\u5BA2\u6237\u7AEF\u4F1A\u81EA\u5DF1\u91CD\u65B0\u6253\u5F00\u3002",
@@ -11680,26 +11924,33 @@ var zh = {
   "runtime.busy": "\u6B63\u5728\u68C0\u67E5\u8FD0\u884C\u65F6\u2026",
   "btn.apply.busy": "\u5904\u7406\u4E2D\u2026",
   "action.busy": "\u4E0A\u4E00\u6B21\u64CD\u4F5C\u4ECD\u5728\u5904\u7406\uFF0C\u8BF7\u7A0D\u540E\u5237\u65B0\u72B6\u6001\uFF0C\u907F\u514D\u91CD\u590D\u63D0\u4EA4\u3002",
-  "action.timeout": "{action}\u8BF7\u6C42\u8D85\u65F6\uFF0C\u540E\u53F0\u53EF\u80FD\u4ECD\u5728\u5904\u7406\u3002\u8BF7\u7A0D\u540E\u5237\u65B0\u72B6\u6001\uFF0C\u907F\u514D\u91CD\u590D\u63D0\u4EA4\u3002\n{error}",
+  "action.checking": "\u54CD\u5E94\u4E2D\u65AD\uFF0C\u6B63\u5728\u6838\u5BF9\u8FD9\u6B21\u64CD\u4F5C\u7684\u7ED3\u679C\u2026",
+  "action.failed": "\u5DF2\u6838\u5B9E\u672C\u6B21{action}\u672A\u5B8C\u6210\uFF0C\u8BF7\u67E5\u770B\u5F53\u524D\u72B6\u6001\u548C\u5F02\u5E38\u660E\u7EC6\u3002",
+  "action.timeout": "{action}\u8BF7\u6C42\u8D85\u65F6\uFF0C\u540E\u53F0\u53EF\u80FD\u4ECD\u5728\u5904\u7406\uFF0C\u8BF7\u5148\u5237\u65B0\u6838\u5BF9\uFF0C\u907F\u514D\u91CD\u590D\u63D0\u4EA4\u3002\n{error}",
+  "action.disconnected": "\u6682\u65F6\u65E0\u6CD5\u786E\u8BA4\u672C\u6B21{action}\u7684\u7ED3\u679C\u3002\u540E\u53F0\u53EF\u80FD\u4ECD\u5728\u5904\u7406\uFF0C\u8BF7\u5148\u5237\u65B0\u6838\u5BF9\uFF0C\u907F\u514D\u91CD\u590D\u63D0\u4EA4\u3002\n{error}",
   "btn.revert": "\u8FD8\u539F",
   "btn.pause": "\u5B8C\u5168\u505C\u7528",
   "pause.retry": "\u91CD\u8BD5\u505C\u7528",
+  "pause.confirm.web": "\u5C06\u8FD8\u539F\u5BBF\u4E3B\u8865\u4E01\uFF0C\u91CD\u542F\u5F53\u524D DSH \u670D\u52A1\u540E\u505C\u7528\u672C\u914D\u7F6E\u4E0B\u7684 Purge \u529F\u80FD\u3002\u4FDD\u7559\u8BBE\u7F6E\u3001\u63D0\u793A\u8BCD\u3001\u89C4\u5219\u3001\u9884\u8BBE\u548C\u6280\u80FD\u3002\u70B9\u300C\u5E94\u7528\u300D\u53EF\u91CD\u65B0\u542F\u7528\u3002\u8BF7\u5148\u4FDD\u5B58\u672A\u63D0\u4EA4\u7684\u7F16\u8F91\u3002\u786E\u5B9A\u505C\u7528\u5417\uFF1F",
   "pause.confirm": "\u5C06\u8FD8\u539F\u5F53\u524D\u5BBF\u4E3B\u7684\u8865\u4E01\uFF0C\u5B8C\u6574\u9000\u51FA\u5E76\u91CD\u5F00 DSH \u540E\u505C\u7528\u672C\u914D\u7F6E\u4E0B\u7684 Purge \u529F\u80FD\u3002\u4FDD\u7559\u4E2A\u4EBA\u8BBE\u7F6E\u3001\u63D0\u793A\u8BCD\u3001\u89C4\u5219\u3001\u9884\u8BBE\u548C\u6280\u80FD\u3002\u4EE5\u540E\u5728 Purge \u9762\u677F\u70B9\u300C\u5E94\u7528\u300D\u5373\u53EF\u91CD\u65B0\u542F\u7528\u3002\u8BF7\u5148\u4FDD\u5B58\u672A\u63D0\u4EA4\u7684\u7F16\u8F91\u3002\u7EE7\u7EED\u5417\uFF1F",
+  "pause.requested.web": "\u5BBF\u4E3B\u6587\u4EF6\u5DF2\u8FD8\u539F\uFF0C\u4E2A\u4EBA\u914D\u7F6E\u5DF2\u4FDD\u7559\u3002\u8BF7\u91CD\u542F\u5F53\u524D DSH \u670D\u52A1\u4EE5\u5B8C\u6210\u505C\u7528\u3002",
   "pause.requested": "\u5BBF\u4E3B\u6587\u4EF6\u5DF2\u8FD8\u539F\u3002\u8BF7\u5B8C\u6574\u9000\u51FA\u5E76\u91CD\u5F00 DSH\uFF0C\u5F53\u524D\u8FDB\u7A0B\u4E2D\u7684\u529F\u80FD\u624D\u4F1A\u505C\u7528\u3002\u4E2A\u4EBA\u914D\u7F6E\u5DF2\u4FDD\u7559\u3002",
   "pause.stopped": "Purge \u5DF2\u5B8C\u5168\u505C\u7528\u3002\u4E2A\u4EBA\u914D\u7F6E\u5DF2\u4FDD\u7559\uFF0C\u70B9\u300C\u5E94\u7528\u300D\u5373\u53EF\u91CD\u65B0\u542F\u7528\u3002",
+  "pause.resume.web": "\u5DF2\u6309\u539F\u914D\u7F6E\u5E94\u7528\u3002\u8BF7\u91CD\u542F\u5F53\u524D DSH \u670D\u52A1\u4EE5\u52A0\u8F7D\u63D2\u4EF6\u529F\u80FD\u3002",
   "pause.resume": "\u5DF2\u6309\u539F\u914D\u7F6E\u5E94\u7528\u3002\u8BF7\u5B8C\u6574\u9000\u51FA\u5E76\u91CD\u5F00 DSH \u4EE5\u52A0\u8F7D\u63D2\u4EF6\u529F\u80FD\u3002",
   "pause.incomplete": "\u4E0A\u6B21\u64CD\u4F5C\u672A\u5B8C\u6210\uFF0C\u5BBF\u4E3B\u53EF\u80FD\u53EA\u6062\u590D\u4E86\u90E8\u5206\u6587\u4EF6\u3002\u8BF7\u68C0\u67E5\u9519\u8BEF\u540E\u91CD\u8BD5\u505C\u7528\uFF0C\u6216\u70B9\u300C\u5E94\u7528\u300D\u91CD\u65B0\u542F\u7528\u3002",
+  "revert.done.web": "\u5BBF\u4E3B\u6587\u4EF6\u5DF2\u8FD8\u539F\uFF0C\u63D2\u4EF6\u4ECD\u542F\u7528\u3002\u8BF7\u91CD\u542F\u5F53\u524D DSH \u670D\u52A1\u3002",
   "revert.done": "\u5BBF\u4E3B\u6587\u4EF6\u5DF2\u8FD8\u539F\uFF0C\u63D2\u4EF6\u4ECD\u542F\u7528\u3002\u8BF7\u5B8C\u6574\u9000\u51FA\u5E76\u91CD\u5F00 DSH\u3002",
   "revert.failed": "\u8FD8\u539F\u672A\u5B8C\u6210\u3002\u5931\u8D25\u9879\u6216\u9519\u8BEF\u8BE6\u60C5\u4E3A {detail}",
   "btn.uninstall": "\u5378\u8F7D",
   "btn.uninstall.busy": "\u5378\u8F7D\u4E2D\u2026",
   "uninstall.title": "\u5378\u8F7D dsh-purge",
-  "uninstall.body": "\u662F\u5426\u5378\u8F7D\uFF1F\u5378\u8F7D\u5C06\u8FD8\u539F\u56DE\u539F\u7248\uFF0C\u5E76\u6E05\u9664\u672C\u63D2\u4EF6\u7684\u5168\u90E8\u6587\u4EF6\u4E0E\u8865\u4E01\u3002",
+  "uninstall.body": "\u5378\u8F7D\u4F1A\u8FD8\u539F\u5BBF\u4E3B\uFF0C\u4ECE\u5F53\u524D DSH \u6570\u636E\u76EE\u5F55\u4E0B\u7684\u6240\u6709\u914D\u7F6E\u4E2D\u79FB\u9664 Purge\uFF0C\u5E76\u6E05\u9664\u63D2\u4EF6\u63D0\u793A\u8BCD\u548C\u89C4\u5219\u3002\u82E5\u8981\u4FDD\u7559\u4E2A\u4EBA\u914D\u7F6E\uFF0C\u8BF7\u6539\u7528\u300C\u5B8C\u5168\u505C\u7528\u300D\u3002\u786E\u5B9A\u5378\u8F7D\u5E76\u91CD\u542F\u5417\uFF1F",
   "uninstall.confirm": "\u786E\u8BA4\u5378\u8F7D",
   "uninstall.cancel": "\u53D6\u6D88",
   "uninstall.applying": "\u6B63\u5728\u5378\u8F7D\u5E76\u8FD8\u539F\u2026",
-  "uninstall.done": "\u5DF2\u5378\u8F7D\u5E76\u8FD8\u539F\uFF0C\u6B63\u5728\u91CD\u542F\u2026",
-  "uninstall.done.desktop": "\u5DF2\u5378\u8F7D\u5E76\u8FD8\u539F\uFF0C\u6B63\u5728\u91CD\u542F\u684C\u9762\u5E94\u7528\u2026",
+  "uninstall.done": "\u5DF2\u6CE8\u9500\u63D2\u4EF6\uFF0C\u5DF2\u8BF7\u6C42\u91CD\u542F\u5E76\u6E05\u7406\u6587\u4EF6\u3002\u91CD\u542F\u540E\u8BF7\u6838\u5BF9\u63D2\u4EF6\u5217\u8868\u3002",
+  "uninstall.done.desktop": "\u5DF2\u6CE8\u9500\u63D2\u4EF6\uFF0C\u5DF2\u8BF7\u6C42\u684C\u9762\u5E94\u7528\u91CD\u542F\u5E76\u6E05\u7406\u6587\u4EF6\u3002\u91CD\u542F\u540E\u8BF7\u6838\u5BF9\u63D2\u4EF6\u5217\u8868\u3002",
   "uninstall.fail": "\u5378\u8F7D\u5931\u8D25: {error}",
   "btn.checkUpdate": "\u68C0\u6D4B\u66F4\u65B0",
   "btn.checkUpdate.busy": "\u68C0\u6D4B\u4E2D\u2026",
@@ -11958,6 +12209,67 @@ var zh = {
   "updch.state.token.off": "\u672A\u914D\u7F6E GitHub \u5BC6\u94A5"
 };
 var panelEn = {
+  "file.waitingFor": "Waiting for patch #{id}",
+  "overview.patchUnverified": "Patch status unverified",
+  "overview.diskOnly": "Disk status only",
+  "overview.scope": "Main prompt scope",
+  "overview.scopeHelp": "This shows eligibility for the main prompt. Host patches and other layers have separate rules.",
+  "overview.all": "All presets",
+  "overview.exclude": "Excluded presets \xB7 {n}",
+  "overview.allowlist": "Allowlist \xB7 {n} selected",
+  "overview.invalid": "Invalid preset configuration",
+  "overview.policyOff": "Main prompt off",
+  "overview.session": "Current session",
+  "overview.matched": "Eligible",
+  "overview.excluded": "Excluded",
+  "overview.noMatch": "No match",
+  "overview.unselected": "No session selected by the host",
+  "overview.unverified": "Unverified",
+  "overview.preset": "Preset",
+  "overview.model": "Model or route",
+  "overview.noModelLimit": "All models",
+  "overview.modelFilter": "Allowed model patterns \xB7 {include} \xB7 Excluded models \xB7 {exclude} \xB7 Excluded providers \xB7 {providers}",
+  "overview.badModels": "Invalid model allowlist",
+  "overview.excludeSessions": "Excluded sessions \xB7 {n}",
+  "overview.anySession": "All sessions",
+  "overview.copy": "Copy safe diagnostics",
+  "overview.copied": "Diagnostics copied",
+  "overview.copyHelp": "Includes only versions, platform, compatibility, scope mode, counts and patch issue IDs.",
+  "overview.copyBlocked": "Clipboard unavailable. Copy these diagnostics manually.",
+  "overview.installed": "Installed",
+  "overview.loaded": "Loaded",
+  "overview.update": "Available",
+  "overview.upToDate": "No update at last check",
+  "overview.unchecked": "No update result yet",
+  "overview.checkError": "Update history unavailable",
+  "overview.notFound": "Package not found",
+  "overview.identical": "Installed and loaded",
+  "overview.checkFailed": "Self-check unavailable",
+  "overview.scanning": "Checking host\u2026",
+  "overview.unknown": "Status unknown",
+  "overview.incomplete": "Transition incomplete",
+  "overview.restart": "Restart required",
+  "overview.restartHint.web": "Restart this DSH service, then refresh to verify. Reopening the panel alone will not load the changes.",
+  "overview.restartHint": "Quit and reopen DSH, then refresh to verify.",
+  "overview.paused": "Disabled",
+  "overview.disabled": "Prompt injection is off",
+  "overview.issues": "Needs attention",
+  "overview.issuesHint": "Review the issues below before applying again.",
+  "overview.working": "Host operation in progress",
+  "overview.scoped": "Preset allowlist",
+  "overview.sealed": "Host archive still active",
+  "overview.missing": "Host not located",
+  "overview.pending": "Patches pending",
+  "overview.pendingHint.web": "After applying, restart this DSH service and refresh to verify.",
+  "overview.pendingHint": "Quit and reopen DSH after applying.",
+  "overview.running": "Host patches loaded",
+  "overview.runningHint": "Verified at startup. Disk writes complete.",
+  "overview.written": "Disk writes complete",
+  "overview.writtenHint": "Loading in this process has not been verified.",
+  "overview.advanced": "Advanced actions",
+  "overview.adminHint": "Restore reverts host patches and leaves Purge enabled. Uninstall removes plugin data.",
+  "overview.diagnostics": "Detailed diagnostics",
+  "overview.maintenance": "Updates and backups",
   "diagnostic.invalidJson": "Invalid package.json",
   "diagnostic.readFailed": "Read failed",
   "diagnostic.network": "Cannot reach the API. Check that DSH is running, then press Ctrl+F5",
@@ -12069,13 +12381,15 @@ var panelEn = {
   "panel.sealed": "Host still packed. Select Apply.",
   "panel.invalidScope": "Invalid preset settings. Session features paused.",
   "panel.legacy": "Shared patches detected. Select Save and apply on the Presets tab, then follow the restart instructions.",
+  "panel.restart.web": "Saved. Restart this DSH service to stop using the previous patches.",
   "panel.restart": "Saved. Quit and reopen DSH. The current process may still use previous patches.",
+  "panel.native.web": "Unselected presets use native DSH session behavior. Restart this DSH service to load the restored files.",
   "panel.native": "Unselected presets use native DSH session behavior. Quit and reopen DSH for restored files to take effect.",
   "panel.logs": "Session logs are excluded for requests on the allowlist. Other requests follow DSH settings.",
   "panel.noLogs": "The session log exclusion service was not found. Check DSH log upload settings.",
   "panel.content": "Prompt text",
   "panel.servers": "Server list",
-  "panel.selected": "Allowlist \xB7 Presets selected {n}",
+  "overview.isolation": "Preset isolation and shared patches",
   "panel.shell": "Desktop fixes shared by all presets \xB7 {patches}",
   "scope.all": "All presets",
   "scope.allHint": "Use Purge for all presets, including new ones.",
@@ -12085,7 +12399,7 @@ var panelEn = {
   "scope.excludeHint": "Turn off Purge session features for selected presets. New presets are on by default. Shared patches still affect the whole host.",
   "scope.restartTitle": "Saved. Restart DSH.",
   "scope.desktop": "Save your work, quit DSH completely and reopen it. Use \u2318Q on macOS or exit from the system tray on Windows.",
-  "scope.web": "Save your work, then stop and restart this DSH service. Refreshing the browser does not reload host files.",
+  "scope.web": "Save your work and restart this DSH service. Refreshing alone will not reload files. In dsh-go, restart the local engine for This phone or the remote DSH service for SSH.",
   "scope.later": "Restart later",
   "scope.invalidList": "Invalid preset list",
   "scope.mismatch": "The returned scope differs from your selection. Refresh to verify.",
@@ -12110,7 +12424,7 @@ var panelEn = {
   "scope.enable": "Enable session features by preset",
   "scope.shared": "Saving keeps existing desktop fixes and restores other verified shared changes. DSH controls approvals, sandboxing and shared tools. Presets with exclusive prompts (complete) keep their own prompts.",
   "scope.logs": "Log uploads for unselected sessions follow DSH settings. Existing messages are preserved. Start a new session after changing scope.",
-  "scope.disk": "Quit and reopen DSH for changes on disk to take effect.",
+  "scope.disk": "Restart the current DSH process for changes on disk to take effect.",
   "scope.status": "View host status",
   "scope.selected": "Selected ",
   "scope.excluded": "Excluded ",
@@ -12124,6 +12438,8 @@ var panelEn = {
   "scope.noneExcluded": "No presets excluded.",
   "scope.restored": "Host files restored \xB7 {n}. Allowlist saved. The current process may still use previous patches.",
   "scope.total": "Total {n}",
+  "scope.internalCount": "Internal presets {n}",
+  "scope.internal": "Internal",
   "page.readRules": "Reload rules",
   "page.rulesInfo": "Manage personal rules in $DSH_HOME/rules here. Purge defaults are on the Prompts tab and do not take up personal rule entries.",
   "page.selectScope": "Choose the active Agent presets on the Presets tab.",
@@ -12149,14 +12465,16 @@ var panelEn = {
   "maint.verified": "Verified at startup",
   "maint.awaitRestart": "Restart required",
   "maint.legacy": "No restart evidence in the old record",
+  "maint.stampRenewed": "Version record updated",
   "maint.none": "None",
   "maint.evidence": "Patch verification",
   "maint.checked": "Verified during this startup",
   "maint.written": "Written to disk. Quit and reopen DSH.",
   "maint.previous": "Verified in a previous process only",
-  "maint.different": "Version mismatch. Not loaded.",
+  "maint.different": "Version mismatch. Loading not verified.",
   "maint.pending": "Not verified in this process",
   "maint.previousWrite": "Only a previous write was recorded. Restart and apply to verify.",
+  "maint.stampRenewedNote": "No host changes needed. Loading will be checked at the next startup.",
   "maint.notApplied": "Not yet applied",
   "maint.probeResult": "Probe response",
   "maint.pendingProbe": "Waiting for the exact probe text in the response",
@@ -12206,8 +12524,11 @@ var panelEn = {
   "maint.mirrorPlaceholder": "https://mirror.example.com/",
   "maint.mirrorHelp": "For checks and downloads. The mirror never receives your GitHub token. Installation still requires an official checksum from GitHub, optionally via the update proxy. Leave blank to disable.",
   "maint.badList": "Invalid backup list",
+  "maint.confirmRollback.web": "Roll back Purge and its entry points? Your current prompts and settings will be kept.",
   "maint.confirmRollback": "Roll back only Purge and its entry points? Current prompts and settings are preserved. Restart DSH afterward. Refreshing the browser is insufficient.",
+  "maint.confirmInstall.web": "Back up and install the selected community release? Host patches will stay unchanged.",
   "maint.confirmInstall": "Back up and install the selected community release? Host patches will stay unchanged. Restart DSH afterward. Refreshing the browser is insufficient.",
+  "maint.webRestart": "Restart this DSH service afterward. If the panel returns to Chats, do not reinstall. In dsh-go, restart the local engine for This phone or the remote DSH service for SSH.",
   "maint.busy": "Working\u2026",
   "maint.badRelease": "Invalid release list",
   "maint.stale": "Showing cached releases. Try again later.",
@@ -12215,7 +12536,7 @@ var panelEn = {
   "maint.latest": "You have the latest stable release",
   "maint.timeout": "The request timed out and could still be running. Refresh the status before trying again.",
   "maint.title": "Community maintenance",
-  "maint.heading": "Updates and local backups",
+  "overview.backupCount": "Local backups \xB7 {n}",
   "maint.local": "Local v",
   "maint.current": "Current",
   "maint.check": "Check for community updates",
@@ -12235,7 +12556,10 @@ var panelEn = {
   "maint.backupHelp": "Backups stay on this device. Rolling back preserves current prompts, rules and other plugin settings. Restart DSH after installing or rolling back. Refreshing the browser alone does not reload the backend.",
   "maint.echoed": "Echoed \xB7 {time}",
   "maint.failedLayers": "Layers not active \xB7 {n}",
+  "maint.permissionDifference": "DSH permissions differ from the self-check baseline",
+  "maint.permissionHint": "DSH manages permissions. Keep your chosen policy. Reapplying patches will not change it.",
   "maint.pendingCount": "Pending patches \xB7 {n}",
+  "maint.pendingLayers": "Pending layers \xB7 {n}",
   "maint.uncertain": "Layers to verify \xB7 {n}",
   "maint.all": "All {n} layers in place",
   "maint.pendingIds": "Pending #{ids}",
@@ -12372,6 +12696,14 @@ var en = {
   "scan.recent": "Scanned {time} \xB7 click to refresh",
   "scan.hint": "Click to rescan the host",
   "health.pending": "Pending",
+  "health.issues": "Issues",
+  "health.hint.issues": "Includes partial writes, missing required files, read errors and unverified patches. See details below.",
+  "health.verdict.issues": "{n} with issues",
+  "health.none": "No applicable patches",
+  "filter.issues": "Issues",
+  "file.required": "Required file missing",
+  "hint.unverifiedSkip": "Skipped without confirmation that the patch is optional.",
+  "hint.unreadable": "Check the file path and read error below.",
   "health.off": "Not enabled",
   "health.na": "Not for this host",
   "health.denomUnit": "patches written to the host",
@@ -12390,7 +12722,7 @@ var en = {
   "filter.pending": "Pending",
   "filter.off": "Not enabled",
   "filter.na": "Not for this host",
-  "filter.hint": "Open a group for rows; hover a status for the reason",
+  "filter.hint": "Group totals include all rows. Only matching rows are shown.",
   "filter.empty": "No patches match this filter.",
   "inject.title": "Injection & layers",
   "inject.desc": "Control which sessions receive the Purge prompt injection. Nothing here changes default behaviour: leave it empty and it works exactly as before.",
@@ -12436,11 +12768,13 @@ var en = {
   "steps.title": "Write flow",
   "steps.1.t": "Press Apply",
   "steps.1.d": "Writes the selected patches into host files, with a backup first.",
+  "steps.2.t.web": "Restart this DSH service",
   "steps.2.t": "Quit DSH yourself",
+  "steps.2.d.web": "In dsh-go, restart the local engine for This phone or the remote DSH service for SSH.",
   "steps.2.d": "For an archive swap, wait for the full quit prompt. Quit manually and reopen only after the swap finishes.",
   "steps.3.t": "Come back and check",
-  "steps.3.d": "Everything should be green. Pending again means a host upgrade overwrote it; apply once more.",
-  "steps.foot": '"Not for this host" is excluded from the denominator and from every failure count.',
+  "steps.3.d": "Refresh and check both disk writes and loaded status. Review any issues in patch details.",
+  "steps.foot": "Disabled and inapplicable patches count toward neither write progress nor failures.",
   "hint.applied": "Anchors replaced; effective after restart.",
   "hint.pending": "Anchor still present; press Apply to write.",
   "hint.disabled": "Its group switch is off; nothing written.",
@@ -12466,7 +12800,7 @@ var en = {
   "status.drifted": "Drifted",
   "status.disabled": "Opt-in off",
   "status.skipped": "Skipped",
-  "apply.hint": "Apply writes patches and hangs the current default prompt. A stale plugin default in the box is refreshed from the sealed slot; a separate save is unnecessary. Only a prompt you wrote yourself is kept from the box. Pending = original text still present. Skipped = not needed for this version or the component is not installed.",
+  "apply.hint": "Apply writes host patches using the saved prompt. Save your edits in Prompts first. Disabled and inapplicable patches do not count toward progress.",
   "warn.noRoot": "Could not find this host\u2019s @deepseek-ai tree, so Apply will not patch anything. Fully quit and reopen this host, then Apply here. Desktop may live on any drive; folder names like DeepseekHarnessDesktop or DeepSeek Harness are fine.",
   "warn.noRoot.desktop": "Official Harness keeps its code in app.asar. Apply unpacks it and restarts the app. If this page stays \u201Cnot found\u201D, fully quit the client, reopen it, then Apply again. Third-party DSH Desktop: just Apply.",
   "unpack.restarting": "Patches are written. Click Restart and the client opens again by itself.",
@@ -12491,26 +12825,33 @@ var en = {
   "runtime.busy": "Checking the runtime\u2026",
   "btn.apply.busy": "Working\u2026",
   "action.busy": "An operation is still running. Refresh the status before trying again.",
-  "action.timeout": "{action} timed out. Work may still be running. Refresh the status before trying again.\n{error}",
+  "action.checking": "Response interrupted. Checking this operation\u2026",
+  "action.failed": "The host confirmed that {action} did not finish. Review the status and details.",
+  "action.timeout": "{action} timed out. Work may still be running. Refresh before trying again.\n{error}",
+  "action.disconnected": "Could not confirm the result of {action}. Work may still be running. Refresh before trying again.\n{error}",
   "btn.revert": "Restore",
   "btn.pause": "Fully disable",
   "pause.retry": "Retry disabling",
+  "pause.confirm.web": "Restore host patches and disable Purge for this profile after restarting this DSH service? Settings, prompts, rules, presets and skills are kept. Select Apply to enable it again. Save pending edits first.",
   "pause.confirm": "Restore host patches and disable Purge for this profile after you quit and reopen DSH? Your saved settings, prompts, rules, presets and skills will be kept. Click Apply to enable it again. Save any pending edits first.",
+  "pause.requested.web": "Host files restored and settings kept. Restart this DSH service to finish disabling Purge.",
   "pause.requested": "Host files restored. Quit and reopen DSH to stop the running features. Your settings are saved.",
   "pause.stopped": "Purge is disabled. Your settings are saved. Click Apply to enable it again.",
+  "pause.resume.web": "Saved settings applied. Restart this DSH service to load the plugin.",
   "pause.resume": "Saved settings applied. Quit and reopen DSH to load the plugin.",
   "pause.incomplete": "The last operation did not finish. Some files may still be modified. Review errors and retry disabling or click Apply to enable Purge.",
+  "revert.done.web": "Host files restored. The plugin remains enabled. Restart this DSH service.",
   "revert.done": "Host files restored. The plugin remains enabled. Quit and reopen DSH.",
   "revert.failed": "Restore incomplete. Failed items or error details follow. {detail}",
   "btn.uninstall": "Uninstall",
   "btn.uninstall.busy": "Uninstalling\u2026",
   "uninstall.title": "Uninstall dsh-purge",
-  "uninstall.body": "Uninstall? This restores the original Harness and removes this plugin completely.",
+  "uninstall.body": "This restores the host, removes Purge from every profile in this DSH home and deletes its prompt and rules. Use Fully disable to keep personal settings. Uninstall and restart?",
   "uninstall.confirm": "Uninstall",
   "uninstall.cancel": "Cancel",
   "uninstall.applying": "Uninstalling and restoring\u2026",
-  "uninstall.done": "Uninstalled and restored. Restarting\u2026",
-  "uninstall.done.desktop": "Uninstalled and restored. Restarting the desktop app\u2026",
+  "uninstall.done": "Plugin unregistered. Cleanup and restart requested. Check the plugin list after restart.",
+  "uninstall.done.desktop": "Plugin unregistered. Cleanup and desktop restart requested. Check the plugin list after restart.",
   "uninstall.fail": "Uninstall failed: {error}",
   "btn.checkUpdate": "Check update",
   "btn.checkUpdate.busy": "Checking\u2026",
@@ -12829,9 +13170,9 @@ function diagnosticPart(message) {
     if (!params) continue;
     const reasonKey = exactDiagnostics.get(params.reason);
     if (cliReasons.has(reasonKey)) params.reason = translate(reasonKey);
-    for (const field of ["agent", "prompt"]) {
-      if (params[field] === panelZh["diagnostic.unknownVersion"])
-        params[field] = translate("diagnostic.unknownVersion");
+    for (const field2 of ["agent", "prompt"]) {
+      if (params[field2] === panelZh["diagnostic.unknownVersion"])
+        params[field2] = translate("diagnostic.unknownVersion");
     }
     return translate(key, params);
   }
@@ -13193,7 +13534,8 @@ function patchGroupCounts(rows) {
   const counts = summarizePatchRows(rows);
   return {
     applied: counts.applied,
-    pending: counts.pending + counts.broken + counts.unknown,
+    pending: counts.pending,
+    issues: counts.broken + counts.unknown,
     off: counts.disabled + counts.off,
     na: counts.not_applicable - counts.disabled - counts.off,
     total: counts.all,
@@ -13229,6 +13571,59 @@ function Tile({ kind, label, value, title, text }) {
     h("div", { className: "dshpp-tile-v" }, String(value))
   );
 }
+function plainWebLayout(info) {
+  const layout = info?.host_layout;
+  return info?.ok !== false && info?.surface === "web" && layout?.disk?.surface === "web" && layout.state === "unknown_runtime" && layout.process?.entry_layout === "unknown" && layout.process.matches_target === null && layout.disk.archive_exists === null && layout.disk.unpacked_exists === null && !info.desktop_exe && !info.desktop_install && !info.asar_still_sealed && !layout.errors?.length && !info.asar_handoff?.error && !info.asar_handoff?.detail;
+}
+function statusConclusion(state, counts) {
+  if (!state) return "scanning";
+  if (!state.ok) return "unknown";
+  if (state.pause_error || state.paused && state.pause_phase !== "paused")
+    return "incomplete";
+  if (state.paused) return state.pause_restart_required ? "restart" : "paused";
+  if (state.resume_restart_required) return "restart";
+  if (state.runtime_issue || state.runtime_repair?.error || state.shared_patch_error || state.shared_patch_detected || state.preset_mode === "invalid" || state.liangshen_prompt?.ok === false || state.compatibility?.level === "mixed" || state.host_layout?.process?.matches_target === false || !!state.host_layout?.errors?.length || state.asar_handoff?.phase === "unknown_target" && !plainWebLayout(state) || [
+    "failed",
+    "expired",
+    "helper_stopped",
+    "unreadable",
+    "backup_missing",
+    "archive_reappeared"
+  ].includes(state.asar_handoff?.phase) || !state.runtime_only && counts?.issues)
+    return "issues";
+  if (state.runtime_repair?.running || ["starting", "moving", "waiting_for_unlock"].includes(
+    state.asar_handoff?.phase
+  ))
+    return "working";
+  const runtime = state.runtime_evidence?.host_patches?.state;
+  if (state.preset_restart_required || state.boot_full_quit || state.versions?.restart_required || ["ready", "waiting_for_quit"].includes(state.asar_handoff?.phase) || !state.runtime_only && runtime === "pending_reload")
+    return "restart";
+  if (state.enabled === false) return "disabled";
+  if (state.runtime_only) return "scoped";
+  if (!state.ai_base) return state.asar_still_sealed ? "sealed" : "missing";
+  if (counts?.pending) return "pending";
+  if (!counts?.denom || state.legacyPermissions || state.patches_lost)
+    return "unverified";
+  return runtime === "loaded_observed" ? "running" : "written";
+}
+function StatusHeadline({ state, counts }) {
+  const t = useT();
+  const status = statusConclusion(state, counts);
+  const tone = ["issues", "incomplete", "missing"].includes(status) ? "bad" : status === "running" ? "ok" : ["restart", "pending", "sealed", "unknown", "written"].includes(status) ? "warn" : "muted";
+  return h(
+    "div",
+    { className: "dshpp-verdict", role: "status" },
+    h(
+      "h3",
+      { className: "dshpp-status-title" },
+      h("i", { className: "dshpp-dot is-" + tone }),
+      t(
+        status === "unverified" ? "overview.patchUnverified" : "overview." + status
+      )
+    ),
+    ["restart", "written", "running", "pending", "issues"].includes(status) && h("p", null, hostText(t, "overview." + status + "Hint", state?.surface))
+  );
+}
 function PatchHealth({ state }) {
   const t = useT();
   if (!state || !state.ai_base) return null;
@@ -13238,24 +13633,17 @@ function PatchHealth({ state }) {
   const counts = patchGroupCounts(evidence.rows);
   const denom = Math.max(counts.denom, 1);
   const pct = (n) => n / denom * 100;
-  const legacy = state.legacyPermissions;
-  const verdict = legacy ? t("health.legacy." + legacy.status) : counts.pending ? t("health.verdict.pending", { n: counts.pending }) : t("health.verdict.ok");
+  const legacy2 = state.legacyPermissions;
   return h(
     "div",
     { className: "dshpp-health" },
-    legacy && h("p", { role: "status" }, legacy.message),
-    h(
-      "div",
-      { className: "dshpp-health-top" },
-      h(
-        "b",
-        { className: "dshpp-health-big" },
-        String(counts.applied),
-        h("small", null, " / " + counts.denom + " " + t("health.denomUnit"))
-      ),
-      h("span", { className: "dshpp-health-verdict" }, verdict)
+    legacy2 && h(
+      "p",
+      { role: "status" },
+      legacy2.message || t("health.legacy." + legacy2.status)
     ),
-    h(
+    !counts.denom && h("p", null, t("health.none")),
+    counts.denom > 0 && h(
       "div",
       { className: "dshpp-bar", "aria-hidden": "true" },
       h("i", {
@@ -13267,8 +13655,8 @@ function PatchHealth({ state }) {
         style: { width: pct(counts.pending) + "%" }
       }),
       h("i", {
-        className: "is-off",
-        style: { width: pct(counts.off) + "%" }
+        className: "is-bad",
+        style: { width: pct(counts.issues) + "%" }
       })
     ),
     h(
@@ -13289,18 +13677,18 @@ function PatchHealth({ state }) {
         text: t("health.hint.pending")
       }),
       h(Tile, {
+        kind: counts.issues ? "bad" : "off",
+        label: t("health.issues"),
+        value: counts.issues,
+        title: t("health.issues"),
+        text: t("health.hint.issues")
+      }),
+      h(Tile, {
         kind: "off",
         label: t("health.off"),
         value: counts.off,
         title: t("health.off"),
         text: t("health.hint.off")
-      }),
-      h(Tile, {
-        kind: "na",
-        label: t("health.na"),
-        value: counts.na,
-        title: t("health.na"),
-        text: t("health.hint.na")
       })
     )
   );
@@ -13372,9 +13760,9 @@ function PatchGroupSwitches({ state, onSaved }) {
     };
   }, []);
   const { kind, rows } = patchEvidence(state);
-  const ctxApplied = rows.filter(
-    (r) => patchGroupOf(r.id) === "context" && r.st === "applied"
-  ).length;
+  const contextCounts = patchGroupCounts(
+    rows.filter((r) => patchGroupOf(r.id) === "context")
+  );
   const toggle = (key) => {
     if (!flags || busy) return;
     const next = !flags[key];
@@ -13409,11 +13797,11 @@ function PatchGroupSwitches({ state, onSaved }) {
         desc: t("sw.context.desc"),
         hintTitle: t("sw.context"),
         hint: t("sw.context.hint"),
-        chip: kind !== "detail" ? t("evidence." + kind) : ctxOn ? t("sw.chip.on", {
-          n: CONTEXT_PATCH_IDS.length,
-          written: ctxApplied,
-          pending: CONTEXT_PATCH_IDS.length - ctxApplied
-        }) : t("sw.chip.off", { n: CONTEXT_PATCH_IDS.length }),
+        chip: kind !== "detail" ? t("evidence." + kind) : ctxOn ? contextCounts.total !== CONTEXT_PATCH_IDS.length ? t("evidence.unknown") : t("sw.chip.on", {
+          n: contextCounts.total,
+          written: contextCounts.applied,
+          pending: contextCounts.pending
+        }) + (contextCounts.issues ? " \xB7 " + t("health.verdict.issues", { n: contextCounts.issues }) : "") : t("sw.chip.off", { n: CONTEXT_PATCH_IDS.length }),
         onToggle: () => toggle("contextManagement")
       })
     ),
@@ -13428,11 +13816,10 @@ function PatchGroupSwitches({ state, onSaved }) {
     h("p", { className: "dshpp-sw-hint" }, t("sw.applyHint"))
   );
 }
-var FILTERS = ["all", "pending", "off", "na"];
-function PatchGroups({ state }) {
+function PatchGroups({ state, focusIssues = false }) {
   const t = useT();
-  const [open, setOpen] = useState({ code: true });
-  const [filter, setFilter] = useState("all");
+  const [open, setOpen] = useState({});
+  const [filter, setFilter] = useState(null);
   if (state?.ok === false)
     return h("p", { role: "status" }, t("groups.unreadable"));
   if (!state)
@@ -13472,52 +13859,66 @@ function PatchGroups({ state }) {
       )
     );
   const counts = patchGroupCounts(allRows);
-  const filterCount = {
-    all: counts.total,
-    pending: counts.pending,
-    off: counts.off,
-    na: counts.na
-  };
-  const kept = allRows.filter((row) => {
-    if (filter === "pending")
-      return ["pending", "unknown", "broken"].includes(
-        patchStateCategory(row, row.st)
-      );
-    if (filter === "off") return row.st === "disabled" || row.st === "off";
-    if (filter === "na") return isNaRow(row);
+  const filters = [
+    "all",
+    ...counts.issues ? ["issues"] : [],
+    ...counts.pending || !counts.issues ? ["pending"] : [],
+    "off",
+    "na"
+  ];
+  const selected = filters.includes(filter) ? filter : focusIssues && counts.issues ? "issues" : "all";
+  const visible = (row) => {
+    const category = patchStateCategory(row, row.st);
+    if (selected === "issues")
+      return category === "unknown" || category === "broken";
+    if (selected === "pending") return category === "pending";
+    if (selected === "off") return row.st === "disabled" || row.st === "off";
+    if (selected === "na") return isNaRow(row);
     return true;
-  });
+  };
   const grouped = /* @__PURE__ */ new Map();
-  for (const row of kept) {
+  for (const row of allRows) {
     const key = LAYER_GROUP[row.layer] || "code";
     if (!grouped.has(key)) grouped.set(key, []);
     grouped.get(key).push(row);
   }
+  const visibleGroups = GROUP_ORDER.filter(
+    (key) => grouped.get(key)?.some(visible)
+  );
   return h(
     "div",
     null,
     h(
       "div",
       { className: "dshpp-filter" },
-      FILTERS.map(
+      filters.map(
         (f) => h(
           "button",
           {
             key: f,
             type: "button",
-            className: "dshpp-fbtn" + (filter === f ? " is-cur" : ""),
-            onClick: () => setFilter(f)
+            className: "dshpp-fbtn" + (selected === f ? " is-cur" : ""),
+            "aria-pressed": selected === f,
+            onClick: () => {
+              setOpen({});
+              setFilter(f);
+            }
           },
           t("filter." + f),
-          h("span", { className: "dshpp-fbtn-n" }, String(filterCount[f]))
+          h(
+            "span",
+            { className: "dshpp-fbtn-n" },
+            String(f === "all" ? counts.total : counts[f])
+          )
         )
       ),
       h("span", { className: "dshpp-filter-hint" }, t("filter.hint"))
     ),
-    GROUP_ORDER.filter((key) => grouped.has(key)).map((key) => {
-      const rows = grouped.get(key).slice().sort((a, b) => a.id - b.id);
-      const tally = tallyPatches(rows);
-      const groupCounts = patchGroupCounts(rows);
+    visibleGroups.map((key) => {
+      const group = grouped.get(key);
+      const rows = group.filter(visible).sort((a, b) => a.id - b.id);
+      const tally = tallyPatches(group);
+      const groupCounts = patchGroupCounts(group);
       const notes = [];
       if (tally.pending)
         notes.push(t("metric.pendingShort", { n: tally.pending }));
@@ -13531,7 +13932,7 @@ function PatchGroups({ state }) {
         notes.push(t("metric.driftedShort", { n: tally.drifted }));
       if (tally.disabled)
         notes.push(t("metric.disabledShort", { n: tally.disabled }));
-      const expanded = !!open[key];
+      const expanded = open[key] ?? (key === "code" || groupCounts.issues > 0 || selected !== "all");
       return h(
         "div",
         { key, className: "dshpp-group" },
@@ -13541,7 +13942,7 @@ function PatchGroups({ state }) {
             type: "button",
             className: "dshpp-group-h",
             "aria-expanded": expanded ? "true" : "false",
-            onClick: () => setOpen((prev) => Object.assign({}, prev, { [key]: !prev[key] }))
+            onClick: () => setOpen((prev) => Object.assign({}, prev, { [key]: !expanded }))
           },
           h("span", { className: "dshpp-caret" }, expanded ? "\u25BE" : "\u25B8"),
           h("strong", null, t("group." + key)),
@@ -13562,6 +13963,11 @@ function PatchGroups({ state }) {
               "span",
               { className: "dshpp-pill is-wait" },
               String(groupCounts.pending)
+            ) : null,
+            groupCounts.issues ? h(
+              "span",
+              { className: "dshpp-pill is-bad" },
+              String(groupCounts.issues)
             ) : null,
             groupCounts.off ? h(
               "span",
@@ -13608,15 +14014,19 @@ function PatchGroups({ state }) {
                   r.st === "applied" || r.st === "already" ? null : h(
                     "span",
                     { className: "dshpp-row-note" },
-                    r.st === "missing_file" && !isNaRow(r) ? t("file.missing_file") : r.id === 37 && r.st === "partial" ? t("hint.subagentPartial") : t("hint." + (r.st || "unknown"))
+                    r.st === "missing_file" && !isNaRow(r) ? t(
+                      r.id === 71 ? "file.missing_file" : "file.required"
+                    ) : r.st === "skipped" && !isNaRow(r) ? t("hint.unverifiedSkip") : r.id === 37 && r.st === "partial" ? t("hint.subagentPartial") : t("hint." + r.st) === "hint." + r.st ? t("hint.unknown") : t("hint." + r.st)
                   )
                 ),
                 h(
                   "td",
                   null,
-                  r.st === "missing_file" && !isNaRow(r) ? h(Pill, {
+                  isNaRow(r) ? h(Pill, { value: "skipped", label: t("health.na") }) : r.st === "missing_file" || r.st === "skipped" ? h(Pill, {
                     value: "unmatched",
-                    label: t("file.missing_file")
+                    label: r.st === "skipped" ? t("file.unknown") : t(
+                      r.id === 71 ? "file.missing_file" : "file.required"
+                    )
                   }) : h(Pill, { value: r.st }),
                   (r.id === 71 || !["applied", "already"].includes(r.st)) && (state.patch_files?.[r.id] || []).map(
                     (file) => h(
@@ -13628,11 +14038,13 @@ function PatchGroups({ state }) {
                       },
                       (["missing_file", "unreadable", "unknown"].includes(
                         file.status
-                      ) ? t("file." + file.status) : statusLabel(file.status, t)) + " \xB7 " + file.path,
+                      ) ? t(
+                        file.status === "missing_file" && r.id !== 71 ? "file.required" : "file." + file.status
+                      ) : file.waitingFor ? t("file.waitingFor", { id: file.waitingFor }) : statusLabel(file.status, t)) + " \xB7 " + file.path,
                       typeof file.error === "string" && h("div", null, file.error)
                     )
                   ),
-                  r.st === "partial" ? h(
+                  r.st === "partial" && state.patch_files?.[r.id]?.length ? h(
                     "span",
                     { className: "dshpp-sub" },
                     t("status.partialDetail", {
@@ -13649,10 +14061,10 @@ function PatchGroups({ state }) {
         ) : null
       );
     }),
-    !grouped.size ? h("p", { className: "dshpp-filter-hint" }, t("filter.empty")) : null
+    !visibleGroups.length ? h("p", { className: "dshpp-filter-hint" }, t("filter.empty")) : null
   );
 }
-function PatchApplySteps() {
+function PatchApplySteps({ surface } = {}) {
   const t = useT();
   const step = (n, title, desc) => h(
     "div",
@@ -13668,7 +14080,11 @@ function PatchApplySteps() {
       "div",
       { className: "dshpp-steps" },
       step(1, t("steps.1.t"), t("steps.1.d")),
-      step(2, t("steps.2.t"), t("steps.2.d")),
+      step(
+        2,
+        hostText(t, "steps.2.t", surface),
+        hostText(t, "steps.2.d", surface)
+      ),
       step(3, t("steps.3.t"), t("steps.3.d"))
     ),
     h("p", { className: "dshpp-flow-foot" }, t("steps.foot"))
@@ -13687,7 +14103,8 @@ function noticeNode(notice) {
   return h(
     "span",
     {
-      className: "dshpp-notice " + (notice.kind === "error" ? "is-bad" : "is-ok")
+      role: notice.kind === "error" ? "alert" : "status",
+      className: "dshpp-notice " + (notice.kind === "error" ? "is-bad" : notice.kind === "waiting" ? "is-wait" : "is-ok")
     },
     notice.text
   );
@@ -13935,12 +14352,18 @@ function PresetSettings({ active, onStatus }) {
   }
   function change(values) {
     setDraft({ ...draft, ...values });
-    setNotice(null);
+    if (!notice?.error) setNotice(null);
   }
   const roster = saved?.presets || [];
   const isInternalPreset = (row) => /-child-|:child:/.test(String(row.id || ""));
   const primaryCount = roster.filter((row) => !isInternalPreset(row)).length;
   const idOf = (row) => allow ? row.id : row.id.toLowerCase();
+  const internalCount = roster.length - primaryCount;
+  const checkedRows = showList ? roster.filter((row) => selected.includes(idOf(row)) && !row.broken) : [];
+  const checkedInternal = checkedRows.filter(isInternalPreset).length;
+  const counts = (primary, internal) => (showList ? (allow ? t("scope.selected") : t("scope.excluded")) + primary + " / " + primaryCount : t("scope.total", { n: primaryCount })) + (internalCount ? " \xB7 " + t("scope.internalCount", {
+    n: showList ? internal + " / " + internalCount : internalCount
+  }) : "");
   const available = new Set(roster.map(idOf));
   const missing = (showList ? selected : []).filter((id) => !available.has(id)).map((id) => ({ id, name: id, broken: t("scope.removed") }));
   const matches = [...roster, ...missing].filter(
@@ -13959,7 +14382,6 @@ function PresetSettings({ active, onStatus }) {
       h(
         "div",
         { className: "dshpp-scope-actions" },
-        dirty && h("span", { className: "dshpp-scope-muted" }, t("scope.unsaved")),
         h(Btn, { disabled: busy, onClick: refresh }, t("scope.refresh")),
         h(
           Btn,
@@ -13973,13 +14395,19 @@ function PresetSettings({ active, onStatus }) {
       )
     ),
     restart && active && h(ScopeRestart, { result: restart, onClose: () => setRestart(null) }),
-    notice && h(
+    notice?.error && h("div", { role: "alert", className: "dshpp-warn" }, notice.text),
+    saved && h(
       "div",
       {
-        role: notice.error ? "alert" : "status",
-        className: notice.error ? "dshpp-warn" : "dshpp-scope-ok"
+        role: "status",
+        className: "dshpp-scope-feedback dshpp-scope-muted",
+        "data-size": t("scope.waiting")
       },
-      notice.text
+      h(
+        "span",
+        { className: notice && !notice.error ? "dshpp-scope-ok" : void 0 },
+        dirty ? t("scope.unsaved") : !notice?.error && notice?.text
+      )
     ),
     !saved && busy && h("p", { role: "status" }, t("scope.loading")),
     saved && h(
@@ -14022,7 +14450,11 @@ function PresetSettings({ active, onStatus }) {
         h("p", null, t("scope.shared")),
         h("p", null, t("scope.logs")),
         saved.restart_required && h("p", { role: "status" }, t("scope.disk")),
-        !dirty && h(Btn, { tiny: true, onClick: onStatus }, t("scope.status"))
+        h(
+          Btn,
+          { tiny: true, disabled: dirty || busy, onClick: onStatus },
+          t("scope.status")
+        )
       ),
       h(
         "div",
@@ -14030,10 +14462,15 @@ function PresetSettings({ active, onStatus }) {
         h("strong", null, t("scope.agents")),
         h(
           "span",
-          { className: "dshpp-scope-muted" },
-          showList ? (allow ? t("scope.selected") : t("scope.excluded")) + roster.filter(
-            (row) => selected.includes(idOf(row)) && !row.broken
-          ).length + " / " + primaryCount + (roster.length > primaryCount ? ` (+ ${roster.length - primaryCount} internal sub-presets)` : "") : t("scope.total", { n: primaryCount }) + (roster.length > primaryCount ? ` \xB7 plus ${roster.length - primaryCount} internal sub-presets` : "")
+          {
+            className: "dshpp-scope-counts dshpp-scope-muted",
+            "data-size": counts(primaryCount, internalCount)
+          },
+          h(
+            "span",
+            null,
+            counts(checkedRows.length - checkedInternal, checkedInternal)
+          )
         ),
         h("input", {
           type: "search",
@@ -14080,11 +14517,7 @@ function PresetSettings({ active, onStatus }) {
             ),
             row.isDefault && h("span", { className: "dshpp-chip" }, t("scope.default")),
             // row.broken is the host's own load-failure reason and is shown as supplied.
-            isInternalPreset(row) && h(
-              "span",
-              { className: "dshpp-chip" },
-              "Internal compatibility"
-            ),
+            isInternalPreset(row) && h("span", { className: "dshpp-chip" }, t("scope.internal")),
             row.broken && h("span", { className: "dshpp-scope-muted" }, row.broken)
           );
         }),
@@ -14094,9 +14527,12 @@ function PresetSettings({ active, onStatus }) {
           query ? t("scope.noMatch") : t("scope.empty")
         )
       ),
-      showList && !selected.length && h(
+      showList && h(
         "p",
-        { className: "dshpp-scope-muted" },
+        {
+          className: "dshpp-scope-muted",
+          style: { visibility: selected.length ? "hidden" : "visible" }
+        },
         allow ? t("scope.noneAllowed") : t("scope.noneExcluded")
       ),
       h(LiangShenControl, { active })
@@ -14193,12 +14629,12 @@ function InjectSettings() {
         body: JSON.stringify({ ...patch, expectedRevision: revision.current })
       });
       const confirmed = verifiedConfig(d);
-      for (const field of [
+      for (const field2 of [
         "includeModels",
         "excludeProviders",
         "excludeModels"
       ]) {
-        if (patch[field] && (!Array.isArray(confirmed[field]) || listText(confirmed[field]) !== listText([...new Set(patch[field])])))
+        if (patch[field2] && (!Array.isArray(confirmed[field2]) || listText(confirmed[field2]) !== listText([...new Set(patch[field2])])))
           throw new Error(t("inject.invalid"));
       }
       applyConfig(confirmed, setters);
@@ -14315,19 +14751,19 @@ function InjectSettings() {
       )
     ),
     ...Object.entries(routes).map(
-      ([field, value]) => h(
+      ([field2, value]) => h(
         "label",
-        { key: field },
-        t("inject." + field),
+        { key: field2 },
+        t("inject." + field2),
         h("textarea", {
-          key: JSON.stringify([field, value]),
+          key: JSON.stringify([field2, value]),
           rows: 2,
           className: "dshpp-textarea",
           disabled,
           defaultValue: value,
           onBlur: (event) => {
             const next = parseList(event.target.value);
-            if (listText(next) !== value) save({ [field]: next });
+            if (listText(next) !== value) save({ [field2]: next });
           }
         })
       )
@@ -14374,6 +14810,9 @@ function incompleteApplyDetail(result, t) {
 function restoreFailure(result, t) {
   if (result?.error) return result.error;
   const failures = Array.isArray(result?.failed) ? [...result.failed] : [];
+  if (Array.isArray(result?.errors)) failures.push(...result.errors);
+  for (const error of Array.isArray(result?.patches?.errors) ? result.patches.errors : [])
+    failures.push(Array.isArray(error) ? error.join(" \xB7 ") : error);
   function inspect(value, path2) {
     if (typeof value === "string" && /^(?:error(?:_\w+)?|\w+_failed|external_bak_stale|kept_in_bin_bak)(?:$|:)/i.test(
       value
@@ -14386,7 +14825,8 @@ function restoreFailure(result, t) {
       inspect(item, path2 + "/" + key);
   }
   inspect(result?.shim, "shim");
-  if (result?.ok !== true || result.complete === false || result.errors > 0 || failures.length)
+  inspect(result?.flash, "flash");
+  if (result?.ok !== true || result.complete === false || result.failed > 0 || result.errors > 0 || result.patches?.errors > 0 || failures.length)
     return t("revert.failed", {
       detail: failures.join("\n") || String(result?.errors || "?")
     });
@@ -14395,7 +14835,13 @@ function restoreFailure(result, t) {
 
 // src/state/session-context.js
 var import_react9 = require("react");
-var host = null;
+var instances = /* @__PURE__ */ new Map();
+var legacy = /* @__PURE__ */ new Set();
+function contextFor(namespace) {
+  if (namespace) return instances.get(namespace);
+  if (namespace === void 0 && legacy.size === 1)
+    return legacy.values().next().value;
+}
 var listeners = /* @__PURE__ */ new Set();
 function notify() {
   for (const listener of listeners) listener();
@@ -14404,16 +14850,17 @@ function subscribe(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
-function bindSessionContext(ctx) {
-  host = ctx;
+function bindSessionContext(ctx, namespace) {
+  if (namespace) instances.set(namespace, ctx);
+  else legacy.add(ctx);
   const dispose = [ctx.uiWorkspace?.selection, ctx.sessions?.list].filter((store) => typeof store?.subscribe === "function").map((store) => store.subscribe(notify));
   notify();
   return () => {
     for (const fn of dispose) if (typeof fn === "function") fn();
-    if (host === ctx) {
-      host = null;
-      notify();
-    }
+    if (!namespace) legacy.delete(ctx);
+    if (namespace && instances.get(namespace) === ctx)
+      instances.delete(namespace);
+    notify();
   };
 }
 function readSessionCwd(sess) {
@@ -14435,7 +14882,8 @@ function readSessionCwd(sess) {
   }
   return "";
 }
-function clientCurrentCwd() {
+function clientCurrentCwd(namespace) {
+  const host = contextFor(namespace);
   if (!host?.sessions) return "";
   const sessions = host.sessions;
   const selection = host.uiWorkspace?.selection?.getSnapshot?.();
@@ -14452,16 +14900,259 @@ function clientCurrentCwd() {
     return "";
   }
 }
-function useCurrentCwd() {
-  return (0, import_react9.useSyncExternalStore)(subscribe, clientCurrentCwd, () => "");
+function useCurrentCwd(namespace) {
+  return (0, import_react9.useSyncExternalStore)(
+    subscribe,
+    () => clientCurrentCwd(namespace),
+    () => ""
+  );
 }
-function currentSessionId() {
-  const selection = host?.uiWorkspace?.selection;
-  const id = selection?.getSnapshot ? selection.getSnapshot()?.sessionId : host?.sessions?.list?.getSnapshot?.()?.current;
-  return typeof id === "string" ? id : "";
+function currentSessionId(owner) {
+  try {
+    const selection = owner?.uiWorkspace?.selection;
+    const id = selection?.getSnapshot ? selection.getSnapshot()?.sessionId : owner?.sessions?.list?.getSnapshot?.()?.current;
+    if (typeof id !== "string" || id.length > 512 || id.trim() !== id)
+      return "";
+    encodeURIComponent(id);
+    return id;
+  } catch {
+    return "";
+  }
 }
-function useCurrentSessionId() {
-  return (0, import_react9.useSyncExternalStore)(subscribe, currentSessionId, () => "");
+function useCurrentSessionId(namespace) {
+  return (0, import_react9.useSyncExternalStore)(
+    subscribe,
+    () => currentSessionId(contextFor(namespace)),
+    () => ""
+  );
+}
+
+// src/components/status-overview.js
+function VersionSummary({ info }) {
+  const t = useT();
+  const disk = info.versions;
+  const loaded = info.runtime_evidence?.loaded?.version || info.plugin_version;
+  const installed = disk?.installed;
+  const same = installed && installed === loaded;
+  const field2 = (label, value) => h(
+    "span",
+    { className: "dshpp-strip-item" },
+    t("overview." + label),
+    h("b", null, value)
+  );
+  return h(
+    "div",
+    { className: "dshpp-versions" },
+    same ? field2("identical", installed) : field2("loaded", loaded || t("overview.unverified")),
+    !same && field2(
+      "installed",
+      installed || t(
+        disk?.error === "missing" ? "overview.notFound" : "overview.unverified"
+      )
+    ),
+    disk?.available ? field2("update", disk.available) : h(
+      "span",
+      null,
+      t(
+        disk?.error === "check" ? "overview.checkError" : disk?.available === "" ? "overview.upToDate" : "overview.unchecked"
+      )
+    )
+  );
+}
+function LiveScope({ state, sessionId }) {
+  const t = useT();
+  const [result, setResult] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    const headers = {
+      "x-purge-session": encodeURIComponent(sessionId),
+      "x-purge-instance": state.draft_namespace
+    };
+    apiJson("/dsh-purge/lifecycle", { headers }).then((data) => {
+      if (!alive) return;
+      setResult({
+        state,
+        scope: data?.ok && data.draft_namespace === state.draft_namespace && data.preset_mode === state.preset_mode && data.enabled === state.enabled && !data.paused && !data.resume_restart_required ? data.selected_scope : null
+      });
+    }).catch(() => {
+      if (alive) setResult({ state, scope: null });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [state, sessionId]);
+  const selected = result?.state === state ? result.scope : null;
+  if (!selected)
+    return h(
+      "span",
+      null,
+      t("overview.session"),
+      " \xB7 ",
+      t(result?.state === state ? "overview.unverified" : "page.checking")
+    );
+  const item = (label, value, excluded) => h(
+    "span",
+    null,
+    t("overview." + label),
+    " ",
+    h("b", null, value || t("overview.unverified")),
+    excluded && " \xB7 " + t("overview.excluded")
+  );
+  return [
+    item(
+      "session",
+      t(
+        selected.allowed ? "overview.matched" : selected.session_excluded ? "overview.excluded" : selected.preset_unknown || selected.model_unknown ? "overview.unverified" : "overview.noMatch"
+      ),
+      false
+    ),
+    item("preset", selected.preset, selected.preset_excluded),
+    item(
+      "model",
+      selected.model,
+      selected.model_excluded && !selected.model_unknown
+    )
+  ].map((el, i) => h("span", { key: i }, el));
+}
+function ScopeSummary({ state, active }) {
+  const t = useT();
+  const sessionId = useCurrentSessionId(state.draft_namespace || null);
+  const summary = state.scope_summary;
+  const mode = state.preset_mode;
+  const scope = mode === "allowlist" ? t("overview.allowlist", { n: state.preset_count }) : mode === "exclude" && summary ? t("overview.exclude", { n: summary.excluded_presets }) : mode === "all" ? t("overview.all") : t(mode === "invalid" ? "overview.invalid" : "overview.unverified");
+  const off = state.enabled === false || summary?.main === false;
+  const selected = active && sessionId && summary && !off;
+  return h(
+    "section",
+    { className: "dshpp-scope", "aria-label": t("overview.scope") },
+    h(
+      "div",
+      { className: "dshpp-scope-title" },
+      h("strong", null, t("overview.scope")),
+      h(HelpTip, { title: t("overview.scope") }, t("overview.scopeHelp")),
+      h("b", null, scope)
+    ),
+    h(
+      "div",
+      { className: "dshpp-scope-values", "aria-live": "polite" },
+      off ? h("span", null, t("overview.policyOff")) : selected ? h(LiveScope, { key: sessionId, state, sessionId }) : h("span", null, t("overview.unselected")),
+      !selected && summary && h(
+        "span",
+        null,
+        summary.excluded_sessions ? t("overview.excludeSessions", { n: summary.excluded_sessions }) : t("overview.anySession")
+      ),
+      !selected && summary && h(
+        "span",
+        null,
+        summary.included_models === null ? t("overview.badModels") : summary.included_models || summary.excluded_models || summary.excluded_providers ? t("overview.modelFilter", {
+          include: summary.included_models,
+          exclude: summary.excluded_models,
+          providers: summary.excluded_providers
+        }) : t("overview.noModelLimit")
+      )
+    )
+  );
+}
+function safeDiagnostics(state, versions) {
+  const version = (v) => typeof v === "string" && /^\d{1,5}\.\d{1,5}\.\d{1,5}(?:-(?:rc|alpha|beta)\.\d{1,5})?$/.test(v) ? v : "?";
+  const known = (v, values) => values.includes(v) ? v : "?";
+  const panel = true ? "1.9.5" : "";
+  const info = state?.ok === true ? state : {};
+  const update = (versions ?? info.versions)?.available;
+  const lines = [
+    "Purge Community \xB7 panel " + version(panel) + " \xB7 loaded " + version(info.runtime_evidence?.loaded?.version || info.plugin_version) + " \xB7 installed " + version(info.versions?.installed) + " \xB7 update " + (update === "" ? "none" : version(update)),
+    "DSH " + version(info.compatibility?.host_version) + " \xB7 " + known(info.platform, ["win32", "darwin", "linux", "android"]) + " \xB7 " + known(info.surface, ["web", "desktop", "tui", "headless"]),
+    "Compatibility " + known(info.compatibility?.level, [
+      "qualified",
+      "mixed",
+      "unverified",
+      "kernel-verified",
+      "sealed",
+      "missing",
+      "no-host",
+      "unsupported",
+      "unknown"
+    ]),
+    "Runtime " + known(info.runtime_evidence?.host_patches?.state, [
+      "loaded_observed",
+      "pending_reload",
+      "stale_record",
+      "version_mismatch",
+      "stamp_renewed",
+      "unconfirmed_after_reload",
+      "legacy_unverified",
+      "not_applied"
+    ]),
+    "Scope " + known(info.preset_mode, ["all", "allowlist", "exclude", "invalid"]) + " \xB7 " + (info.paused ? "paused" : info.enabled === false ? "off" : info.enabled === true ? "on" : "?")
+  ];
+  const { kind, rows } = patchEvidence(info);
+  if (kind !== "detail") return [...lines, "Patches " + kind].join("\n");
+  const c = patchGroupCounts(rows);
+  lines.push(
+    "Disk " + c.applied + "/" + c.denom + " \xB7 pending " + c.pending + " \xB7 issues " + c.issues + " \xB7 off " + c.off + " \xB7 N/A " + c.na
+  );
+  const issues = rows.filter(
+    (r) => ["unknown", "broken"].includes(patchStateCategory(r, r.st))
+  );
+  if (issues.length)
+    lines.push(
+      issues.slice(0, 100).map(
+        (r) => "#" + r.id + " " + known(r.st, [
+          "unknown",
+          "unreadable",
+          "unlocated",
+          "partial",
+          "missing_file",
+          "unmatched",
+          "skipped",
+          "drifted"
+        ])
+      ).join(", ")
+    );
+  return lines.join("\n");
+}
+function CopyDiagnostics({ state, versions }) {
+  const t = useT();
+  const [feedback, setFeedback] = useState(null);
+  useEffect(() => {
+    if (!feedback?.copied) return;
+    const timer = setTimeout(() => setFeedback(null), 2500);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+  async function copy() {
+    const text = safeDiagnostics(state, versions);
+    try {
+      await navigator.clipboard.writeText(text);
+      setFeedback({ state, copied: true });
+    } catch {
+      setFeedback({ state, text });
+    }
+  }
+  return h(
+    "div",
+    { className: "dshpp-copy" },
+    h(
+      Btn,
+      {
+        tiny: true,
+        disabled: !state,
+        title: t("overview.copyHelp"),
+        onClick: copy
+      },
+      t("overview.copy")
+    ),
+    feedback?.state === state && feedback && (feedback.copied ? h("span", { role: "status" }, t("overview.copied")) : h(
+      "label",
+      null,
+      t("overview.copyBlocked"),
+      h("textarea", {
+        readOnly: true,
+        rows: 7,
+        value: feedback.text,
+        onFocus: (e) => e.target.select()
+      })
+    ))
+  );
 }
 
 // src/components/compaction-guard.js
@@ -14537,8 +15228,8 @@ function guardPost(body) {
     body: JSON.stringify(body)
   });
 }
-function CompactionGuardNotice() {
-  const sessionId = useCurrentSessionId();
+function CompactionGuardNotice({ namespace } = {}) {
+  const sessionId = useCurrentSessionId(namespace);
   return sessionId ? h(SessionNotice, { key: sessionId, sessionId }) : null;
 }
 function SessionNotice({ sessionId }) {
@@ -14592,8 +15283,8 @@ function ActiveSessionInfo({ sessionId }) {
     explanation
   );
 }
-function CompactionGuardSection({ active, children }) {
-  const sessionId = useCurrentSessionId();
+function CompactionGuardSection({ active, children, namespace }) {
+  const sessionId = useCurrentSessionId(namespace);
   const { data, setData, error, reload } = useGuardStatus();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
@@ -15010,7 +15701,9 @@ function PurgifySection({
   page = "status",
   active = true,
   community = false,
-  onStatus
+  onStatus,
+  displayVersions,
+  refreshKey = 0
 } = {}) {
   const t = useT();
   const tRef = useRef(t);
@@ -15040,13 +15733,36 @@ function PurgifySection({
   const [askRestart, setAskRestart] = useState(false);
   const suppressRestartAsk = useRef(false);
   const [askUninstall, setAskUninstall] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
   const [uninstallBusy, setUninstallBusy] = useState(false);
   const [notice, setNotice] = useState({ kind: "idle", text: "" });
+  const adminNotice = adminOpen && ["revert", "uninstall"].includes(notice.action ?? notice.source);
   const [updateNotice, setUpdateNotice] = useState({ kind: "idle", text: "" });
   const [updateInfo, setUpdateInfo] = useState(null);
   const [channel, setChannel] = useState("stable");
   const [pick, setPick] = useState({ stable: "", beta: "" });
   const actionTicket = useRef(0);
+  const writing = useRef(false);
+  useEffect(
+    () => () => {
+      actionTicket.current++;
+    },
+    []
+  );
+  const checkAction = useCallback(
+    (action, body, ticket) => hostAction(
+      action,
+      body,
+      state,
+      () => ticket === actionTicket.current,
+      () => setNotice({
+        kind: "waiting",
+        source: action,
+        text: tRef.current("action.checking")
+      })
+    ),
+    [state]
+  );
   const overrideRef = useRef("");
   const defaultOverrideRef = useRef("");
   const promptSeededRef = useRef(false);
@@ -15273,38 +15989,40 @@ function PurgifySection({
           setAskRestart(true);
       } else {
         setState(unavailableStatus(d?.error || "bad response"));
-        setNotice({
-          kind: "error",
-          source: "status",
-          text: tr("err.status", { error: d && d.error || "bad response" })
-        });
+        setNotice(
+          (previous) => previous.source === "unconfirmed" ? previous : {
+            kind: "error",
+            source: "status",
+            text: tr("err.status", {
+              error: d && d.error || "bad response"
+            })
+          }
+        );
       }
     }).catch((e) => {
       if (ticket !== generation.current) return;
       setState(unavailableStatus(e));
-      setNotice({
-        kind: "error",
-        source: "status",
-        text: tr("err.status", { error: e.message })
-      });
+      setNotice(
+        (previous) => previous.source === "unconfirmed" ? previous : {
+          kind: "error",
+          source: "status",
+          text: tr("err.status", { error: e.message })
+        }
+      );
     });
     if (poll === true) return request;
   }, []);
   useEffect(() => {
     if (active) refreshStatus();
-    if (active && page === "status")
-      globalThis.window?.addEventListener?.(
-        "purge-preset-saved",
-        refreshStatus
-      );
+    const events = active && page === "status" ? ["purge-preset-saved", "purge-injection-saved"] : [];
+    for (const name2 of events)
+      globalThis.window?.addEventListener?.(name2, refreshStatus);
     return () => {
-      globalThis.window?.removeEventListener?.(
-        "purge-preset-saved",
-        refreshStatus
-      );
+      for (const name2 of events)
+        globalThis.window?.removeEventListener?.(name2, refreshStatus);
       generation.current++;
     };
-  }, [active, refreshStatus, page]);
+  }, [active, refreshStatus, page, refreshKey]);
   const repairBusy = !!repair?.running;
   useEffect(() => {
     if (!repairBusy || !active) return;
@@ -15378,45 +16096,48 @@ function PurgifySection({
     if (!readSettings || settingsRequested.current) return;
     settingsRequested.current = true;
     const tr = tRef.current;
-    apiJson("/dsh-purge/update").then((d) => {
-      if (!d) return;
-      if (d.channel) setChannel(d.channel);
-      setUpdateInfo(d);
-      syncPicks(d);
-    }).catch(() => {
-    });
-    apiJson("/dsh-purge/override").then((d) => {
-      if (d && d.ok) {
-        const packed = typeof d.defaultContent === "string" ? d.defaultContent : "";
-        const shown = typeof d.content === "string" ? d.content : packed;
-        if (packed) setDefaultOverride(packed);
-        if (!promptSeededRef.current) {
-          promptSeededRef.current = true;
-          setOverride(shown || packed);
-        }
-        setOverrideLoaded(true);
-      } else
-        setNotice({
+    if (!community)
+      apiJson("/dsh-purge/update").then((d) => {
+        if (!d) return;
+        if (d.channel) setChannel(d.channel);
+        setUpdateInfo(d);
+        syncPicks(d);
+      }).catch(() => {
+      });
+    if (!community || page === "prompt")
+      apiJson("/dsh-purge/override").then((d) => {
+        if (d && d.ok) {
+          const packed = typeof d.defaultContent === "string" ? d.defaultContent : "";
+          const shown = typeof d.content === "string" ? d.content : packed;
+          if (packed) setDefaultOverride(packed);
+          if (!promptSeededRef.current) {
+            promptSeededRef.current = true;
+            setOverride(shown || packed);
+          }
+          setOverrideLoaded(true);
+        } else
+          setNotice({
+            kind: "error",
+            text: tr("err.override", { error: d && d.error || "" })
+          });
+      }).catch(
+        (e) => setNotice({
           kind: "error",
-          text: tr("err.override", { error: d && d.error || "" })
-        });
-    }).catch(
-      (e) => setNotice({
-        kind: "error",
-        text: tr("err.override", { error: e.message })
-      })
-    );
-    apiJson("/dsh-purge/own-servers").then((d) => {
-      if (d && d.ok) {
-        if (!ownSeededRef.current) {
-          ownSeededRef.current = true;
-          setOwnServers(typeof d.content === "string" ? d.content : "");
+          text: tr("err.override", { error: e.message })
+        })
+      );
+    if (!community || page === "more")
+      apiJson("/dsh-purge/own-servers").then((d) => {
+        if (d && d.ok) {
+          if (!ownSeededRef.current) {
+            ownSeededRef.current = true;
+            setOwnServers(typeof d.content === "string" ? d.content : "");
+          }
+          setOwnLoaded(true);
         }
-        setOwnLoaded(true);
-      }
-    }).catch(() => {
-    });
-  }, [readSettings]);
+      }).catch(() => {
+      });
+  }, [readSettings, community, page]);
   const rejectNeedPrompt = useCallback((tr) => {
     setAskRestart(false);
     setNotice({ kind: "error", text: tr("need.prompt") });
@@ -15425,6 +16146,8 @@ function PurgifySection({
   const doAction = useCallback(
     (action, actionKey) => {
       const tr = tRef.current;
+      if (writing.current) return;
+      writing.current = true;
       const label = tr(actionKey);
       const ticket = ++actionTicket.current;
       const run = () => {
@@ -15432,15 +16155,13 @@ function PurgifySection({
         setAskRestart(false);
         setNotice({ kind: "idle", text: "" });
         const resume = action === "apply" && state?.paused;
-        const applyContent = action === "apply" && !resume ? readPromptBox() : "";
+        const useEditor = action === "apply" && !resume && !community;
         generation.current++;
-        apiJson("/dsh-purge/" + action, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(
-            resume ? { resume: true } : action === "apply" ? { content: applyContent } : {}
-          )
-        }).then((d) => {
+        checkAction(
+          action,
+          resume ? { resume: true } : useEditor ? { content: readPromptBox() } : {},
+          ticket
+        ).then((d) => {
           if (ticket !== actionTicket.current) return;
           if (!resume && responseNeedsPrompt(d)) {
             rejectNeedPrompt(tr);
@@ -15451,23 +16172,25 @@ function PurgifySection({
             if (failure) throw Error(failure);
             setNotice({
               kind: "ok",
-              text: tr(
-                action === "pause" ? "pause.requested" : "revert.done"
+              text: hostText(
+                tr,
+                action === "pause" ? "pause.requested" : "revert.done",
+                state?.surface
               ),
               source: action
             });
             refreshStatus();
             return;
           }
-          if (!d.ok) {
+          if (!d?.ok) {
             if (resume) refreshStatus();
             setNotice({
               kind: "error",
               text: tr("err.action", {
                 action: label,
                 error: [
-                  d.error || "",
-                  ...runtimeRepairDetails(d.cli_repair)
+                  d?.error || "bad response",
+                  ...runtimeRepairDetails(d?.cli_repair)
                 ].join("\n")
               })
             });
@@ -15481,7 +16204,7 @@ function PurgifySection({
               setOverrideLoaded(true);
             }
           }
-          if (action === "apply" && d.complete === false) {
+          if (action === "apply" && (d.complete === false || d.failed > 0 || d.host_written === false || d.hook_restore_failed === true)) {
             setNotice({
               kind: "error",
               text: tr("restart.incomplete", {
@@ -15498,7 +16221,7 @@ function PurgifySection({
           if (d.resumed && !d.manualQuit) {
             setNotice({
               kind: "ok",
-              text: tr("pause.resume"),
+              text: hostText(tr, "pause.resume", state?.surface),
               source: "resume"
             });
             refreshStatus();
@@ -15528,18 +16251,26 @@ function PurgifySection({
         }).catch((e) => {
           if (ticket !== actionTicket.current) return;
           if (e.needPrompt) return rejectNeedPrompt(tr);
-          if (e.status === 409 || resume || action !== "apply")
+          if (e.status === 409 || e.unconfirmed || e.confirmedFailure || resume || action !== "apply")
             refreshStatus();
-          const timedOut = [408, 504].includes(e.status) || /\btime(?:d)?\s*out\b/i.test(e.message);
-          const text = e.hostBusy ? tr("action.busy") : timedOut ? tr("action.timeout", { action: label, error: e.message }) : tr("err.action", { action: label, error: e.message });
-          setNotice({ kind: "error", text });
+          const text = e.hostBusy ? tr("action.busy") : e.confirmedFailure ? tr("action.failed", { action: label }) : e.unconfirmed ? tr(
+            e.disconnected && e.message !== "timeout" ? "action.disconnected" : "action.timeout",
+            { action: label, error: e.message }
+          ) : tr("err.action", { action: label, error: e.message });
+          setNotice({
+            kind: "error",
+            text,
+            action,
+            source: e.unconfirmed ? "unconfirmed" : action
+          });
         }).finally(() => {
+          writing.current = false;
           if (ticket === actionTicket.current) setPatchBusy(false);
         });
       };
       run();
     },
-    [refreshStatus, rejectNeedPrompt, state]
+    [checkAction, refreshStatus, rejectNeedPrompt, state, community]
   );
   const saveOverride = useCallback(async () => {
     if (promptPending.current) return;
@@ -15649,10 +16380,12 @@ function PurgifySection({
       if (ticket === actionTicket.current) setPatchBusy(false);
     });
   }, [defaultOverride, t]);
-  const waitHostAfterUninstall = useCallback((tr) => {
+  const waitHostAfterUninstall = useCallback((tr, ticket) => {
     const started = Date.now();
     const ping = () => {
+      if (ticket !== actionTicket.current) return;
       fetch(apiUrl("/"), { cache: "no-store", credentials: "same-origin" }).then((r) => {
+        if (ticket !== actionTicket.current) return;
         if (r.ok) {
           try {
             window.localStorage.removeItem("dshpp-theme");
@@ -15666,8 +16399,13 @@ function PurgifySection({
       }).catch(retry);
     };
     const retry = () => {
+      if (ticket !== actionTicket.current) return;
       if (Date.now() - started > 9e4) {
-        setNotice({ kind: "error", text: tr("restart.timeout") });
+        setNotice({
+          kind: "error",
+          source: "uninstall",
+          text: tr("restart.timeout")
+        });
         setUninstallBusy(false);
         return;
       }
@@ -15675,44 +16413,56 @@ function PurgifySection({
     };
     setTimeout(ping, 800);
   }, []);
-  const doUninstall = useCallback(() => {
+  const doUninstall = useCallback(async () => {
+    if (writing.current || uninstallBusy) return;
+    writing.current = true;
+    const ticket = ++actionTicket.current;
+    generation.current++;
     setUninstallBusy(true);
     setAskUninstall(false);
     setAskRestart(false);
     const tr = tRef.current;
-    setNotice({ kind: "ok", text: tr("uninstall.applying") });
-    apiJson("/dsh-purge/uninstall", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: "{}"
-    }).then((d) => {
-      if (!d || !d.ok) throw new Error(d && d.error || "uninstall failed");
+    setNotice({
+      kind: "waiting",
+      source: "uninstall",
+      text: tr("uninstall.applying")
+    });
+    try {
+      const d = await checkAction("uninstall", {}, ticket);
+      if (ticket !== actionTicket.current) return;
+      const failure = restoreFailure(d, tr);
+      if (failure) throw Error(failure);
       setNotice({
         kind: "ok",
-        text: d && d.note || hostText(tr, "uninstall.done", d.surface || hostSurfaceOf(state))
+        source: "uninstall",
+        text: hostText(tr, "uninstall.done", d.surface || hostSurfaceOf(state))
       });
-      if ((d && d.surface) === "desktop" || d && d.fullApp || hostSurfaceOf(state) === "desktop")
-        return;
-      waitHostAfterUninstall(tr);
-    }).catch((e) => {
-      const msg = String(e && e.message || e || "");
-      if (/failed to fetch|networkerror|load failed/i.test(msg)) {
-        setNotice({
-          kind: "ok",
-          text: hostText(tr, "uninstall.done", hostSurfaceOf(state))
-        });
-        if (hostSurfaceOf(state) === "desktop" || clientGuessSurface() === "desktop")
-          return;
-        waitHostAfterUninstall(tr);
-        return;
-      }
+      if (!d.fullApp && (d.surface || hostSurfaceOf(state)) !== "desktop")
+        waitHostAfterUninstall(tr, ticket);
+    } catch (e) {
+      if (ticket !== actionTicket.current) return;
+      const action = tr("btn.uninstall");
       setNotice({
         kind: "error",
-        text: tr("uninstall.fail", { error: msg })
+        action: "uninstall",
+        source: e.unconfirmed ? "unconfirmed" : "uninstall",
+        text: e.unconfirmed ? tr(
+          e.disconnected && e.message !== "timeout" ? "action.disconnected" : "action.timeout",
+          { action, error: e.message }
+        ) : e.confirmedFailure ? tr("action.failed", { action }) : tr("uninstall.fail", { error: e.message })
       });
       setUninstallBusy(false);
-    });
-  }, [state, waitHostAfterUninstall]);
+      if (e.unconfirmed || e.confirmedFailure) refreshStatus();
+    } finally {
+      writing.current = false;
+    }
+  }, [
+    checkAction,
+    refreshStatus,
+    state,
+    uninstallBusy,
+    waitHostAfterUninstall
+  ]);
   const s = state;
   const scoped = !!s?.runtime_only;
   const paused = s?.paused;
@@ -15823,12 +16573,11 @@ function PurgifySection({
     { className: "dshpp-panel", "aria-label": t("purge.title") },
     h(
       "div",
-      { hidden: page !== "status" },
-      // Title row: page name on the left, action group + scan time on the right (matches the mock, no extra hero-card wrapper)
+      { hidden: page !== "status", className: "dshpp-status-body" },
       h(
         "div",
         { className: "dshpp-status-head" },
-        h("h3", { className: "dshpp-status-title" }, t("status.title")),
+        h(StatusHeadline, { state: s, counts }),
         h(
           "div",
           { className: "dshpp-status-ops" },
@@ -15837,39 +16586,21 @@ function PurgifySection({
             {
               kind: "primary",
               className: "dshpp-btn-apply",
-              disabled: repairBusy || !!s?.runtime_issue || patchBusy || uninstallBusy || !!s?.resume_restart_required || !!s?.pause_error || !paused && !overrideLoaded,
+              disabled: !s?.ok || repairBusy || !!s?.runtime_issue || patchBusy || uninstallBusy || !!s?.resume_restart_required || !!s?.pause_error || !community && !paused && !overrideLoaded,
               onClick: () => doAction("apply", "action.apply")
             },
             pendingAction === "apply" ? t("btn.apply.busy") : t("btn.apply") + (!limited && counts?.pending ? " " + counts.pending : "")
-          ),
-          !limited && h(
-            Btn,
-            {
-              kind: "danger",
-              disabled: repairBusy || patchBusy || uninstallBusy,
-              onClick: () => doAction("revert", "action.revert")
-            },
-            pendingAction === "revert" ? t("btn.apply.busy") : t("btn.revert")
           ),
           community && typeof s?.paused === "boolean" && (!limited || incomplete) && h(
             Btn,
             {
               disabled: repairBusy || !!patchBusy || uninstallBusy || !!s?.pause_error || s?.ok !== true,
               onClick: () => {
-                if (window.confirm(t("pause.confirm")))
+                if (window.confirm(hostText(t, "pause.confirm", s?.surface)))
                   doAction("pause", "btn.pause");
               }
             },
             pendingAction === "pause" ? t("btn.apply.busy") : t(incomplete ? "pause.retry" : "btn.pause")
-          ),
-          h(
-            Btn,
-            {
-              kind: "solid-danger",
-              disabled: repairBusy || patchBusy || uninstallBusy,
-              onClick: () => setAskUninstall(true)
-            },
-            uninstallBusy ? t("btn.uninstall.busy") : t("btn.uninstall")
           ),
           h(
             "button",
@@ -15884,22 +16615,20 @@ function PurgifySection({
           )
         )
       ),
-      !located ? h(
-        "p",
-        { className: "dshpp-status-note" },
-        sealedReady ? t("panel.sealed") : t("metric.unlocated")
-      ) : null,
+      s?.ok && sealedReady ? h("p", { className: "dshpp-status-note" }, t("panel.sealed")) : null,
       limited && h(
         "p",
         {
           className: "dshpp-status-note",
           role: incomplete ? "alert" : "status"
         },
-        s.pause_error || t(
-          incomplete ? "pause.incomplete" : s.pause_restart_required ? "pause.requested" : s.resume_restart_required ? "pause.resume" : "pause.stopped"
+        s.pause_error || hostText(
+          t,
+          incomplete ? "pause.incomplete" : s.pause_restart_required ? "pause.requested" : s.resume_restart_required ? "pause.resume" : "pause.stopped",
+          s.surface
         )
       ),
-      !(limited && ["pause", "resume"].includes(notice.source)) && noticeNode(notice),
+      !adminNotice && !(limited && ["pause", "resume"].includes(notice.source)) && noticeNode(notice),
       (s?.runtime_issue || repair) && h(
         "section",
         {
@@ -15986,18 +16715,27 @@ function PurgifySection({
           )
         )
       ),
-      !limited && scoped && h(
+      page === "status" && h(
         "div",
-        { className: "dshpp-scope-info", role: "status" },
+        { className: "dshpp-snapshot" },
+        !limited && s?.ok && h(ScopeSummary, { state: s, active }),
+        h(CopyDiagnostics, { state: s, versions: displayVersions })
+      ),
+      !limited && scoped && h(
+        "details",
+        {
+          className: "dshpp-fold dshpp-shared",
+          open: !!(s.shared_patch_error || s.shared_patch_detected || s.preset_restart_required || s.preset_mode === "invalid" || s.session_log_exclusion === false)
+        },
         h(
-          "strong",
+          "summary",
           null,
-          s.preset_mode === "invalid" ? t("panel.invalidScope") : t("panel.selected", { n: s.preset_count })
+          s.preset_mode === "invalid" ? t("panel.invalidScope") : t("overview.isolation")
         ),
         h(
           "p",
           null,
-          s.shared_patch_error || (s.shared_patch_detected ? t("panel.legacy") : s.preset_restart_required ? t("panel.restart") : t("panel.native"))
+          s.shared_patch_error || (s.shared_patch_detected ? t("panel.legacy") : s.preset_restart_required ? hostText(t, "panel.restart", s.surface) : hostText(t, "panel.native", s.surface))
         ),
         h(
           "p",
@@ -16013,10 +16751,12 @@ function PurgifySection({
         )
       ),
       !limited && !scoped && h(PatchHealth, { state: s }),
-      readSettings && !scoped && h(PatchGroupSwitches, { state: s, onSaved: refreshStatus }),
       !limited && h(
         "details",
-        { className: "dshpp-fold dshpp-patch-details" },
+        {
+          className: "dshpp-fold dshpp-patch-details",
+          open: !scoped && !!counts?.issues
+        },
         h(
           "summary",
           { className: "dshpp-fold-t" },
@@ -16024,16 +16764,60 @@ function PurgifySection({
           h(
             "span",
             { className: "dshpp-fold-n" },
-            !s ? t("detail.reading") : s.ok === false ? t("detail.unknown") : s.ai_base ? counts ? `${counts.applied} / ${counts.denom}` : t("evidence." + evidence.kind) : t("detail.unlocated")
+            !s ? t("detail.reading") : s.ok === false ? t("detail.unknown") : scoped ? t("overview.diskOnly") : s.ai_base ? counts ? `${counts.applied} / ${counts.denom}` : t("evidence." + evidence.kind) : t("detail.unlocated")
           )
         ),
-        h(PatchGroups, { state: s })
+        h(PatchGroups, {
+          state: s,
+          key: !scoped && counts?.issues ? "issues" : "normal",
+          focusIssues: !scoped
+        })
       ),
-      !limited && !scoped && h(PatchApplySteps, null),
       page === "status" && !limited && h(
-        CompactionGuardSection,
-        { active },
-        readSettings && !scoped && h(HooksDenySection, { onSaved: refreshStatus })
+        "div",
+        {
+          className: "dshpp-options" + (readSettings && !scoped ? " is-pair" : "")
+        },
+        readSettings && !scoped && h(PatchGroupSwitches, { state: s, onSaved: refreshStatus }),
+        h(
+          CompactionGuardSection,
+          { active, namespace: s?.draft_namespace ?? null },
+          readSettings && !scoped && h(HooksDenySection, { onSaved: refreshStatus })
+        )
+      ),
+      page === "status" && h(
+        "details",
+        {
+          className: "dshpp-fold dshpp-admin",
+          onToggle: (e) => setAdminOpen(e.currentTarget.open)
+        },
+        h("summary", null, t("overview.advanced")),
+        h(
+          "div",
+          { className: "dshpp-admin-actions" },
+          !limited && h(
+            Btn,
+            {
+              kind: "danger",
+              disabled: !s?.ok || repairBusy || patchBusy || uninstallBusy,
+              onClick: () => doAction("revert", "action.revert")
+            },
+            pendingAction === "revert" ? t("btn.apply.busy") : t("btn.revert")
+          ),
+          h(
+            Btn,
+            {
+              kind: "solid-danger",
+              disabled: !s?.ok || repairBusy || patchBusy || uninstallBusy,
+              onClick: () => setAskUninstall(true)
+            },
+            uninstallBusy ? t("btn.uninstall.busy") : t("btn.uninstall")
+          )
+        ),
+        adminNotice && noticeNode(notice),
+        h("p", { className: "dshpp-hint" }, t("overview.adminHint")),
+        !limited && !scoped && h(PatchApplySteps, { surface: s?.surface }),
+        !limited && !scoped && h("p", { className: "dshpp-hint" }, t("apply.hint"))
       ),
       askUninstall ? h(
         "div",
@@ -16075,18 +16859,6 @@ function PurgifySection({
           )
         )
       ) : null,
-      !scoped && !limited && h(
-        "p",
-        {
-          className: "dshpp-hint",
-          style: {
-            margin: "8px 0 0",
-            color: "var(--dshpp-mute)",
-            fontSize: 12
-          }
-        },
-        t("apply.hint")
-      ),
       s?.ok === true && !s.ai_base ? h(
         "p",
         {
@@ -16249,9 +17021,9 @@ function ruleLabel(r) {
   if (r.name !== r.id) return r.name + " (" + r.id + ")";
   return r.id;
 }
-function RulesSection() {
+function RulesSection({ namespace } = {}) {
   const t = useT();
-  const cwd = useCurrentCwd();
+  const cwd = useCurrentCwd(namespace);
   const statusTicket = useRef(0);
   const tRef = useRef(t);
   tRef.current = t;
@@ -16509,7 +17281,7 @@ function RulesSection() {
               let cwd2 = cwdValue;
               if (!cwd2) {
                 try {
-                  cwd2 = clientCurrentCwd();
+                  cwd2 = clientCurrentCwd(namespace);
                 } catch {
                 }
               }
@@ -17111,21 +17883,41 @@ function useText() {
 function StatusExtras({ status = null, onStatus = () => {
 } }) {
   const [check, setCheck] = useState(null);
+  const checkRequest = useRef(0);
+  const readCheck = async () => {
+    const id = ++checkRequest.current;
+    try {
+      const result = await apiJson("/dsh-purge/selfcheck");
+      if (!Array.isArray(result?.layers) || !result.layers.length || result.layers.some(
+        (layer) => typeof layer?.title !== "string" || typeof layer.ok !== "boolean" || layer.pending != null && !Array.isArray(layer.pending)
+      ))
+        throw Error(result?.error || translate("overview.checkFailed"));
+      if (id === checkRequest.current) setCheck(result);
+    } catch (error) {
+      if (id === checkRequest.current) setCheck({ readError: error.message });
+    }
+  };
   const [boost, setBoost] = useState(null);
   const [rescue, setRescue] = useState(null);
   const [thinkingOff, setThinkingOff] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const load = () => Promise.all([
-    apiJson("/dsh-purge/selfcheck").then(setCheck).catch(() => setCheck(null)),
+  const patchStates = JSON.stringify(status?.patch_status);
+  useEffect(() => {
+    readCheck();
+    return () => {
+      checkRequest.current++;
+    };
+  }, [patchStates]);
+  useEffect(() => {
     apiJson("/dsh-purge/boost").then((r) => {
       setBoost(!!r.enabled);
       setRescue(r.refusalRetryEffort === "off");
       setThinkingOff(r.thinkingEffort === "off");
-    }).catch(() => setBoost(null))
-  ]);
-  useEffect(() => {
-    load();
+    }).catch((e) => {
+      setBoost(null);
+      setNotice(e.message);
+    });
   }, []);
   async function toggle() {
     try {
@@ -17145,24 +17937,24 @@ function StatusExtras({ status = null, onStatus = () => {
   async function rerun() {
     setBusy(true);
     try {
-      setCheck(await apiJson("/dsh-purge/selfcheck"));
-      onStatus(await apiJson("/dsh-purge/status"));
+      await readCheck();
+      onStatus();
     } catch (e) {
       setNotice(e.message);
     } finally {
       setBusy(false);
     }
   }
-  async function switchSetting(field) {
+  async function switchSetting(field2) {
     try {
       const r = await apiJson("/dsh-purge/boost", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          [field]: !(field === "rescue" ? rescue : thinkingOff)
+          [field2]: !(field2 === "rescue" ? rescue : thinkingOff)
         })
       });
-      if (field === "rescue") {
+      if (field2 === "rescue") {
         setRescue(r.refusalRetryEffort === "off");
         setNotice(
           r.refusalRetryEffort === "off" ? translate("maint.rescueOn") : translate("maint.rescueOff")
@@ -17178,9 +17970,12 @@ function StatusExtras({ status = null, onStatus = () => {
     }
   }
   const layers = check && Array.isArray(check.layers) ? check.layers : [];
+  const permissionDiff = (layer) => layer.kind === "config" && layer.state === "broken" && layer.detail?.scope === "profile-default" && !layer.detail.error;
+  const permission = layers.find(permissionDiff);
   const failed = layers.filter(
-    (l) => l.state === "broken" || !l.state && !l.ok
+    (l) => !permissionDiff(l) && (l.state === "broken" || !l.state && !l.ok)
   );
+  const warning = (layer) => permissionDiff(layer) || ["pending", "inferred", "unknown"].includes(layer.state);
   const pendingLayers = layers.filter((l) => l.state === "pending");
   const uncertain = layers.filter(
     (l) => ["inferred", "unknown"].includes(l.state)
@@ -17190,6 +17985,20 @@ function StatusExtras({ status = null, onStatus = () => {
     0
   );
   const total = layers.filter((layer) => layer.applicable !== false).length;
+  const unconfirmed = check && (check.ok === false || !total || check.state && check.state !== "ok");
+  function verdict() {
+    if (!check) return translate("maint.checking");
+    if (check.readError) return translate("overview.checkFailed");
+    if (failed.length) return translate("maint.failedLayers", { n: failed.length });
+    if (permission) return translate("maint.permissionDifference");
+    if (pendingPatches) return translate("maint.pendingCount", { n: pendingPatches });
+    if (pendingLayers.length)
+      return translate("maint.pendingLayers", { n: pendingLayers.length });
+    if (uncertain.length) return translate("maint.uncertain", { n: uncertain.length });
+    if (unconfirmed) return translate("maint.unverified");
+    return translate("maint.all", { n: total });
+  }
+  const checkSummary = verdict();
   const evidence = status?.runtime_evidence;
   const evidenceRows = evidence ? [
     [
@@ -17198,11 +18007,11 @@ function StatusExtras({ status = null, onStatus = () => {
     ],
     [
       translate("maint.record"),
-      evidence.applied ? `${evidence.applied.version || translate("maint.unknown")} \xB7 ${evidence.applied.phase === "boot-verified" ? translate("maint.verified") : evidence.applied.phase === "pending-reload" ? translate("maint.awaitRestart") : translate("maint.legacy")}` : translate("maint.none")
+      evidence.applied ? `${evidence.applied.version || translate("maint.unknown")} \xB7 ${evidence.applied.phase === "boot-verified" ? translate("maint.verified") : evidence.applied.phase === "pending-reload" ? translate("maint.awaitRestart") : evidence.applied.phase === "stamp-renewed" ? translate("maint.stampRenewed") : translate("maint.legacy")}` : translate("maint.none")
     ],
     [
       translate("maint.evidence"),
-      evidence.host_patches?.state === "loaded_observed" ? translate("maint.checked") : evidence.host_patches?.state === "pending_reload" ? translate("maint.written") : evidence.host_patches?.state === "stale_record" ? translate("maint.previous") : evidence.host_patches?.state === "version_mismatch" ? translate("maint.different") : evidence.host_patches?.state === "unconfirmed_after_reload" ? translate("maint.pending") : evidence.host_patches?.state === "legacy_unverified" ? translate("maint.previousWrite") : translate("maint.notApplied")
+      evidence.host_patches?.state === "loaded_observed" ? translate("maint.checked") : evidence.host_patches?.state === "pending_reload" ? translate("maint.written") : evidence.host_patches?.state === "stale_record" ? translate("maint.previous") : evidence.host_patches?.state === "version_mismatch" ? translate("maint.different") : evidence.host_patches?.state === "stamp_renewed" ? translate("maint.stampRenewedNote") : evidence.host_patches?.state === "unconfirmed_after_reload" ? translate("maint.pending") : evidence.host_patches?.state === "legacy_unverified" ? translate("maint.previousWrite") : translate("maint.notApplied")
     ],
     [
       translate("maint.probeResult"),
@@ -17210,8 +18019,20 @@ function StatusExtras({ status = null, onStatus = () => {
     ]
   ] : [];
   return h(
-    "section",
-    { className: "dshpp-card", "aria-label": translate("maint.layerStatus") },
+    "details",
+    {
+      className: "dshpp-fold dshpp-tools",
+      open: !!(check?.readError || failed.length),
+      "aria-label": translate("maint.layerStatus")
+    },
+    h(
+      "summary",
+      null,
+      translate("overview.diagnostics"),
+      h("b", null, translate("maint.checkTitle"), " \xB7 ", checkSummary)
+    ),
+    check?.readError && h("p", { role: "alert" }, check.readError),
+    permission && h("p", { className: "dshpp-hint" }, translate("maint.permissionHint")),
     h(
       "div",
       { className: "dshpp-line" },
@@ -17219,14 +18040,10 @@ function StatusExtras({ status = null, onStatus = () => {
         "span",
         { className: "dshpp-line-main" },
         h("i", {
-          className: "dshpp-dot " + (check ? failed.length ? "is-bad" : pendingLayers.length || uncertain.length ? "is-warn" : "is-ok" : "")
+          className: "dshpp-dot " + (check ? check.readError || failed.length ? "is-bad" : pendingLayers.length || uncertain.length || permission || unconfirmed ? "is-warn" : "is-ok" : "")
         }),
         translate("maint.checkTitle"),
-        h(
-          "b",
-          null,
-          check ? failed.length ? translate("maint.failedLayers", { n: failed.length }) : pendingLayers.length ? translate("maint.pendingCount", { n: pendingPatches }) : uncertain.length ? translate("maint.uncertain", { n: uncertain.length }) : translate("maint.all", { n: total }) : translate("maint.checking")
-        )
+        h("b", null, checkSummary)
       ),
       h(
         "details",
@@ -17240,22 +18057,26 @@ function StatusExtras({ status = null, onStatus = () => {
               "div",
               {
                 key: layer.title,
-                className: "dshpp-check" + (["pending", "inferred", "unknown"].includes(layer.state) ? " is-warn" : layer.ok ? "" : " is-bad")
+                className: "dshpp-check" + (warning(layer) ? " is-warn" : layer.ok ? "" : " is-bad")
               },
               h("i", {
-                className: "dshpp-dot " + (["pending", "inferred", "unknown"].includes(layer.state) ? "is-warn" : layer.ok ? "is-ok" : "is-bad")
+                className: "dshpp-dot " + (warning(layer) ? "is-warn" : layer.ok ? "is-ok" : "is-bad")
               }),
               h("span", { className: "dshpp-check-name" }, layer.title),
               h(
                 "span",
                 { className: "dshpp-check-val" },
-                layer.applicable === false ? translate("maint.na") : layer.state === "pending" ? translate("maint.pendingIds", {
-                  ids: (layer.pending || []).join("/#")
-                }) : layer.state === "inferred" ? translate("maint.inferred") : layer.state === "unknown" ? translate("maint.unverified") : `${layer.applied}/${layer.required ?? layer.total}`
+                layer.applicable === false ? translate("maint.na") : permissionDiff(layer) ? translate("maint.permissionDifference") : layer.state === "pending" ? layer.pending?.length ? translate("maint.pendingIds", {
+                  ids: layer.pending.join("/#")
+                }) : translate("health.pending") : layer.state === "inferred" ? translate("maint.inferred") : layer.state === "unknown" ? translate("maint.unverified") : `${layer.applied}/${layer.required ?? layer.total}`
               ),
               layer.note ? h(HelpTip, { title: layer.title }, layer.note) : null
             )
-          ) : h("div", { className: "dshpp-muted" }, translate("maint.checking"))
+          ) : h(
+            "div",
+            { className: "dshpp-muted" },
+            translate(check?.readError ? "overview.checkFailed" : "maint.checking")
+          )
         )
       ),
       h(
@@ -17278,7 +18099,7 @@ function StatusExtras({ status = null, onStatus = () => {
                 body: "{}"
               });
               setNotice(r.message || "");
-              onStatus(await apiJson("/dsh-purge/status"));
+              onStatus();
             } catch (e) {
               setNotice(e.message);
             } finally {
@@ -17712,10 +18533,15 @@ function UpdateChannelDialog({ value, onClose, onSaved }) {
   );
 }
 var preferenceListeners = /* @__PURE__ */ new Set();
-function publishPreferences(next) {
-  for (const receive of preferenceListeners) receive(next);
-}
-function CommunityMaintenance({ localVersion = "" } = {}) {
+function CommunityMaintenance({
+  namespace,
+  surface,
+  onRefresh,
+  onCheck
+} = {}) {
+  const publishPreferences = (next) => {
+    for (const receive of preferenceListeners) receive(next, namespace);
+  };
   const [value, setValue] = useState(null), [notice, setNotice] = useState(""), [busy, setBusy] = useState(false), [selected, setSelected] = useState(""), [releases, setReleases] = useState(null), [release, setRelease] = useState("");
   const [listState, setListState] = useState("loading"), [listError, setListError] = useState("");
   const [channelOpen, setChannelOpen] = useState(false);
@@ -17747,7 +18573,8 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
   }, []);
   useEffect(() => {
     mounted.current = true;
-    const receive = (next) => {
+    const receive = (next, owner) => {
+      if (owner !== namespace) return;
       latestSave.current = next;
       setValue(
         (current) => current && { ...current, update_preferences: next }
@@ -17760,12 +18587,15 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
       mounted.current = false;
       generation.current++;
     };
-  }, [load]);
+  }, [load, namespace]);
   async function run(op) {
     if (running.current) return;
-    if (op === "rollback" && !window.confirm(translate("maint.confirmRollback")))
-      return;
-    if (op === "update" && !window.confirm(translate("maint.confirmInstall"))) return;
+    if (op === "rollback" || op === "update") {
+      const key = op === "rollback" ? "maint.confirmRollback" : "maint.confirmInstall";
+      const message = hostText(translate, key, surface);
+      const recovery = surface === "web" ? "\n\n" + translate("maint.webRestart") : "";
+      if (!window.confirm(message + recovery)) return;
+    }
     running.current = true;
     setBusy(true);
     setNotice(translate("maint.busy"));
@@ -17779,6 +18609,9 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
       if (!mounted.current) return;
       if (op === "check") {
         if (!Array.isArray(r.versions)) throw new Error(translate("maint.badRelease"));
+        onCheck?.(
+          r.error || r.degraded || r.stale || typeof r.hasUpdate !== "boolean" ? null : r
+        );
         setReleases(r.versions.filter((v) => v.asset));
         setRelease(r.versions.find((v) => v.asset)?.ref || "");
         setNotice(
@@ -17788,27 +18621,29 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
         setNotice(maintenanceNotice(op, r));
       }
     } catch (e) {
-      if (mounted.current)
+      if (mounted.current) {
+        if (op === "check") onCheck?.(null);
         setNotice(e.message === "timeout" ? translate("maint.timeout") : e.message);
+      }
     } finally {
       if (op !== "check" && mounted.current) await load();
+      if (mounted.current && ["update", "rollback"].includes(op)) onRefresh?.();
       running.current = false;
       if (mounted.current) setBusy(false);
     }
   }
   return h(
-    "section",
-    { className: "dshpp-panel", "aria-label": translate("maint.title") },
+    "details",
+    {
+      className: "dshpp-fold dshpp-tools",
+      "aria-label": translate("maint.title"),
+      open: !!(listState === "error" || value?.update_status?.installError || value?.update_status?.error || value?.update_status?.reconciliationError)
+    },
     h(
-      "div",
-      { className: "dshpp-maint-head" },
-      h("h3", null, translate("maint.heading")),
-      localVersion ? h(
-        "span",
-        { className: "dshpp-maint-ver" },
-        translate("maint.local") + localVersion,
-        h("b", null, translate("maint.current"))
-      ) : null
+      "summary",
+      null,
+      translate("overview.maintenance"),
+      listState === "ready" && h("b", null, translate("overview.backupCount", { n: value.backups.length }))
     ),
     // Channel status summary: whether an update proxy is configured and whether a
     // token is set (the token plaintext is never echoed back).
@@ -18010,7 +18845,7 @@ function StatusStrip({ info }) {
         diagnosticText(compat.message) || t("page.compatHint")
       )
     ),
-    h(
+    !info?.runtime_only && !info?.paused && !info?.resume_restart_required && h(
       "span",
       { className: "dshpp-strip-item" },
       t("page.written"),
@@ -18022,11 +18857,11 @@ function StatusStrip({ info }) {
       ),
       h(HelpTip, { title: t("page.hostPatches") }, t("page.writtenHint"))
     ),
-    h(
+    info?.versions ? h(VersionSummary, { info }) : info?.plugin_version && h(
       "span",
       { className: "dshpp-strip-item" },
-      t("page.plugin"),
-      h("b", null, info?.plugin_version || "1.8.29")
+      t("overview.loaded"),
+      h("b", null, info.plugin_version)
     )
   );
 }
@@ -18097,7 +18932,7 @@ function LayoutNotice({ info }) {
   const failure = info.asar_handoff?.error;
   const detail = info.asar_handoff?.detail ? t("page.detail") + info.asar_handoff.detail + (failure?.win32_code != null ? t("page.windowsError", { code: failure.win32_code }) : "") : "";
   const layout = info.host_layout;
-  if (info.ok !== false && info.surface === "web" && layout?.disk?.surface === "web" && layout.state === "unknown_runtime" && layout.process?.entry_layout === "unknown" && layout.process.matches_target === null && layout.disk.archive_exists === null && layout.disk.unpacked_exists === null && !info.desktop_exe && !info.desktop_install && !sealed && !layout.errors?.length && info.asar_handoff?.phase === "unknown_target" && !info.asar_handoff.error && !info.asar_handoff.detail) {
+  if (phase === "unknown_target" && plainWebLayout(info)) {
     return h(
       "details",
       { className: "dshpp-layout-details" },
@@ -18150,11 +18985,11 @@ function VersionNotice({ info }) {
     );
   }
   const backend = info?.plugin_version;
-  if (!backend || backend === "1.8.29") return null;
+  if (!backend || backend === "1.9.5") return null;
   return h(
     "p",
     { className: "dshpp-warn", role: "status" },
-    t("page.mismatch", { backend, panel: "1.8.29" })
+    t("page.mismatch", { backend, panel: "1.9.5" })
   );
 }
 function PurgePage() {
@@ -18162,6 +18997,29 @@ function PurgePage() {
   const [tab, setTab] = useState("status");
   const [visited, setVisited] = useState({ status: true });
   const [info, setInfo] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [lastCheck, setLastCheck] = useState(null);
+  const installed = info?.versions?.installed;
+  const manual = installed && lastCheck && lastCheck.owner === info?.draft_namespace && installed === lastCheck.installed && lastCheck.previousCheck === info.versions.checkedAt;
+  const header = manual ? {
+    ...info,
+    versions: {
+      ...info.versions,
+      available: lastCheck.available,
+      error: lastCheck.available === void 0 ? "check" : void 0
+    }
+  } : info;
+  function recordCheck(result) {
+    const remote = result?.remoteVersion;
+    const available = !result || !remote && result.hasUpdate ? void 0 : listedVersionNewer(remote, installed) ? remote : "";
+    setLastCheck({
+      owner: info.draft_namespace,
+      installed,
+      previousCheck: info.versions?.checkedAt,
+      available
+    });
+  }
+  const refresh = useCallback(() => setRefreshKey((key) => key + 1), []);
   const limited = info?.paused || info?.resume_restart_required;
   const select = (id) => {
     setTab(id);
@@ -18196,7 +19054,7 @@ function PurgePage() {
           true ? h(
             "span",
             { className: "dshpp-page-ver" },
-            t("page.community") + "1.8.29"
+            t("page.community") + (tab === "status" && info?.plugin_version ? "" : "1.9.5")
           ) : null
         )
       )
@@ -18228,15 +19086,27 @@ function PurgePage() {
       h(
         "div",
         { hidden: tab !== "status", className: "dshpp-sec" },
-        !limited && !info?.runtime_only && h(StatusStrip, { info }),
+        h(StatusStrip, { info: header }),
         h(PurgifySection, {
           page: "status",
           community: true,
           active: tab === "status",
-          onStatus: mergeInfo
+          onStatus: mergeInfo,
+          displayVersions: manual ? header.versions : void 0,
+          refreshKey
         }),
-        info?.ok && !limited && !info?.runtime_only && h(StatusExtras, { status: info, onStatus: mergeInfo }),
-        info?.ok && !limited && h(CommunityMaintenance, { localVersion: info?.plugin_version || "" })
+        info?.ok && !limited && !info?.runtime_only && h(StatusExtras, {
+          key: info.draft_namespace,
+          status: info,
+          onStatus: refresh
+        }),
+        info?.ok && !limited && h(CommunityMaintenance, {
+          key: info.draft_namespace,
+          namespace: info.draft_namespace,
+          surface: info.surface,
+          onRefresh: refresh,
+          onCheck: recordCheck
+        })
       ),
       !limited && visited.presets && h(
         "div",
@@ -18249,13 +19119,15 @@ function PurgePage() {
       h(
         "div",
         { hidden: tab !== "prompt", className: "dshpp-sec" },
-        visited.prompt ? h(PurgifySection, { page: "prompt" }) : null,
+        visited.prompt ? h(PurgifySection, { page: "prompt", community: true }) : null,
         visited.prompt ? h(InjectSettings) : null
       ),
       h(
         "div",
         { hidden: tab !== "rules", className: "dshpp-sec" },
-        visited.rules ? h(RulesSection) : null
+        visited.rules ? h(RulesSection, {
+          namespace: true ? info?.draft_namespace : void 0
+        }) : null
       ),
       h(
         "div",
@@ -18265,7 +19137,7 @@ function PurgePage() {
       h(
         "div",
         { hidden: tab !== "more", className: "dshpp-sec" },
-        visited.more ? h(PurgifySection, { page: "more" }) : null
+        visited.more ? h(PurgifySection, { page: "more", community: true }) : null
       ),
       tab === "drill" ? h(
         "div",
@@ -18301,23 +19173,39 @@ function PurgePage() {
 var sidebar_glyph_default = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAIUUlEQVR42t1baWxVRRT+3uOxtNUWpAWLIkrFBRAlSsRYd0KVRUJ/uIQqVuqCUaNxQYMmRoQQYzRxCQTcFVSIwahEJURFRDEhGkVEDOK+YK0NINTSls8/303Gce599953b1s6yeTe9+bOnHO+OXPOLGcyJNFFqReAwQB2AujoKiaynUyvH4BxAGYD2ADgFz1n6/9+nQ1AJmUNyEio0QCuAlAHoDTg+90AXgLwLIBNANpTR4BkGnkgyVqSq0m28L9pD8nFJKeSPEbPxfrfTNenxNt/clIN9SJZRfIWkq/z/2mHhDyWZLFPG8UCrYVkG8mGAHrZ7gCAJ/TtJLc6hP6G5F0SOheyzQGq20yyvw/N50luIXmb6Bd1JgBFJM8Q8S0OobeRvJvkCDEbtf1HSXaQXO5TXuug2SztOjMOGPk+yEg1x/uMU5J8h+QlJMtjCN3PeK+U6pPkKMe3OZI/CqBPSb7p4GUPycdJni87FBuAw0hWy4i1WkSa9P9lYYlYgA4heQHJZeq9V0mOU3sdJL/3AfJy0f/VAK6C5DQJ3ewAZBHJsyRPaAAyJDc51OwRksNjqFkfkieTnENyA91pGskn9D49wDaQZH3A8PQM8a9W+5skVygABssS75Xajy9A6PkOZprU++eI4UEkT1XZdpK9He3Nl3b8HtKg9pOtWiQ5WiRXKACGGMyWRBC6jOQEkvPEqJl+JHkfyRMdAvYi+bO+u8fRbn/DNlwU4EZducTgYUgcAMry+OIyMbXSodbrSF5BcqRPr3q5Wt+3yZDa5Q+rfJ48DEmuEN2yPHOCskIBKHWUDyV5kyyxndZL6MF+Y85hb1ZLvec5yk9Sux0C8gVDG7z0qfgZ6qhfmjQAx1vEW0k+RfJs9V4moq04zmhrmAOcNRJ4ndHTJaq3xOGhTkgbgAliaIuMXEmBU9H71LtrHeCNNfg4KWCMT5TNaRN/kQCIuhxuBZADsB/A5wD2FrAOGwBgrpbkcwCYy9I+AFYDOADgIQCbfdrYC2ANgN/EV2va+wEZo16hewm3iumdDgFrAVQKgIUhZMha/HXbDREv5QBcqfc7pVFe6g3gYb0/DqCpJ+0IeWkSgGFS3ZetsnvV+z8AuL2nbYnZPfyK1fslAuCAdpLO7YkAHAmgSttdDziMWi2Av7VhuhbACwDO0rDpEQDU6vkPgMsBFFvlqwAcDuBBAH9qH/EDAF8DmJI0EF0BwAoA3wA4BMBj2hm+zgKiRa5xKIAG/VcF4A0An+XZWO32APwEYCSAGgBfAugPYLHcYYPF0z8AngJwhDRgt3aYyw92L9ChCcxYADcA+FYasRTARzKUZmrWxKkUwAIAOw52ALzUDmARgDE6D9gH4HR5A5PHjTKK3wG4vyfMA+y0D8DrsgNvA9hllN0hgABgepzp7sEAQBZAvfz/M8a6YJwxFb5G64/U3SDFCHzK0khHAZio9/f0HCj3BwDLATwd5qAralnWZ56eDZjDp5FmC/T18v0A8KJmgzsBXB/QKWH56xUWgD/kp+Eg+lcKQycH4Gq1uVg91QDgQpWfDGBPSE3+y/r/gHHoui8sAK0Atuu9r1X2tVGPCU6NvYnNmxJ4qX7PlAbkU/usxR8s/jc6wAnVk2f6fF+e4Fn+dG2ArNTvd9Rz6zQMECLmoNxHHo//tqheoMhHA9o0FR0kv5xEmmCsAear3d0ALg057geLny8cgnr8F0cFYLWeMxwTlw/F2KgEhD9aewP7Retm/X96CNX30ijx85YjoGKGJU9oAL5So65FxyeqV5MAAJcZvTxZz3sMIxwm1Ygfl5Clav+rqBEildpJ3eXYGR6ondzGPAce+XJfHVt1aEe3jeS7EWIJIPqNaqPCsSO8S3JU+rXhpwGNWrWVAqh2uML3ZHgmFND7lRqb7coHNO7bI9qPcvHzp1VWLf5/kjyRhkA7gOfE1CyH23lS7zcWAMBcPffLkp8XxKhP8ug/6XDLs8T/c4GgBqjXSCPo4FDH6at3AFoVU/2bjJOduTHaqFLd361AC4hfL5hjZNwIkd6GkFMc5fXGQWVU5quNo7VNEce9l1cExAtMUdnOfHYqH5FZMjDbHEz2FQGSHB2R+TnGkdWAGMKPNgTs6wil2Sa+6wuNERqkhkhysg9AQYENfnm8zhfHxhC+t+hR9O3yycbQLUoiSmyJXNR2R+xO1ginWRkjXiiO+1xphL1kHcEW28XvkqTC5IZYsTx2ebkMGknWpRzZWWeE2biCKablOw2OGyc43zBarqCJiQbhupSFp+i5Qmk8r3J/0oGSfYxxtzBEEGNdisLX+nzzmso/jjK8ojAxJkQgswnCjISEnxFC+IuNb8akGSq70CA0IgQIy31ifsPk/qqfT/gqY86/MO1Y4axUzLMHfrPAGsMw7iU5KSKdSarnGbwan++GG0FTy+JEkcfpmQpDuDYx4TeHWGdpw7EBTGZVvtwKtRsUQvgmkod0Zrh8WBAystiNhlAbSJ5mzCxz+m2G0TaqXiak8BVdcV/ABKElwCZ4i6eZxvckuVmRoZutMNqZjsWNmUcYt1AKEj6JGyMVllDXhYjhrTfWEDTm9PV5BIfaZ1LCJ3VlpoLk+wZjq0IscIrU04/qWRTiJskqg8b7SQif5J2hLMkFVgTp1JjLXHtlN9WKCF3QXe4MufIpxoyRuks0OQYQOdXbasUhn9Jdb43Z+wQN1hjfKt+eCyH4JMd9pFlJ9nraAHj5CC1JbSBqHEDk9L8t+FK10+3vDQblI409BfMe4V0kj9Jzh+URFqjeQXNxMkw+VEOj2efeUBPJawu9B9idATBdYL1xTeZn/S7qAl5SvzwdlIoVBdLkd3bfGelfIQ46gMinIh4AAAAASUVORK5CYII=";
 
 // src/state/preset-menu.js
+var bindings = /* @__PURE__ */ new WeakMap();
+function field(root, suffix) {
+  const element = root.querySelector(`[class*="${suffix}"]`);
+  const token = element && [...element.classList].find((x) => x.endsWith(suffix));
+  if (token && token.length > suffix.length)
+    return { element, prefix: token.slice(0, -suffix.length) };
+}
 function bindPresetMenu(doc, listPresets) {
   let turn = 0;
   let cleanup = () => {
   };
+  function cancel() {
+    turn++;
+    cleanup();
+  }
+  const owners = bindings.get(doc) ?? /* @__PURE__ */ new Set();
+  for (const reset of owners) reset();
+  owners.add(cancel);
+  bindings.set(doc, owners);
   function open(event) {
+    if (owners.size !== 1) return;
     const trigger = event.target.closest?.('button[aria-haspopup="menu"]');
-    const label = trigger?.querySelector('[class$="_seatLabel"]');
-    if (!label || trigger.getAttribute("aria-expanded") !== "false") return;
-    const prefix = [...label.classList].find((x) => x.endsWith("_seatLabel"))?.slice(0, -"_seatLabel".length);
-    if (!prefix || !trigger.classList.contains(prefix + "_seat")) return;
+    if (trigger?.getAttribute("aria-expanded") !== "false") return;
+    const seat = field(trigger, "_seatLabel");
+    if (!seat || !trigger.classList.contains(seat.prefix + "_seat")) return;
+    const previous = new Set(doc.querySelectorAll('[role="menu"]'));
     const revision = ++turn;
     cleanup();
+    const active = () => revision === turn && trigger.isConnected && trigger.getAttribute("aria-expanded") === "true";
     doc.defaultView.setTimeout(async () => {
-      if (revision !== turn || trigger.getAttribute("aria-expanded") !== "true")
-        return;
+      if (!active()) return;
       const menus = [...doc.querySelectorAll('[role="menu"]')].filter(
-        (menu2) => menu2.getElementsByClassName(prefix + "_itemName").length
+        (menu2) => !previous.has(menu2) && field(menu2, "_itemName")
       );
       if (menus.length !== 1) return;
       const menu = menus[0];
@@ -18327,8 +19215,7 @@ function bindPresetMenu(doc, listPresets) {
       } catch {
         return;
       }
-      if (!Array.isArray(rows) || revision !== turn || !menu.isConnected || trigger.getAttribute("aria-expanded") !== "true")
-        return;
+      if (!Array.isArray(rows) || !active() || !menu.isConnected) return;
       const hidden = /* @__PURE__ */ new Set();
       function restore(button) {
         button.disabled = false;
@@ -18338,12 +19225,18 @@ function bindPresetMenu(doc, listPresets) {
       function reconcile() {
         const rendered = /* @__PURE__ */ new Map();
         for (const button of menu.querySelectorAll('button[role="menuitem"]')) {
-          const name2 = button.getElementsByClassName(prefix + "_itemName")[0]?.textContent;
+          if (button.closest('[role="menu"]') !== menu) continue;
+          const title = field(button, "_itemName");
+          if (!title || button.getAttribute("aria-disabled") === "true")
+            continue;
+          const name2 = title.element.textContent;
           const description = button.getElementsByClassName(
-            prefix + "_itemDesc"
+            title.prefix + "_itemDesc"
           )[0]?.textContent;
+          if (!name2 || !description || button.disabled && !hidden.has(button))
+            continue;
           const matches = rows.filter(
-            (row) => row.name === name2 && row.description === description
+            (row) => row?.name === name2 && row.description === description
           );
           if (matches.length === 1) rendered.set(button, matches[0]);
         }
@@ -18353,7 +19246,7 @@ function bindPresetMenu(doc, listPresets) {
             row.id
           )?.[1];
           const marker = "\uFF08\u5386\u53F2\u517C\u5BB9 \xB7 " + suffix + "\uFF09";
-          if (!suffix || !row.name?.endsWith(marker) || row.broken !== void 0 || row.isDefault || row.name === label.textContent || button.contains(doc.activeElement) || button.disabled && !hidden.has(button))
+          if (!suffix || !row.name?.endsWith(marker) || row.broken !== void 0 || row.isDefault || row.name === seat.element.textContent || button.contains(doc.activeElement))
             continue;
           const canonical = row.name.slice(0, -marker.length);
           if (canonical.endsWith(" \xB7 \u5B50\u4EFB\u52A1") && [...rendered.values()].some(
@@ -18363,21 +19256,22 @@ function bindPresetMenu(doc, listPresets) {
         }
         for (const button of hidden) if (!collapse.has(button)) restore(button);
         for (const button of collapse) {
-          button.disabled = true;
+          if (!button.disabled) button.disabled = true;
           button.setAttribute("data-purge-collapsed-alias", "");
           hidden.add(button);
         }
       }
       reconcile();
       const observer = new doc.defaultView.MutationObserver(() => {
-        if (!menu.isConnected || trigger.getAttribute("aria-expanded") !== "true")
-          cleanup();
+        if (!active() || !menu.isConnected) cleanup();
         else reconcile();
       });
       observer.observe(menu, {
         childList: true,
         subtree: true,
-        characterData: true
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["disabled", "aria-disabled"]
       });
       observer.observe(trigger, {
         attributes: true,
@@ -18394,8 +19288,8 @@ function bindPresetMenu(doc, listPresets) {
   }
   doc.addEventListener("click", open, true);
   return () => {
-    turn++;
-    cleanup();
+    cancel();
+    owners.delete(cancel);
     doc.removeEventListener("click", open, true);
   };
 }
@@ -18422,7 +19316,7 @@ function createRewindDraft(allowed = () => true, namespace = "") {
   const draftKey = DRAFT_KEY + suffix;
   const armKey = ARM_KEY + suffix;
   let seenAt = 0;
-  let host2 = null;
+  let host = null;
   let workspace = null;
   let conversation = null;
   let pendingComposer = { sessionId: "", text: "", at: 0 };
@@ -18435,15 +19329,15 @@ function createRewindDraft(allowed = () => true, namespace = "") {
     }
   }
   function bindRewindHost2(ctx) {
-    host2 = ctx || null;
+    host = ctx || null;
     workspace = ctx && ctx.uiWorkspace || null;
     conversation = ctx && ctx.conversation || null;
   }
   function rewindHost2() {
-    return host2;
+    return host;
   }
   function hostSessions2() {
-    return host2 && host2.sessions || null;
+    return host && host.sessions || null;
   }
   function rewindWorkspace2() {
     return workspace;
@@ -18471,7 +19365,7 @@ function createRewindDraft(allowed = () => true, namespace = "") {
     } catch {
     }
     try {
-      const snap = (sessions?.list || host2?.sessions?.list)?.getSnapshot?.();
+      const snap = (sessions?.list || host?.sessions?.list)?.getSnapshot?.();
       if (typeof snap?.current === "string" && snap.current)
         return snap.current;
     } catch {
@@ -18569,10 +19463,10 @@ function createRewindDraft(allowed = () => true, namespace = "") {
   }
   function conversationFace2() {
     if (conversation) return conversation;
-    if (host2?.conversation) return host2.conversation;
-    if (typeof host2?.get === "function") {
+    if (host?.conversation) return host.conversation;
+    if (typeof host?.get === "function") {
       try {
-        return host2.get("conversation");
+        return host.get("conversation");
       } catch {
         return void 0;
       }
@@ -18589,7 +19483,7 @@ function createRewindDraft(allowed = () => true, namespace = "") {
         } catch {
         }
       }
-      const sessions = host2?.sessions;
+      const sessions = host?.sessions;
       const actx = typeof sessions?.scope === "function" ? sessions.scope(sessionId) : void 0;
       if (typeof input.for === "function" && actx) return input.for(actx);
       return null;
@@ -19647,10 +20541,10 @@ function NoticePage() {
 }
 function DetailSettings({ view } = {}) {
   if (view === "summary")
-    return h("span", null, "Purge \xB7 1.8.29");
+    return h("span", null, "Purge \xB7 1.9.5");
   return h("div", { className: "dshpp-detail-settings" }, h(NoticePage));
 }
-function PanelOverlays({ runtime } = {}) {
+function PanelOverlays({ runtime, namespace } = {}) {
   const st = useDock();
   const compact = useCompactNotice();
   return h(
@@ -19660,7 +20554,7 @@ function PanelOverlays({ runtime } = {}) {
     // This build has no upstream repository, so the welcome notice carries no link.
     compact ? null : h(WelcomeNotice, {}),
     h(EnvAdaptSendGate, { runtime }),
-    h(CompactionGuardNotice),
+    h(CompactionGuardNotice, { namespace }),
     st.authOpen ? h(AuthGate, { pending: st.pending }) : null
   );
 }
@@ -19753,20 +20647,23 @@ function apply(ctx) {
 function installRuntime(ctx, initial) {
   const runtime = createRuntime(initial);
   ctx.effect(() => runtime.suspend, "panel runtime");
-  ctx.inject(["sessions", "uiWorkspace"], (host2) => {
-    host2.effect(() => bindSessionContext(host2), "panel session context");
+  ctx.inject(["sessions", "uiWorkspace"], (host) => {
+    host.effect(
+      () => bindSessionContext(host, initial?.draft_namespace),
+      "panel session context"
+    );
   });
   ctx.inject(
     ["remote", "remote.agentPresets"],
-    (host2) => host2.effect(
-      () => bindPresetMenu(document, () => host2.remote.agentPresets.list()),
+    (host) => host.effect(
+      () => bindPresetMenu(document, () => host.remote.agentPresets.list()),
       "preset menu aliases"
     )
   );
   ctx.effect(startGrantSync, "panel grant sync");
   ctx.inject(
     ["sessions", "uiWorkspace", "conversation"],
-    (host2) => installRewindDraftSync(host2, runtime)
+    (host) => installRewindDraftSync(host, runtime)
   );
   ctx.slots.inject(
     "shell.overlay",
@@ -19775,7 +20672,7 @@ function installRuntime(ctx, initial) {
         name: "shell.overlay",
         id: "dsh-purge-panel-overlays",
         order: 60,
-        inject: () => ({ runtime })
+        inject: () => ({ runtime, namespace: initial?.draft_namespace })
       },
       PanelOverlays
     )

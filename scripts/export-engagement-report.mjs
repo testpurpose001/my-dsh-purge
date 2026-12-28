@@ -13,7 +13,7 @@ import { removeTreeNoFollowSync } from "../lib/remove-tree.js";
  *   node scripts/export-engagement-report.mjs --out ~/deliverables/target-name
  *   node scripts/export-engagement-report.mjs --engagement <id>
  */
-import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, readdirSync } from "node:fs";
+import { mkdirSync, writeFileSync, copyFileSync, constants, lstatSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { RedteamStore } from "../lib/redteam/store-core.js";
@@ -32,22 +32,32 @@ if (!id) {
   process.exit(1);
 }
 const outDir = resolve(argOf("out", process.cwd()));
-mkdirSync(outDir, { recursive: true });
-
-const shotsSrc = join(root, "engagements", id, "shots");
-const shotsDst = join(outDir, "shots");
-if (existsSync(shotsSrc)) {
-  removeTreeNoFollowSync(shotsDst);
-  cpSync(shotsSrc, shotsDst, { recursive: true });
+let rep, shotsSrc;
+try {
+  shotsSrc = store.shotsDirOf(id);
+  rep = store.scoreReport(id, { shotRef: "relative" });
+} finally {
+  store.close();
 }
-
-const rep = store.scoreReport(id, { shotRef: "relative" });
 const name = String(rep.target || id).replace(/[/\\:*?"<>|]/g, "_");
 const outFile = join(outDir, name + "-redteam-reproduction-report.md");
-writeFileSync(outFile, rep.markdown, "utf8");
-store.close();
+const shotsDst = join(outDir, "shots");
+// The default destination is the caller's working directory. Never replace
+// an existing report, follow links or recursively delete an unrelated shots/.
+const entryAt = file => lstatSync(file, { throwIfNoEntry: false });
+const source = entryAt(shotsSrc);
+if (source && !source.isDirectory()) throw Error("The screenshots directory is unavailable; export stopped.");
+const shots = source ? readdirSync(shotsSrc, { withFileTypes: true }) : [];
+if (shots.some(entry => !entry.isFile())) throw Error("The screenshots directory contains a link or subdirectory; export stopped.");
+if (entryAt(outFile) || entryAt(shotsDst)) throw Error("The destination already has a report or shots directory. Use --out to choose a new directory.");
+mkdirSync(outDir, { recursive: true });
+if (shots.length) {
+  mkdirSync(shotsDst);
+  for (const { name } of shots) copyFileSync(join(shotsSrc, name), join(shotsDst, name), constants.COPYFILE_EXCL);
+}
+writeFileSync(outFile, rep.markdown, { encoding: "utf8", flag: "wx" });
 
 const imgs = (rep.markdown.match(/!\[[^\]]*\]\([^)]+\)/g) || []).length;
 console.log("✓ Report: " + outFile);
 console.log("  " + rep.summary.points + " points · " + rep.items.length + " items · " + imgs + " embedded screenshots"
-  + (existsSync(shotsDst) ? " (shots/ holds " + readdirSync(shotsDst).length + " files; just copy them along with the report)" : ""));
+  + (shots.length ? " (shots/ holds " + shots.length + " files; just copy them along with the report)" : ""));
