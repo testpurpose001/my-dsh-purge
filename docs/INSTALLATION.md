@@ -1,6 +1,6 @@
 # Installation, upgrade, and troubleshooting
 
-Current version **1.9.6**. For users and for Agents assisting with installation. Supported installer environments: Linux CLI/Web; macOS Desktop; Windows 11 PowerShell 5.1/7. Compatibility and limits are in [compatibility.md](compatibility.md); every release is listed in [release notes](../release-notes.md).
+Current version **1.9.7**. For users and for Agents assisting with installation. Supported installer environments: Linux CLI/Web; macOS Desktop; Windows 11 PowerShell 5.1/7. Compatibility and limits are in [compatibility.md](compatibility.md); every release is listed in [release notes](../release-notes.md).
 
 ## Before installing
 

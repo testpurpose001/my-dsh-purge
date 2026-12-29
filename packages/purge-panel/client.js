@@ -1202,6 +1202,59 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   white-space: nowrap;
   width: 52px;
 }
+.dshpp-tolerance {
+  margin-top: 16px;
+}
+.dshpp-tolerance-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.dshpp-tolerance-head strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.dshpp-tolerance-head span {
+  color: var(--dshpp-mute);
+  font-size: 12.5px;
+}
+.dshpp-tolerance-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.dshpp-tolerance-grid > *,
+.dshpp-tolerance-pair,
+.dshpp-tolerance-pair > div {
+  min-width: 0;
+}
+.dshpp-tolerance-pair .dshpp-switches {
+  margin-top: 0;
+}
+.dshpp-tolerance-grid > .dshpp-cg-section {
+  margin-top: 0;
+}
+.dshpp-tolerance .dshpp-sw {
+  min-height: 136px;
+}
+@container purge-page (min-width: 740px) {
+  .dshpp-tolerance-grid.is-triple {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  .dshpp-tolerance-grid.is-triple .dshpp-tolerance-pair .dshpp-switches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dshpp-tolerance-grid.is-triple:has(.dshpp-cg-section details[open]) {
+    display: block;
+  }
+  .dshpp-tolerance-grid.is-triple:has(.dshpp-cg-section details[open])
+    .dshpp-cg-section {
+    margin-top: 12px;
+  }
+}
 .dshpp-options > * {
   min-width: 0;
 }
@@ -1331,6 +1384,10 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
 .dshpp-chip.is-on {
   color: var(--dshpp-accent);
   border-color: currentColor;
+}
+.dshpp-chip-effect {
+  border-color: transparent;
+  background: var(--dshpp-bg-2);
 }
 .dshpp-track {
   position: relative;
@@ -11595,6 +11652,8 @@ var panelZh = {
   "maint.off": "\u5173\u95ED",
   "maint.on": "\u5F00\u542F",
   "maint.plain": "\u62D2\u7B54 Off \u7EAF\u6587\u672C\u6551\u63F4",
+  "maint.plainLegacy": "\u65E7\u7248\uFF1A\u62D2\u7B54 Off \u7EAF\u6587\u672C\u6551\u63F4",
+  "maint.plainDesc": "\u9996\u6B21\u8BF7\u6C42\u6B63\u5E38\u601D\u8003\uFF1B\u4EC5\u62D2\u7B54\u540E\u7684\u91CD\u8BD5\u6539\u7528 Off\u3001\u65E0\u5DE5\u5177\u3001\u7EAF\u6587\u672C\u3002",
   "maint.plainHint": "\u53EF\u9009\u515C\u5E95\uFF0C\u9ED8\u8BA4\u5173\u95ED\u3002\u9996\u6B21\u8BF7\u6C42\u4ECD\u6309 Max/High \u6B63\u5E38\u601D\u8003\uFF1B\u53EA\u6709\u6A21\u578B\u62D2\u7B54\u540E\u7684\u91CD\u8BD5\u6539\u7528 Off\uFF0C\u5E76\u79FB\u9664\u5DE5\u5177\uFF0C\u53EA\u63A5\u6536\u7EAF\u6587\u672C\u6B63\u6587\u3002\u5DF2\u6709\u5DE5\u5177\u5386\u53F2\u7684\u8BF7\u6C42\u4E0D\u6539\u6863\u3002",
   "maint.default": "\u65B0\u4F1A\u8BDD\u9ED8\u8BA4\u5173\u95ED\u601D\u8003",
   "maint.defaultHint": "\u5355\u72EC\u7684\u53EF\u9009\u9884\u8BBE\u5F00\u5173\uFF0C\u9ED8\u8BA4\u5173\u95ED\u3002\u4EC5\u628A\u684C\u9762 profile \u4E4B\u540E\u65B0\u5EFA\u4F1A\u8BDD\u7684\u9ED8\u8BA4\u63A8\u7406\u6863\u8BBE\u4E3A Off\uFF1B\u4E0D\u4F1A\u4FEE\u6539\u5168\u5C40\u9ED8\u8BA4\uFF0C\u4E5F\u4E0D\u4F1A\u6539\u53D8\u5F53\u524D\u5BF9\u8BDD\uFF0C\u53EF\u968F\u65F6\u5173\u95ED\u6062\u590D Max\u3002",
@@ -11815,6 +11874,8 @@ var zh = {
   "health.legacy.pending": "\u65E7\u7248\u6743\u9650\u6539\u52A8\u5F85\u6062\u590D",
   "health.legacy.unmatched": "\u65E7\u7248\u6743\u9650\u6539\u52A8\u65E0\u6CD5\u6838\u5B9E",
   "evidence.unknown": "\u65E0\u6CD5\u6838\u5B9E",
+  "evidence.sealed": "\u5F85\u89E3\u5305",
+  "evidence.sealedHint": "\u5BBF\u4E3B\u6587\u4EF6\u4ECD\u5728\u5B98\u65B9\u5F52\u6863\u4E2D\u3002\u70B9\u300C\u5E94\u7528\u300D\u89E3\u5305\u5E76\u91CD\u65B0\u6838\u5BF9\u8865\u4E01\u3002\u8BF7\u7B49\u52A9\u624B\u786E\u8BA4\u5C31\u7EEA\u540E\u518D\u5B8C\u6574\u9000\u51FA DSH\u3002",
   "health.verdict.ok": "\u78C1\u76D8\u5199\u5165\u5DF2\u5B8C\u6210\uFF0C\u52A0\u8F7D\u72B6\u6001\u89C1\u4E0A\u65B9",
   "groups.unreadable": "\u8BFB\u53D6\u5931\u8D25\uFF0C\u8865\u4E01\u660E\u7EC6\u6682\u4E0D\u53EF\u7528\uFF1B\u8BF7\u5237\u65B0\u91CD\u8BD5\u3002",
   "filter.all": "\u5168\u90E8",
@@ -11864,6 +11925,18 @@ var zh = {
   "sw.saved": "\u5DF2\u4FDD\u5B58\uFF0C\u70B9\u300C\u5E94\u7528\u300D\u5199\u5165\u5BBF\u4E3B",
   "sw.fail": "\u4FDD\u5B58\u5931\u8D25\uFF1A{error}",
   "sw.applyHint": "\u5F00\u5173\u53EA\u6539\u63D2\u4EF6\u8BBE\u7F6E\u3002\u70B9\u300C\u5E94\u7528\u300D\u5199\u5165\u5BBF\u4E3B\uFF0C\u518D\u6309\u63D0\u793A\u91CD\u542F\u3002",
+  "tolerance.title": "\u4F1A\u8BDD\u5BB9\u9519",
+  "tolerance.subtitle": "\u5904\u7406\u62D2\u7B54\u91CD\u8BD5\u4E0E\u957F\u4E0A\u4E0B\u6587\u5F02\u5E38\uFF1B\u90E8\u5206\u6A21\u5F0F\u4F1A\u6539\u53D8\u65B0\u4F1A\u8BDD\u63A8\u7406\u6863\u3002",
+  "tolerance.unavailable": "\u4E0D\u53EF\u7528",
+  "tolerance.offStart": "Off \u8D77\u6B65 + retry",
+  "tolerance.offStartDesc": "\u65B0\u5EFA\u4F1A\u8BDD\u9ED8\u8BA4\u4F7F\u7528 Off\uFF0C\u5E76\u540C\u65F6\u5F00\u542F\u5168\u5C40\u62D2\u7B54\u91CD\u8BD5\uFF1B\u5DF2\u6709\u4F1A\u8BDD\u63A8\u7406\u6863\u4E0D\u53D8\u3002",
+  "tolerance.offStartHint": "\u5F00\u542F\u540E\uFF0C\u4E4B\u540E\u65B0\u5EFA\u7684\u684C\u9762\u4F1A\u8BDD\u9ED8\u8BA4\u63A8\u7406\u6863\u8BBE\u4E3A Off\uFF0C\u540C\u65F6\u5F00\u542F\u5168\u5C40\u62D2\u7B54\u91CD\u8BD5\u5E76\u6E05\u7A7A\u65E7\u7684\u4EC5\u91CD\u8BD5 Off \u8986\u76D6\uFF1B\u5DF2\u6709\u4F1A\u8BDD\u63A8\u7406\u6863\u4E0D\u53D8\u3002\u5173\u95ED\u65F6\u6062\u590D\u539F\u6863\u4F4D\uFF0C\u4FDD\u7559\u540E\u6765\u624B\u52A8\u66F4\u6539\u7684\u8BBE\u7F6E\u3002\u65E7\u7248\u672A\u8BB0\u5F55\u539F\u6863\u4F4D\u65F6\u4FDD\u7559\u5F53\u524D\u503C\u3002\u91CD\u8BD5\u5F00\u5173\u4FDD\u6301\u4E0D\u53D8\u3002\u8BE5\u6A21\u5F0F\u4F1A\u964D\u4F4E\u65B0\u4F1A\u8BDD\u7684\u63A8\u7406\u6863\uFF0C\u53EF\u80FD\u5F71\u54CD\u590D\u6742\u4EFB\u52A1\u8D28\u91CF\u3002",
+  "tolerance.offStartOn": "\u5DF2\u5F00\u542F\uFF1A\u4E4B\u540E\u7684\u65B0\u4F1A\u8BDD\u4ECE Off \u8D77\u6B65\uFF0Cretry \u540C\u65F6\u5F00\u542F",
+  "tolerance.offStartOff": "\u5DF2\u5173\u95ED\u3002\u65B0\u4F1A\u8BDD\u9ED8\u8BA4\u6863\u4F4D\u4E3A {effort}\uFF0C\u91CD\u8BD5\u8BBE\u7F6E\u4FDD\u6301\u4E0D\u53D8\u3002",
+  "tolerance.newSessions": "\u65B0\u4F1A\u8BDD\u751F\u6548",
+  "tolerance.nextTurn": "\u4E0B\u4E00\u56DE\u5408\u751F\u6548",
+  "tolerance.applyRestart": "\u9700\u300C\u5E94\u7528\u300D+ \u91CD\u542F",
+  "tolerance.immediate": "\u7ACB\u5373\u751F\u6548",
   "steps.title": "\u5199\u5165\u6D41\u7A0B",
   "steps.1.t": "\u70B9\u300C\u5E94\u7528\u300D",
   "steps.1.d": "\u628A\u5F00\u5173\u5BF9\u5E94\u7684\u8865\u4E01\u5199\u8FDB\u5BBF\u4E3B\u6587\u4EF6\uFF0C\u5199\u524D\u81EA\u52A8\u5907\u4EFD\u3002",
@@ -12496,6 +12569,8 @@ var panelEn = {
   "maint.off": "Turn off",
   "maint.on": "Turn on",
   "maint.plain": "Plain text fallback after refusal",
+  "maint.plainLegacy": "Legacy: plain text fallback after refusal",
+  "maint.plainDesc": "Initial requests think normally; only retries after refusal use Off, no tools, and plain text.",
   "maint.plainHint": "Optional and off by default. Initial requests retain their reasoning level. Only retries after refusal use plain text without tools or thinking. Requests with existing tool history keep their settings.",
   "maint.default": "Disable thinking for new sessions",
   "maint.defaultHint": "Optional and off by default. Only new desktop sessions start with thinking off. Global settings and current conversations stay unchanged. Turn this off to restore Max.",
@@ -12716,6 +12791,8 @@ var en = {
   "health.legacy.pending": "Legacy permission restoration pending",
   "health.legacy.unmatched": "Legacy permission changes could not be verified",
   "evidence.unknown": "Cannot verify",
+  "evidence.sealed": "Awaiting extraction",
+  "evidence.sealedHint": "Host files are still in the official archive. Select Apply to unpack and check the patches. Wait for the helper to confirm readiness before quitting DSH.",
   "health.verdict.ok": "Written to disk. Check the loading status above.",
   "groups.unreadable": "Read failed; patch detail is unavailable. Refresh to retry.",
   "filter.all": "All",
@@ -12765,6 +12842,18 @@ var en = {
   "sw.saved": "Saved. Press Apply to write to the host",
   "sw.fail": "Save failed: {error}",
   "sw.applyHint": "The switch only changes the plugin setting. Press Apply above and restart to reach the host.",
+  "tolerance.title": "Session tolerance",
+  "tolerance.subtitle": "Refusal recovery and long-context safeguards; some modes change the default reasoning for new sessions.",
+  "tolerance.unavailable": "Unavailable",
+  "tolerance.offStart": "Off start + retry",
+  "tolerance.offStartDesc": "New sessions default to Off and enable global refusal retry. Existing sessions keep their reasoning level.",
+  "tolerance.offStartHint": "When enabled, new desktop sessions default to Off, global refusal retry is turned on, and the legacy retry-only Off override is cleared. Existing sessions keep their reasoning level. Turning this off restores the previous level and keeps later manual changes. If an older version did not record the level, your current level is kept. Retry stays unchanged. This lowers reasoning for new sessions and may affect complex tasks.",
+  "tolerance.offStartOn": "Enabled: new sessions start at Off with retry on",
+  "tolerance.offStartOff": "Disabled. New sessions use {effort}. Retry is unchanged.",
+  "tolerance.newSessions": "New sessions",
+  "tolerance.nextTurn": "Takes effect next turn",
+  "tolerance.applyRestart": "Apply + restart required",
+  "tolerance.immediate": "Takes effect immediately",
   "steps.title": "Write flow",
   "steps.1.t": "Press Apply",
   "steps.1.d": "Writes the selected patches into host files, with a backup first.",
@@ -13497,6 +13586,10 @@ function patchGroupOf(id) {
   if (CONTEXT_SET.has(n)) return "context";
   return "normal";
 }
+function archiveOnly(state) {
+  const layout = state?.host_layout;
+  return state?.asar_still_sealed === true && state.compatibility?.sealed_host === true && state.compatibility.runtime_supported === true && layout?.state === "archive_entry" && layout.process?.matches_target === true && layout.disk?.archive_exists === true && layout.disk.unpacked_exists === false && !layout.errors?.length && !state.runtime_issue;
+}
 function patchEvidence(state) {
   const empty = { kind: "unknown", rows: [], groups: [] };
   if (!state?.ai_base || state.ok === false) return empty;
@@ -13509,7 +13602,13 @@ function patchEvidence(state) {
     status: st,
     name: state.patch_names?.[id]
   })) : [];
-  if (source.length && source.every((p) => validId(p?.id)) && new Set(source.map((p) => Number(p.id))).size === source.length)
+  if (source.length && source.every((p) => validId(p?.id)) && new Set(source.map((p) => Number(p.id))).size === source.length) {
+    if (archiveOnly(state) && source.some((p) => p.status === "missing_file") && source.every(
+      (p) => p.status === "missing_file" && Number(p.id) !== 71 && Array.isArray(state.patch_files?.[p.id]) && state.patch_files[p.id].length === 0 || ["inactive", "pending", "applied"].includes(
+        patchStateCategory(p, p.status)
+      )
+    ))
+      return { ...empty, kind: "sealed" };
     return {
       kind: "detail",
       groups: [],
@@ -13522,6 +13621,7 @@ function patchEvidence(state) {
         settleWhenAbsent: p.settleWhenAbsent === true
       }))
     };
+  }
   const groups = Array.isArray(state.patches) ? state.patches.filter(
     (p) => p && typeof p === "object" && !Array.isArray(p)
   ) : [];
@@ -13595,6 +13695,8 @@ function statusConclusion(state, counts) {
     state.asar_handoff?.phase
   ))
     return "working";
+  if (archiveOnly(state) && !state.runtime_only && state.enabled !== false)
+    return "sealed";
   const runtime = state.runtime_evidence?.host_patches?.state;
   if (state.preset_restart_required || state.boot_full_quit || state.versions?.restart_required || ["ready", "waiting_for_quit"].includes(state.asar_handoff?.phase) || !state.runtime_only && runtime === "pending_reload")
     return "restart";
@@ -13628,6 +13730,8 @@ function PatchHealth({ state }) {
   const t = useT();
   if (!state || !state.ai_base) return null;
   const evidence = patchEvidence(state);
+  if (evidence.kind === "sealed")
+    return h("p", { role: "status" }, t("evidence.sealedHint"));
   if (evidence.kind !== "detail")
     return h("p", { role: "status" }, t("evidence." + evidence.kind));
   const counts = patchGroupCounts(evidence.rows);
@@ -13696,11 +13800,13 @@ function PatchHealth({ state }) {
 function Switch({
   on,
   busy,
+  disabled,
   label,
   desc,
   hintTitle,
   hint,
   chip,
+  effect,
   onToggle
 }) {
   const t = useT();
@@ -13724,7 +13830,7 @@ function Switch({
           role: "switch",
           "aria-checked": on ? "true" : "false",
           "aria-label": label,
-          disabled: busy,
+          disabled: busy || disabled,
           onClick: onToggle
         },
         h("span", { className: "dshpp-knob" })
@@ -13735,6 +13841,7 @@ function Switch({
       "div",
       { className: "dshpp-sw-f" },
       h("span", { className: "dshpp-chip" + (on ? " is-on" : "") }, chip),
+      effect ? h("span", { className: "dshpp-chip dshpp-chip-effect" }, effect) : null,
       busy ? h("span", { className: "dshpp-chip" }, t("sw.saving")) : null
     )
   );
@@ -13750,7 +13857,9 @@ function PatchGroupSwitches({ state, onSaved }) {
       if (!alive) return;
       if (!d?.ok) throw Error(d?.error || t("page.contextError"));
       setFlags({
-        contextManagement: d.contextManagement === true
+        contextManagement: d.contextManagement === true,
+        offStartRetry: d.offStartRetry === true,
+        offStartUnavailable: d.offStartUnavailable
       });
     }).catch((error) => {
       if (alive) setNote({ kind: "error", text: error.message });
@@ -13774,22 +13883,42 @@ function PatchGroupSwitches({ state, onSaved }) {
       body: JSON.stringify({ [key]: next })
     }).then((d) => {
       if (!d || !d.ok) throw new Error(d && d.error || "save failed");
-      setFlags({
-        contextManagement: d.contextManagement === true
-      });
-      setNote({ kind: "ok", text: t("sw.saved") });
-      if (typeof onSaved === "function") onSaved();
+      if (typeof d[key] !== "boolean") throw Error(t("page.contextError"));
+      const saved = { ...flags, [key]: d[key] };
+      setFlags(saved);
+      if (key === "contextManagement") {
+        setNote({ kind: "ok", text: t("sw.saved") });
+        if (typeof onSaved === "function") onSaved();
+      } else {
+        setNote({
+          kind: "ok",
+          text: saved.offStartRetry ? t("tolerance.offStartOn") : t("tolerance.offStartOff", { effort: d.thinkingEffort || "\u2014" })
+        });
+      }
     }).catch(
       (e) => setNote({ kind: "error", text: t("sw.fail", { error: String(e) }) })
     ).then(() => setBusy(""));
   };
   const ctxOn = flags ? flags.contextManagement : false;
+  const offStartOn = flags ? flags.offStartRetry : false;
   return h(
     "div",
     null,
     h(
       "div",
       { className: "dshpp-switches" },
+      flags && h(Switch, {
+        on: offStartOn,
+        busy: busy === "offStartRetry",
+        label: t("tolerance.offStart"),
+        disabled: !!flags.offStartUnavailable,
+        desc: flags.offStartUnavailable || t("tolerance.offStartDesc"),
+        hintTitle: t("tolerance.offStart"),
+        hint: t("tolerance.offStartHint"),
+        chip: flags.offStartUnavailable ? t("tolerance.unavailable") : offStartOn ? t("maint.enabled") : t("maint.disabled"),
+        effect: t("tolerance.newSessions"),
+        onToggle: () => toggle("offStartRetry")
+      }),
       flags && h(Switch, {
         on: ctxOn,
         busy: busy === "contextManagement",
@@ -13802,6 +13931,7 @@ function PatchGroupSwitches({ state, onSaved }) {
           written: contextCounts.applied,
           pending: contextCounts.pending
         }) + (contextCounts.issues ? " \xB7 " + t("health.verdict.issues", { n: contextCounts.issues }) : "") : t("sw.chip.off", { n: CONTEXT_PATCH_IDS.length }),
+        effect: t("tolerance.applyRestart"),
         onToggle: () => toggle("contextManagement")
       })
     ),
@@ -13812,8 +13942,7 @@ function PatchGroupSwitches({ state, onSaved }) {
         role: "status"
       },
       note.text
-    ) : null,
-    h("p", { className: "dshpp-sw-hint" }, t("sw.applyHint"))
+    ) : null
   );
 }
 function PatchGroups({ state, focusIssues = false }) {
@@ -13827,8 +13956,8 @@ function PatchGroups({ state, focusIssues = false }) {
   const located = !!state.ai_base;
   if (!located) return null;
   const { kind, rows: allRows, groups } = patchEvidence(state);
-  if (kind === "unknown")
-    return h("p", { role: "status" }, t("evidence.unknown"));
+  if (kind === "unknown" || kind === "sealed")
+    return h("p", { role: "status" }, t("evidence." + kind));
   if (kind === "summary")
     return h(
       "ul",
@@ -15319,6 +15448,7 @@ function CompactionGuardSection({ active, children, namespace }) {
       hint: translate("compact.hint"),
       desc: fallback ? data.fallbackAvailable || data.fallbackPerPreset ? translate("compact.detail") : translate("compact.unavailable") : translate("compact.default"),
       chip: fallback ? translate("compact.on") : observe ? translate("compact.recording") : translate("compact.off"),
+      effect: translate("tolerance.immediate"),
       onToggle: () => save({ op: "mode", value: fallback ? "off" : "fallback" })
     }),
     (error || failure || data?.warning) && h(
@@ -16721,6 +16851,31 @@ function PurgifySection({
         !limited && s?.ok && h(ScopeSummary, { state: s, active }),
         h(CopyDiagnostics, { state: s, versions: displayVersions })
       ),
+      page === "status" && !limited && h(
+        "section",
+        { className: "dshpp-tolerance" },
+        h(
+          "div",
+          { className: "dshpp-tolerance-head" },
+          h("strong", null, t("tolerance.title")),
+          h("span", null, t("tolerance.subtitle"))
+        ),
+        h(
+          "div",
+          {
+            className: "dshpp-tolerance-grid" + (readSettings && !scoped ? " is-triple" : "")
+          },
+          readSettings && !scoped && h(
+            "div",
+            { className: "dshpp-tolerance-pair" },
+            h(PatchGroupSwitches, { state: s, onSaved: refreshStatus })
+          ),
+          h(CompactionGuardSection, {
+            active,
+            namespace: s?.draft_namespace ?? null
+          })
+        )
+      ),
       !limited && scoped && h(
         "details",
         {
@@ -16773,18 +16928,7 @@ function PurgifySection({
           focusIssues: !scoped
         })
       ),
-      page === "status" && !limited && h(
-        "div",
-        {
-          className: "dshpp-options" + (readSettings && !scoped ? " is-pair" : "")
-        },
-        readSettings && !scoped && h(PatchGroupSwitches, { state: s, onSaved: refreshStatus }),
-        h(
-          CompactionGuardSection,
-          { active, namespace: s?.draft_namespace ?? null },
-          readSettings && !scoped && h(HooksDenySection, { onSaved: refreshStatus })
-        )
-      ),
+      page === "status" && !limited && readSettings && !scoped && h(HooksDenySection, { onSaved: refreshStatus }),
       page === "status" && h(
         "details",
         {
@@ -17899,7 +18043,6 @@ function StatusExtras({ status = null, onStatus = () => {
   };
   const [boost, setBoost] = useState(null);
   const [rescue, setRescue] = useState(null);
-  const [thinkingOff, setThinkingOff] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const patchStates = JSON.stringify(status?.patch_status);
@@ -17913,7 +18056,6 @@ function StatusExtras({ status = null, onStatus = () => {
     apiJson("/dsh-purge/boost").then((r) => {
       setBoost(!!r.enabled);
       setRescue(r.refusalRetryEffort === "off");
-      setThinkingOff(r.thinkingEffort === "off");
     }).catch((e) => {
       setBoost(null);
       setNotice(e.message);
@@ -17945,26 +18087,17 @@ function StatusExtras({ status = null, onStatus = () => {
       setBusy(false);
     }
   }
-  async function switchSetting(field2) {
+  async function switchRescue() {
     try {
       const r = await apiJson("/dsh-purge/boost", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          [field2]: !(field2 === "rescue" ? rescue : thinkingOff)
-        })
+        body: JSON.stringify({ rescue: !rescue })
       });
-      if (field2 === "rescue") {
-        setRescue(r.refusalRetryEffort === "off");
-        setNotice(
-          r.refusalRetryEffort === "off" ? translate("maint.rescueOn") : translate("maint.rescueOff")
-        );
-      } else {
-        setThinkingOff(r.thinkingEffort === "off");
-        setNotice(
-          r.thinkingEffort === "off" ? translate("maint.defaultOff") : translate("maint.defaultMax")
-        );
-      }
+      setRescue(r.refusalRetryEffort === "off");
+      setNotice(
+        r.refusalRetryEffort === "off" ? translate("maint.rescueOn") : translate("maint.rescueOff")
+      );
     } catch (e) {
       setNotice(e.message);
     }
@@ -18137,8 +18270,8 @@ function StatusExtras({ status = null, onStatus = () => {
       h(
         "span",
         { className: "dshpp-line-main" },
-        translate("maint.plain"),
-        h(HelpTip, { title: translate("maint.plain") }, translate("maint.plainHint")),
+        translate("maint.plainLegacy"),
+        h(HelpTip, { title: translate("maint.plainLegacy") }, translate("maint.plainHint")),
         h(
           "b",
           null,
@@ -18150,33 +18283,9 @@ function StatusExtras({ status = null, onStatus = () => {
         {
           tiny: true,
           disabled: rescue === null,
-          onClick: () => switchSetting("rescue")
+          onClick: () => switchRescue()
         },
         rescue ? translate("maint.off") : translate("maint.on")
-      )
-    ),
-    h(
-      "div",
-      { className: "dshpp-line" },
-      h(
-        "span",
-        { className: "dshpp-line-main" },
-        translate("maint.default"),
-        h(HelpTip, { title: translate("maint.default") }, translate("maint.defaultHint")),
-        h(
-          "b",
-          null,
-          thinkingOff === null ? "\u2026" : thinkingOff ? translate("maint.newOff") : translate("maint.newMax")
-        )
-      ),
-      h(
-        Btn,
-        {
-          tiny: true,
-          disabled: thinkingOff === null,
-          onClick: () => switchSetting("thinkingOff")
-        },
-        thinkingOff ? translate("maint.off") : translate("maint.on")
       )
     ),
     evidence ? h(

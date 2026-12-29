@@ -477,8 +477,8 @@ test("legacy retry-only rescue remains available in detailed diagnostics", async
     "StatusExtras",
   );
   const tree = await mount(h);
-  assert(text(tree).includes("旧版：拒答 Off 纯文本救援"));
-  await click(tree, "开启");
+  assert(text(tree).includes("Legacy: plain text fallback after refusal"));
+  await click(tree, "Turn on");
   assert.deepEqual(h.calls.find((c) => c.method === "POST").body, {
     rescue: true,
   });

@@ -9,14 +9,14 @@
 
 | Item | Value |
 | --- | --- |
-| Plugin version | `dsh-purge-community` 1.9.5 |
+| Plugin version | `dsh-purge-community` 1.9.7 |
 | Declared range | `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.4.0-0 \|\| 0.4.0-alpha.1 \|\| 0.4.0-rc.1"` |
 | profile | `desktop`, `web` |
 | Per-release status field | `dsh.compatibility.dshReleases` |
 
 | Host release | Status | Basis / notes |
 | --- | --- | --- |
-| 0.4.0-rc.1 | `compatible` | Adapted after 1.9.1 ([#633](https://github.com/kingcharleslzy-ai/dsh-purge/issues/633)). Isolated file copies from the official stable and develop macOS arm64 and Windows x64 builds verified signatures, tamper rejection, repeated apply and restoration of 67 files unchanged. Web was accepted for settings reload and preset isolation. Launching the desktop app was not accepted. |
+| 0.4.0-rc.1 | `compatible` | Adapted after 1.9.1 ([#633](https://github.com/kingcharleslzy-ai/dsh-purge/issues/633)). Isolated file copies from the official stable and develop macOS arm64 and Windows x64 builds verified signatures, tamper rejection, repeated apply and restoration of 67 files unchanged. Web was accepted for settings reload and preset isolation. Windows x64 also verified idle and in-session enable/disable in an isolated host ([#634](https://github.com/kingcharleslzy-ai/dsh-purge/pull/634)). On real desktop profiles a community user on 1.9.4 applied, fully quit and reopened on [macOS arm64](https://github.com/kingcharleslzy-ai/dsh-purge/issues/633#issuecomment-8142210051) and [Windows x64 stable](https://github.com/kingcharleslzy-ai/dsh-purge/pull/661); both loaded from the unpacked directory and reported 61/61. On Windows the old panel process stayed on 1.7.33 and the reopened process confirmed the load. No real-model comparison or probe test was performed. |
 | 0.4.0-alpha.1 | `compatible` | Supported since 1.8.25 (upstream 1.8.24). Isolated copies of the official develop-channel macOS arm64 and Windows x64 builds verified the signed native files, refusal of file replacement, 52 applied patches, a repeated apply that rewrites nothing, and restoration of 65 files. The Web build was verified for settings reload and preset isolation. [Acceptance scope #596](https://github.com/kingcharleslzy-ai/dsh-purge/pull/596) |
 | 0.3.0-rc.5 | `compatible` | Supported since 1.8.24. On the official stable macOS arm64 and Windows x64 builds, an isolated copy verified the three signed native files, refusal of file replacement, 52 applied patches, a repeated apply that rewrites nothing, and restoration of 65 files. Two-way saving and reloading of Web settings were also verified. [Acceptance scope #589](https://github.com/kingcharleslzy-ai/dsh-purge/pull/589) |
 | 0.3.0-rc.4 | `compatible` | Supported since 1.8.13. Official macOS arm64 stable/develop signed packages: the three native modules are checked against the archive header, relative paths and the complete post-signature SHA-256; refusal of file replacement, unpacking, patch application, repeated application and restore are verified (66 files). The Windows stable/develop packages are checked against the managed signatures, runtime extraction / tamper refusal and restore records. On the npm rc.4 Web build 56/56 replay passes, a repeated apply writes nothing and 64 files are restored unchanged. Compatibility with later releases is not inferred. |
