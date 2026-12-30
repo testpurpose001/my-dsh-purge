@@ -1,8 +1,25 @@
+# 1.9.10
+
+This English-fork release merges upstream 1.9.8, upstream 1.9.9 and the subsequent upstream master changes. It does not alter default prompts, reasoning effort or tuning, and it does not rewrite user configuration, proxies or allowlists.
+
+## Fixes and adaptations
+- **DSH Desktop 0.4.0-rc.2 and 0.4.1-alpha.1**: the manifest and compatibility matrix add the official rc.2 stable builds and the 0.4.1-alpha.1 session-selection isolation update (#683, #694). The desktop component-version check now also verifies `dsh-agent-loop`, `dsh-system-prompt` and `dsh` against the installation, stopping runtime repair on a mismatch.
+- **Session-module upgrade fix (#681)**: `splitOwnerMatches()` now checks every known full shape of patch #55 (original, 1.9.7 and 1.9.8) and deduplicates them while still requiring exactly one match. Hosts upgraded from 1.9.7 or 1.9.8 can Apply once to migrate the session file in place; mixed or unknown layouts remain rejected.
+- **Verified stable updates (#675)**: stable checks and one-click installation use official GitHub release assets and `SHA256SUMS.txt` without relying on anonymous REST quota; historical versions stay behind an explicit request. Update caches, cooldowns and pending requests are isolated per environment; rate-limit waits are honoured and invalid manifests stop installation.
+- **Local nuclei search and cache (#501)**: template indexing skips hidden entries and non-template directories, records categories and CVE aggregates in a v2 disk cache and reuses an in-process cache keyed by directory and file metadata. Search supports empty-query paging, category filters and pagination metadata.
+- **Prefix-cache protection and cheaper Apply (#306, #388)**: patch #55 rebuilds the system-prompt header only for Purge-owned changes or complete-mode switches, letting ordinary host updates take the native append path. Profile snapshots are deferred until a real write, idle Apply reuses its target table, and empty Windows registry results are cached.
+- **English localization**: upstream now supplies English coverage for the panel, diagnostics, authentication and lab UI. This fork retains English runtime messages, supplies official English lab strings and rebuilds both panel bundles for 1.9.10. Upstream labels its releases 1.9.8 and 1.9.9, so this merged fork release is numbered 1.9.10.
+
+## Verification and upgrade
+- Targeted preset, refusal-stream, update/proxy, Apply and UI suites were run for this fork release; the strict offline release package passed `scripts/smoke.mjs --release`, including helper digest verification.
+- After installing 1.9.10, press Apply once if needed and fully quit and reopen DSH. DSH is not restarted automatically by this workflow.
+
 # 1.9.8
 
 - **Optional preset link compatibility (upstream 1.9.7)**: when registering a preset, a host-undeclared optional workflow component whose module resolution fails is now checked for the actual link target. Dangling directory symlinks and Windows directory junctions no longer mask the next valid profile candidate. The row is skipped only when every source is missing, and the warning marks a missing link target. Valid links, incomplete installations, access errors and dependencies declared by older hosts retain their previous handling. No preset, configuration or link is deleted, migrated or rewritten.
 - **Interrupted stream preservation (upstream 1.9.7)**: with `refusalRetry` enabled, if the original request terminates on a transport error within the decision window before any fragment was released, buffered `reasoning-delta` and `text-delta` fragments are delivered to the host in their original order, then the original error object is thrown, preserving partial reasoning/text in the host session log. An active stop halts delivery. Buffered fragments are not released before a retry or from retry attempts, so refused partial output cannot mix with a retry result.
 - **English fork and packaging**: upstream labels this release 1.9.7, which this fork already published, so the merged English release is numbered 1.9.8. The new missing-link warning is translated into English and both panel bundles are rebuilt. Default prompts, reasoning levels, tuning, the 73 host patches and compatibility claims are unchanged. Release assets are built with the generated Windows update helper and verified by strict release smoke. After installing, quit DSH completely and reopen it. Nothing is auto-applied and DSH is never restarted automatically.
+
 
 # 1.9.7
 

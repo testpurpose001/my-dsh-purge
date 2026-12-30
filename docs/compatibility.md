@@ -9,13 +9,15 @@
 
 | Item | Value |
 | --- | --- |
-| Plugin version | `dsh-purge-community` 1.9.8 |
-| Declared range | `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.4.0-0 \|\| 0.4.0-alpha.1 \|\| 0.4.0-rc.1"` |
+| Plugin version | `dsh-purge-community` 1.9.10 |
+| Declared range | `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.4.0-0 \|\| 0.4.0-alpha.1 \|\| 0.4.0-rc.1 \|\| 0.4.0-rc.2 \|\| 0.4.1-alpha.1"` |
 | profile | `desktop`, `web` |
 | Per-release status field | `dsh.compatibility.dshReleases` |
 
 | Host release | Status | Basis / notes |
 | --- | --- | --- |
+| 0.4.1-alpha.1 | `compatible` | Upstream adaptation [#694](https://github.com/kingcharleslzy-ai/dsh-purge/issues/694), included in this fork's 1.9.10 after upstream 1.9.9. Isolated official develop builds for macOS arm64 and Windows x64 verified seven legacy sessions, repeated apply and restoration of 66 files. Creator and standard modes respect their original selections; agent mode keeps the PTC selection. |
+| 0.4.0-rc.2 | `compatible` | Upstream 1.9.8 did not include the fix for issue [#681](https://github.com/kingcharleslzy-ai/dsh-purge/issues/681); it is included in this fork's 1.9.10. Official stable macOS arm64 and Windows x64 copies passed signature checks, tamper rejection, legacy-file migration, repeated apply and restoration of 67 files. Preset isolation passed; the desktop was not restarted and no model call was made. |
 | 0.4.0-rc.1 | `compatible` | Adapted after 1.9.1 ([#633](https://github.com/kingcharleslzy-ai/dsh-purge/issues/633)). Isolated file copies from the official stable and develop macOS arm64 and Windows x64 builds verified signatures, tamper rejection, repeated apply and restoration of 67 files unchanged. Web was accepted for settings reload and preset isolation. Windows x64 also verified idle and in-session enable/disable in an isolated host ([#634](https://github.com/kingcharleslzy-ai/dsh-purge/pull/634)). On real desktop profiles a community user on 1.9.4 applied, fully quit and reopened on [macOS arm64](https://github.com/kingcharleslzy-ai/dsh-purge/issues/633#issuecomment-8142210051) and [Windows x64 stable](https://github.com/kingcharleslzy-ai/dsh-purge/pull/661); both loaded from the unpacked directory and reported 61/61. On Windows the old panel process stayed on 1.7.33 and the reopened process confirmed the load. No real-model comparison or probe test was performed. |
 | 0.4.0-alpha.1 | `compatible` | Supported since 1.8.25 (upstream 1.8.24). Isolated copies of the official develop-channel macOS arm64 and Windows x64 builds verified the signed native files, refusal of file replacement, 52 applied patches, a repeated apply that rewrites nothing, and restoration of 65 files. The Web build was verified for settings reload and preset isolation. [Acceptance scope #596](https://github.com/kingcharleslzy-ai/dsh-purge/pull/596) |
 | 0.3.0-rc.5 | `compatible` | Supported since 1.8.24. On the official stable macOS arm64 and Windows x64 builds, an isolated copy verified the three signed native files, refusal of file replacement, 52 applied patches, a repeated apply that rewrites nothing, and restoration of 65 files. Two-way saving and reloading of Web settings were also verified. [Acceptance scope #589](https://github.com/kingcharleslzy-ai/dsh-purge/pull/589) |
@@ -31,7 +33,7 @@
 | 0.2.1-rc.3 / rc.2 / rc.1 | `compatible` | Verified in the same batch |
 | 0.2.1-rc.4 | `unknown` | Not declared in the manifest |
 | Other 0.2.x, and any 0.3.x not listed separately (such as the final 0.3 release) | Applying is allowed, but `selfcheck` marks "unverified" | Unlisted desktop archives must pass signature and file verification, which does not establish full compatibility. Look at `diagnose` first; do not treat "it can write to disk" as "already adapted" |
-| >=0.4.0-0 (except 0.4.0-alpha.1 and 0.4.0-rc.1) / <0.2.1-rc.1 | Outside the declared range | Do not infer an entry from a README range or an adjacent version |
+| >=0.4.0-0 (except 0.4.0-alpha.1, 0.4.0-rc.1, 0.4.0-rc.2 and 0.4.1-alpha.1) / <0.2.1-rc.1 | Outside the declared range | Do not infer an entry from a README range or an adjacent version |
 
 ### 0.3.0-rc.1 and rc.2 upgrade boundaries
 

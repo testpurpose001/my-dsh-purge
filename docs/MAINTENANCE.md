@@ -1,6 +1,6 @@
 # Maintenance, migration, and recovery
 
-Current version **1.9.8**. Package name `dsh-purge-community`, sourced only from this repository's official GitHub Releases; the internal Cordis ID `dsh-purge`, HTTP `/dsh-purge`, CLI `purge-community` and the live `dsh-purge` section names stay unchanged. This page explains the update/market channel and release boundaries; installation, first apply and rollback are in [INSTALLATION.md](INSTALLATION.md).
+Current version **1.9.10**. Package name `dsh-purge-community`, sourced only from this repository's official GitHub Releases; the internal Cordis ID `dsh-purge`, HTTP `/dsh-purge`, CLI `purge-community` and the live `dsh-purge` section names stay unchanged. This page explains the update/market channel and release boundaries; installation, first apply and rollback are in [INSTALLATION.md](INSTALLATION.md).
 
 ## Release version numbers
 

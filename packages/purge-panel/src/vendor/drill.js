@@ -3,6 +3,8 @@ import {
   validCount as count,
 } from "../shared/category-counts.js";
 import { apiUrl } from "../api/client.js";
+import { isEnglish } from "../shared/locale.js";
+import { createDrillH } from "../shared/drill-en.js";
 import React from "react";
 import {
   platformDisplay,
@@ -18,7 +20,7 @@ export const __dshPurgeDrill = (() => {
   var exports = module.exports;
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
-  const h = React.createElement;
+  const h = createDrillH(React.createElement, isEnglish);
 
   /*
    * The drill console is a floating window of its own: position:fixed, placed with left/top/width/height.
@@ -8470,7 +8472,10 @@ export const __dshPurgeDrill = (() => {
                 color: "var(--dsw-alias-label-secondary)",
               },
             },
-            "Updated " + at.toLocaleTimeString("zh-CN", { hour12: false }),
+            "更新于 " +
+              at.toLocaleTimeString(isEnglish() ? "en-US" : "zh-CN", {
+                hour12: false,
+              }),
           )
         : null,
       h(

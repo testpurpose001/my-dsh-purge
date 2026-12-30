@@ -1,6 +1,6 @@
 # Installation, upgrade, and troubleshooting
 
-Current version **1.9.8**. For users and for Agents assisting with installation. Supported installer environments: Linux CLI/Web; macOS Desktop; Windows 11 PowerShell 5.1/7. Compatibility and limits are in [compatibility.md](compatibility.md); every release is listed in [release notes](../release-notes.md).
+Current version **1.9.10**. For users and for Agents assisting with installation. Supported installer environments: Linux CLI/Web; macOS Desktop; Windows 11 PowerShell 5.1/7. Compatibility and limits are in [compatibility.md](compatibility.md); every release is listed in [release notes](../release-notes.md).
 
 ## Before installing
 
@@ -77,9 +77,9 @@ On Windows both `DSH Desktop.exe` and the older `DeepSeek Harness.exe` are candi
 
 `sealed_host: true` means a host was recognized inside `app.asar`, not that a writable unpacked directory already exists. Diagnostics no longer treat it as "no host", and no longer hand a virtual archive path to direct file writes. When an existing unpacked directory is damaged, continue to report the missing path or the read failure.
 
-The plugin's "Update channel" can store an optional HTTPS mirror prefix, such as `https://gh-proxy.org/`. The mirror covers release queries, raw metadata, and archive transport; the GitHub Token is not sent to the mirror, including redirects the mirror initiates. A proxy and a mirror can be used together; they affect plugin update requests only and do not change the system or the model proxy. After explicitly clearing the mirror it is disabled; when an old configuration does not declare this field, `PURGE_GH_MIRROR` remains supported.
+The plugin's "Update channel" can store an optional HTTPS mirror prefix, such as `https://gh-proxy.org/`. The mirror can transport archives, historical release lists and raw metadata. The GitHub token is not sent to the mirror or its redirects. Proxy and mirror can be used together and affect only plugin update requests, not the system or model proxy. Clearing the mirror explicitly disables it; when an old configuration does not declare this field, `PURGE_GH_MIRROR` remains supported.
 
-**A mirror is not a verification source**: installation still has to obtain release digests through GitHub's official API, reading the official SHA256SUMS for old releases when necessary. GitHub can be reached through the existing update proxy. When official verification is unreachable, stop; do not accept a mirror's self-reported digest, and do not disable TLS or SHA256. The first-install script's download path is separate from the plugin's update channel: do not claim that a not-yet-installed plugin can read its update settings.
+One-click installation and stable update checks read the latest official GitHub release's SHA256SUMS.txt, download by version and verify it without consuming anonymous API quota. Only pressing "Historical versions" queries the release list. Old packages that only have a GitHub digest are still verified through the official API. Stop when official verification is unavailable; do not accept digests supplied by a mirror. First-time installation uses the current network environment and does not read plugin settings.
 
 ## First, distinguish the official entry point from the community installer
 

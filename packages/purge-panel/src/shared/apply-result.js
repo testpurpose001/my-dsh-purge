@@ -1,4 +1,5 @@
 import { runtimeRepairDetails } from "./runtime-error.js";
+import { diagnosticText } from "./locale.js";
 
 // Presentation of apply results only. Never converts unknown or failed work into success.
 export function incompleteApplyDetail(result, t) {
@@ -19,10 +20,15 @@ export function incompleteApplyDetail(result, t) {
   }
   const liangshen = result.cmd_flash?.liangshenDetails;
   if (liangshen?.ok === false && Array.isArray(liangshen.files)) {
+    const label = t("apply.liangshenFilter");
     for (const row of liangshen.files) {
       if (row.error)
         parts.push(
-          ["Liangshen prompt filter", row.file, row.error].join(" · "),
+          [
+            label !== "apply.liangshenFilter" ? label : "Liangshen prompt filter",
+            row.file,
+            diagnosticText(row.error),
+          ].join(" · "),
         );
     }
   } else if (result.cmd_flash?.ok === false)

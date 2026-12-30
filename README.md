@@ -12,7 +12,9 @@ A self-hosted control set for DeepSeek Harness (commonly called the "armor-break
 [![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend Daily #18, 2026-10-21](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-Current version: **1.9.8** · Compatible with **DSH Desktop 0.4.0-rc.1** · also compatible with **0.4.0-alpha.1 / 0.3.0-rc.5** · [compatibility range](docs/compatibility.md) · [English guide](docs/README.en.md)
+Current version: **1.9.10** · Compatible with **DSH Desktop 0.4.0-rc.2** · also compatible with **0.4.1-alpha.1 / 0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5** · [compatibility range](docs/compatibility.md) · [English guide](docs/README.en.md)
+
+1.9.10 is the English-fork release of upstream 1.9.9 plus the subsequent upstream master changes. It adds verified support for DSH Desktop 0.4.0-rc.2 and the 0.4.1-alpha.1 session-selection isolation update; fixes the 1.9.8 session-module upgrade check (#55/#87/#88) while retaining unique-match integrity; resolves stable-release updates and installs from verified GitHub release assets and SHA256SUMS with isolated rate-limit cooldowns; adds paged local nuclei template search and cache reuse; preserves prefix caches by limiting system-prompt header rebuilds to Purge-owned changes; reduces idle Apply snapshots and repeated Windows registry lookups; and completes English localization across the panel, diagnostics, authentication and lab UI. Default prompts, reasoning levels, tuning and the 73 host patches are unchanged. To update, install 1.9.10, Apply once if the version record or host patches are pending, then quit DSH completely and reopen it; confirm the plugin version is 1.9.10. This fork keeps its own release channel, English panel and English documentation. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.9.10).
 
 1.9.8 is the English-fork release of upstream 1.9.7. It fixes preset compatibility: when an optional workflow component is not declared by the host and module resolution fails, dangling directory symlinks and Windows directory junctions no longer block later valid profile candidates; the row is skipped only when every candidate is missing, and the warning identifies a missing link target. Valid links, incomplete installations, access errors and dependencies declared by older hosts keep their previous handling. With refusal retry enabled, if the original request fails in the transport layer inside the decision window before any fragment was released, buffered `reasoning-delta` and `text-delta` fragments are delivered to the host in their original order before the original error is thrown, preserving partial reasoning and text in the session log. An active stop halts delivery; fragments are not released before a retry or from retry attempts. Default prompts, reasoning levels, tuning, and existing preset/config/link files are not rewritten; the host patch count remains 73. To update, install 1.9.8, Apply once if the version record is old, then quit DSH completely and reopen it; confirm the plugin version is 1.9.8. This fork keeps its own release channel, English panel and English documentation. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.9.8).
 
@@ -168,7 +170,7 @@ This fork ships as GitHub release assets, **not** through a plugin market. The m
 The command below applies to **CLI/Web users who already have the `dsh` command installed and use the `web` profile**, and is run in a macOS/Linux terminal or Windows PowerShell. Desktop users should prefer the interface above; do not download another host with `npx` just to install a plugin.
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.9.8/dsh-purge-community-1.9.8.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.9.10/dsh-purge-community-1.9.10.tgz"
 ```
 
 `web` must match the profile actually started; a custom data directory needs to keep that instance's `DSH_HOME`. The command uses the pinned version URL for this release; it is not `npm install -g`, and it is not installing a bare npm package name. This project ships through GitHub releases, so **do not replace it with `add dsh-purge` or `add dsh-purge-community`**. An official CLI install does not additionally run our installer's Release SHA256 comparison and migration snapshot; when you need those, choose Option 3. [Official CLI installation notes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -305,8 +307,8 @@ The maintenance page sets "auto check" and "auto install" separately; by default
 
 | Component | Value |
 | --- | --- |
-| Plugin | `dsh-purge-community` 1.9.8 |
-| Verified hosts | DSH Desktop [0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| Plugin | `dsh-purge-community` 1.9.10 |
+| Verified hosts | DSH Desktop [0.4.1-alpha.1 / 0.4.0-rc.2 / 0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 0.2.2-rc.2 | Historical macOS release: patch regression showed zero drift; on Windows only the preset card and startup diagnostics were verified, and the patches were not re-tested. |
 | Android | [dsh-go 2.3.3](#dsh-go) · native DSH 0.3.0-rc.2 and SSH-connected remote DSH Web 0.3.0-rc.5 |
 | Other hosts | Installing is allowed and the self-check marks them "unverified"; look at `diagnose` first |

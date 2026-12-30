@@ -2,6 +2,7 @@
 // (MIT). Original block: client.js 1.1.71 lines 2854-3121, from
 // DRAFT_KEY .. openRewoundSession(), plus the module-level host references.
 import { apiJson } from "../api/client.js";
+import { translate } from "../shared/locale.js";
 
 export const DRAFT_KEY = "dshp-rewind-draft:";
 export const ARM_KEY = "dshp-rewind-arm:";
@@ -416,7 +417,7 @@ export function createRewindDraft(allowed = () => true, namespace = "") {
           } else if (typeof sessions?.open === "function") {
             sessions.open(sessionId);
           } else {
-            throw new Error("cannot open the session after rewinding");
+            throw new Error(translate("rewind.openFailed"));
           }
           const selected = workspace?.selection?.getSnapshot?.()?.sessionId;
           if (!workspace || selected === sessionId) {
@@ -434,8 +435,7 @@ export function createRewindDraft(allowed = () => true, namespace = "") {
       await waitMs(120);
     }
     throw new Error(
-      (lastError && lastError.message) ||
-        "the session after rewinding did not open",
+      (lastError && lastError.message) || translate("rewind.notOpened"),
     );
   }
 
