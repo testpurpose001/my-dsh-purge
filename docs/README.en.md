@@ -11,7 +11,7 @@ A self-hosted add-on for DeepSeek Harness: prompt and configuration management �
 [![GitHub Forks](https://img.shields.io/github/forks/kingcharleslzy-ai/dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend daily rank 18 on October 21, 2026](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-Current version 1.9.10 · supports **DSH Desktop 0.4.0-rc.2 / 0.4.1-alpha.1 / 0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5** · [Compatibility](compatibility.md)
+Current version 1.9.11 · supports **DSH Desktop 0.4.1-alpha.1 / 0.4.0-rc.2 / 0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5** · [Compatibility](compatibility.md)
 
 ## Major update · Purge Community now supports dsh-go
 
@@ -19,7 +19,7 @@ Current version 1.9.10 · supports **DSH Desktop 0.4.0-rc.2 / 0.4.1-alpha.1 / 0.
 
 [Set up dsh-go](#dsh-go) · [Tested versions and limits](compatibility.md#dsh-go)
 
-**New in 1.9.10** · Merges upstream 1.9.9 and the following upstream master changes: verified support for DSH Desktop `0.4.0-rc.2` and `0.4.1-alpha.1` session-selection isolation; the 1.9.8 session-module upgrade fix for #55/#87/#88; official asset/SHA256SUMS update lookup with isolated rate-limit cooldowns; paged local nuclei template search and cache reuse; prefix-cache preservation and cheaper idle Apply; and complete English localization for the panel, diagnostics, auth and lab UI. Default prompts, reasoning levels, tuning and the 73 host patches are unchanged. Upstream labels its release 1.9.9, which this fork has not used; the merged English-fork release is numbered 1.9.10. [Release notes](releases/1.9.10.md) · [Downloads](https://github.com/testpurpose001/my-dsh-purge/releases/latest)
+**New in 1.9.11** · Aligns this English fork with upstream's final 1.9.10 publication. The runtime and UI changes described in the 1.9.10 notes were already included in this fork's 1.9.10 build; 1.9.11 adds upstream's finalized release metadata and documentation, the reusable-workflow guard for the official installer jobs, and freshly rebuilt panel bundles. Directly triggered installer jobs now run when no mode input is present, while workflow_call runs only the requested mode. Default prompts, reasoning levels, tuning, configuration and the 73 host patches are unchanged. Upstream labels its final release 1.9.10, which this fork already used, so this follow-up is numbered 1.9.11. [Release notes](releases/1.9.11.md) · [Downloads](https://github.com/testpurpose001/my-dsh-purge/releases/latest)
 
 **Original project and author:** independently maintained from [dsh-purge by 小杨 / YuJunZhiXue](https://github.com/YuJunZhiXue/dsh-purge). The original repository is available again. Original attribution, copyright and the MIT license are retained; this community distribution is not an official upstream release.
 
@@ -111,7 +111,7 @@ Leave the npm registry at its working value. If pnpm requests `github.com/…/ya
 - CLI/Web users who already have `dsh` on PATH and use the `web` profile can use the official command below. Desktop users should not download another npx host to install into their existing desktop profile.
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.9.10/dsh-purge-community-1.9.10.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.9.11/dsh-purge-community-1.9.11.tgz"
 ```
 
 Use the actual instance's profile and `DSH_HOME`. This project distributes via GitHub; do not substitute bare npm package names. The official command does not run our extra Release SHA256 check, migration snapshot or rollback wrapper.
@@ -152,7 +152,7 @@ Purge Community maintains this integration. Testing used [dsh-go 2.3.3](https://
 
 On the development branch, the Purge composer undo button, setting, and slash command are retired. Legacy HTTP calls, draft restoration and existing conversation history remain supported. Use the undo entry supplied by your host or a separate plugin when available.
 
-If the plugin version changed but the host files are already up to date, use Apply once to refresh the version record. A pending restart stays visible until the host restarts. [Release notes](releases/1.9.10.md).
+If the plugin version changed but the host files are already up to date, use Apply once to refresh the version record. A pending restart stays visible until the host restarts. [Release notes](releases/1.9.11.md).
 
 Two separate preferences (check / install), default check-only every six hours. Installing never restarts the app — you decide when to reopen it.
 
@@ -160,7 +160,7 @@ Two separate preferences (check / install), default check-only every six hours. 
 
 Historical macOS tests on 0.2.2-rc.2 found no patch drift. Windows coverage for that version was limited to preset cards and startup diagnostics. The built-in rewind button has been retired.
 
-Plugin `dsh-purge-community` 1.9.10 · verified on DSH Desktop [0.4.1-alpha.1 / 0.4.0-rc.2 / 0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
+Plugin `dsh-purge-community` 1.9.11 · verified on DSH Desktop [0.4.1-alpha.1 / 0.4.0-rc.2 / 0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
 
 ## Troubleshooting
 

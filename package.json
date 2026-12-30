@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge-community",
-  "version": "1.9.10",
+  "version": "1.9.11",
   "description": "A self-hosted control set for DeepSeek Harness: host patches, prompt and rule management, diagnostics, and local backup and rollback.",
   "type": "module",
   "main": "lib/index.js",
@@ -107,7 +107,7 @@
     "install": {
       "preferred": "tarball",
       "marketSource": "release",
-      "tarball": "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.9.10/dsh-purge-community-1.9.10.tgz",
+      "tarball": "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.9.11/dsh-purge-community-1.9.11.tgz",
       "git": "https://github.com/testpurpose001/my-dsh-purge.git"
     },
     "compatibility": {
