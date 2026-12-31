@@ -236,6 +236,8 @@ const panelZh = {
   "diagnostic.evidence.none": "尚未找到应用记录。",
   "diagnostic.evidence.pendingReload":
     "本进程写入的补丁仍待重启。请完整退出并重开当前宿主后再核对。",
+  "diagnostic.evidence.pendingCoreReload":
+    "当前核心写入的补丁仍待重启。请等会话空闲后重启核心，再核对加载状态。",
   "diagnostic.evidence.versionMismatch":
     "磁盘应用记录为 {applied}，当前加载的是 {loaded}；不能当作已加载。",
   "diagnostic.evidence.stampRenewed":
@@ -243,9 +245,9 @@ const panelZh = {
   "diagnostic.evidence.loadedObserved":
     "本次启动在改写宿主前已核对补丁与安装一致，随后记录了该证据。",
   "diagnostic.evidence.staleRecord":
-    "这是另一个进程的启动记录；当前进程尚未重新核对，不能显示为本次已加载。",
+    "这是之前的启动记录，当前宿主尚未重新核对，不能显示为本次已加载。",
   "diagnostic.evidence.unconfirmedReload":
-    "这是另一进程的磁盘应用记录，尚无本次启动的加载核对；继续看补丁自检，不要只凭记录判定已加载。",
+    "磁盘已有写入记录，本次启动尚未核对加载情况，请查看补丁自检。",
   "diagnostic.evidence.legacyUnverified":
     "旧版应用记录没有阶段/进程证据；只能证明曾写盘，完整重开一次并再次应用后才会生成可核对的启动证据。",
   "diagnostic.probe.none":
@@ -855,17 +857,39 @@ export const zh = {
   "sw.fail": "保存失败：{error}",
   "sw.applyHint": "开关只改插件设置。点「应用」写入宿主，再按提示重启。",
   "tolerance.title": "会话容错",
-  "tolerance.subtitle":
-    "处理拒答重试与长上下文异常；部分模式会改变新会话推理档。",
+  "tolerance.subtitle": "分别管理自动重试、新会话推理档和上下文。",
   "tolerance.unavailable": "不可用",
-  "tolerance.offStart": "Off 起步 + retry",
-  "tolerance.offStartDesc":
-    "新建会话默认使用 Off，并同时开启全局拒答重试；已有会话推理档不变。",
-  "tolerance.offStartHint":
-    "开启后，之后新建的桌面会话默认推理档设为 Off，同时开启全局拒答重试并清空旧的仅重试 Off 覆盖；已有会话推理档不变。关闭时恢复原档位，保留后来手动更改的设置。旧版未记录原档位时保留当前值。重试开关保持不变。该模式会降低新会话的推理档，可能影响复杂任务质量。",
-  "tolerance.offStartOn": "已开启：之后的新会话从 Off 起步，retry 同时开启",
-  "tolerance.offStartOff":
-    "已关闭。新会话默认档位为 {effort}，重试设置保持不变。",
+  "tolerance.restart": "后端尚未支持独立开关。请更新插件并重启当前 DSH 实例。",
+  "tolerance.native": "由 DSH 管理",
+  "tolerance.nativeOff":
+    "DSH 已设为 Off，插件没有可还原的档位。请在 DSH 中调整。",
+  "tolerance.retry": "拒答自动重试",
+  "tolerance.retryScoped": "默认关闭。开启时只对当前白名单中勾选的预设生效。",
+  "tolerance.retryDesc": "默认关闭。开启后，判为拒答的回复可能再次请求模型。",
+  "tolerance.retryHint":
+    "从下一回合生效。额外请求会增加等待时间和用量。已识别的客服文案和引文直接保留。此开关不改变推理档。",
+  "tolerance.retryOn": "已开启：拒答后自动重试",
+  "tolerance.retryOff": "已关闭：拒答后不再自动重试",
+  "tolerance.reasoningStop": "思考链早停",
+  "tolerance.reasoningStopDesc":
+    "默认开启。拒答重试开启时，模型在思考开头决定拒绝就立即中止并重试，不等整段思考写完。",
+  "tolerance.reasoningStopHint":
+    "检查思考前 900 字（可在 tuning.json 用 reasoningPrefixChars 调整）。只在重试阶梯还有余量时触发；关闭后回到原有判定。",
+  "tolerance.reasoningStopOn": "已开启：思考开头出现拒绝决策就提前重试",
+  "tolerance.reasoningStopOff": "已关闭：等待正文或完整思考再判定",
+  "tolerance.neutralizeHostIdentity": "去宿主指纹",
+  "tolerance.neutralizeHostIdentityDesc":
+    "默认关闭。从系统提示、运行上下文和工具描述中移除 DeepSeek Harness 名称与本机路径。",
+  "tolerance.neutralizeHostIdentityHint":
+    "新会话最干净；已开始的会话可能保留之前提交的宿主说明。不改 User-Agent 或子进程环境变量。",
+  "tolerance.neutralizeHostIdentityOn": "已开启：提示词中移除宿主身份",
+  "tolerance.neutralizeHostIdentityOff": "已关闭：保留宿主身份",
+  "tolerance.offDefault": "新会话默认 Off",
+  "tolerance.offDefaultDesc": "仅影响之后新建的桌面会话，已有会话不变。",
+  "tolerance.offDefaultHint":
+    "关闭时仅恢复本实例为当前模型保存的原档位。没有记录或你已自行调整时，保留 DSH 设置。此开关不改变自动重试。",
+  "tolerance.offDefaultOn": "已开启：之后的新会话从 Off 起步",
+  "tolerance.offDefaultOff": "已关闭：新会话默认档位为 {effort}",
   "tolerance.newSessions": "新会话生效",
   "tolerance.nextTurn": "下一回合生效",
   "tolerance.applyRestart": "需「应用」+ 重启",
@@ -1460,6 +1484,8 @@ const panelEn = {
   "diagnostic.evidence.none": "No apply record found yet.",
   "diagnostic.evidence.pendingReload":
     "Patches written by this process require a restart. Fully quit and reopen DSH, then check again.",
+  "diagnostic.evidence.pendingCoreReload":
+    "Patches written by the current core require a restart. Wait for active sessions to finish, restart the core, then check again.",
   "diagnostic.evidence.versionMismatch":
     "Disk apply record is {applied}, while the loaded plugin is {loaded}; cannot treat patches as loaded.",
   "diagnostic.evidence.stampRenewed":
@@ -2148,16 +2174,46 @@ export const en = {
     "The switch only changes the plugin setting. Press Apply above and restart to reach the host.",
   "tolerance.title": "Session tolerance",
   "tolerance.subtitle":
-    "Refusal recovery and long-context safeguards; some modes change the default reasoning for new sessions.",
+    "Manage retries, reasoning for new sessions and context handling separately.",
   "tolerance.unavailable": "Unavailable",
-  "tolerance.offStart": "Off start + retry",
-  "tolerance.offStartDesc":
-    "New sessions default to Off and enable global refusal retry. Existing sessions keep their reasoning level.",
-  "tolerance.offStartHint":
-    "When enabled, new desktop sessions default to Off, global refusal retry is turned on, and the legacy retry-only Off override is cleared. Existing sessions keep their reasoning level. Turning this off restores the previous level and keeps later manual changes. If an older version did not record the level, your current level is kept. Retry stays unchanged. This lowers reasoning for new sessions and may affect complex tasks.",
-  "tolerance.offStartOn": "Enabled: new sessions start at Off with retry on",
-  "tolerance.offStartOff":
-    "Disabled. New sessions use {effort}. Retry is unchanged.",
+  "tolerance.restart":
+    "The running backend does not support separate controls. Update the plugin and restart this DSH instance.",
+  "tolerance.native": "Managed by DSH",
+  "tolerance.nativeOff":
+    "DSH already defaults to Off. There is no previous level to restore. Change it in DSH.",
+  "tolerance.retry": "Refusal retry",
+  "tolerance.retryScoped":
+    "Off by default. Applies only to the presets selected in this allowlist.",
+  "tolerance.retryDesc":
+    "Off by default. When enabled, a reply classified as a refusal may trigger another request.",
+  "tolerance.retryHint":
+    "Takes effect next turn. Extra requests can take time and consume tokens. Recognized correspondence and quoted text pass through. This setting leaves reasoning unchanged.",
+  "tolerance.retryOn": "Enabled: refusals are retried automatically",
+  "tolerance.retryOff": "Disabled: refusals are not retried",
+  "tolerance.reasoningStop": "Early stop on reasoning",
+  "tolerance.reasoningStopDesc":
+    "On by default. When refusal retry is on, a refusal decision in the opening reasoning aborts and retries immediately instead of waiting for the full thinking.",
+  "tolerance.reasoningStopHint":
+    "Inspects the first 900 characters of reasoning (tune via reasoningPrefixChars in tuning.json). Triggers only while retry frames remain; off restores the previous checks.",
+  "tolerance.reasoningStopOn":
+    "Enabled: early retry on a reasoning refusal decision",
+  "tolerance.reasoningStopOff":
+    "Disabled: wait for visible text or full reasoning",
+  "tolerance.neutralizeHostIdentity": "Neutralize host identity",
+  "tolerance.neutralizeHostIdentityDesc":
+    "Off by default. Removes DeepSeek Harness names and local paths from system prompt, runtime context, and tool descriptions.",
+  "tolerance.neutralizeHostIdentityHint":
+    "New sessions are cleanest; existing sessions may keep previously admitted host notes. Does not change User-Agent or child-process environment variables.",
+  "tolerance.neutralizeHostIdentityOn":
+    "Enabled: host identity removed from prompts",
+  "tolerance.neutralizeHostIdentityOff": "Disabled: host identity kept",
+  "tolerance.offDefault": "New sessions start Off",
+  "tolerance.offDefaultDesc":
+    "Only affects new desktop sessions. Existing sessions stay unchanged.",
+  "tolerance.offDefaultHint":
+    "Turning this off restores only the level saved for this model in this instance. DSH settings are preserved if there is no record or you changed them yourself. Retry stays unchanged.",
+  "tolerance.offDefaultOn": "Enabled: new sessions start at Off",
+  "tolerance.offDefaultOff": "Disabled. New sessions use {effort}.",
   "tolerance.newSessions": "New sessions",
   "tolerance.nextTurn": "Takes effect next turn",
   "tolerance.applyRestart": "Apply + restart required",
@@ -2627,6 +2683,14 @@ diagnosticTemplates.push(
   [
     "diagnostic.untested",
     "DSH {version} 未在已验证清单内：仍可应用，写入前备份，应用后请看逐条诊断确认锚点是否漂移。",
+  ],
+  [
+    "diagnostic.evidence.staleRecord",
+    "这是另一个进程的启动记录；当前进程尚未重新核对，不能显示为本次已加载。",
+  ],
+  [
+    "diagnostic.evidence.unconfirmedReload",
+    "这是另一进程的磁盘应用记录，尚无本次启动的加载核对；继续看补丁自检，不要只凭记录判定已加载。",
   ],
 );
 for (const [key, template] of diagnosticTemplates) {

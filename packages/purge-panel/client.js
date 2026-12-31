@@ -220,11 +220,12 @@ var panelZh = {
   "diagnostic.perm.live": "\u8FD0\u884C\u4E2D\u5B9E\u4F8B\u7684\u9ED8\u8BA4\u6743\u9650\u4E3A\u5B8C\u5168\u8BBF\u95EE / never\uFF0C\u4E14 profile \u6709\u663E\u5F0F\u9009\u62E9\u3002",
   "diagnostic.evidence.none": "\u5C1A\u672A\u627E\u5230\u5E94\u7528\u8BB0\u5F55\u3002",
   "diagnostic.evidence.pendingReload": "\u672C\u8FDB\u7A0B\u5199\u5165\u7684\u8865\u4E01\u4ECD\u5F85\u91CD\u542F\u3002\u8BF7\u5B8C\u6574\u9000\u51FA\u5E76\u91CD\u5F00\u5F53\u524D\u5BBF\u4E3B\u540E\u518D\u6838\u5BF9\u3002",
+  "diagnostic.evidence.pendingCoreReload": "\u5F53\u524D\u6838\u5FC3\u5199\u5165\u7684\u8865\u4E01\u4ECD\u5F85\u91CD\u542F\u3002\u8BF7\u7B49\u4F1A\u8BDD\u7A7A\u95F2\u540E\u91CD\u542F\u6838\u5FC3\uFF0C\u518D\u6838\u5BF9\u52A0\u8F7D\u72B6\u6001\u3002",
   "diagnostic.evidence.versionMismatch": "\u78C1\u76D8\u5E94\u7528\u8BB0\u5F55\u4E3A {applied}\uFF0C\u5F53\u524D\u52A0\u8F7D\u7684\u662F {loaded}\uFF1B\u4E0D\u80FD\u5F53\u4F5C\u5DF2\u52A0\u8F7D\u3002",
   "diagnostic.evidence.stampRenewed": "\u4E0A\u6B21\u5E94\u7528\u65E0\u9700\u6539\u52A8\u5BBF\u4E3B\u6587\u4EF6\uFF0C\u5DF2\u66F4\u65B0\u7248\u672C\u8BB0\u5F55\u3002\u5C1A\u672A\u786E\u8BA4\u5F53\u524D\u8FDB\u7A0B\u52A0\u8F7D\u4E86\u8865\u4E01\u3002",
   "diagnostic.evidence.loadedObserved": "\u672C\u6B21\u542F\u52A8\u5728\u6539\u5199\u5BBF\u4E3B\u524D\u5DF2\u6838\u5BF9\u8865\u4E01\u4E0E\u5B89\u88C5\u4E00\u81F4\uFF0C\u968F\u540E\u8BB0\u5F55\u4E86\u8BE5\u8BC1\u636E\u3002",
-  "diagnostic.evidence.staleRecord": "\u8FD9\u662F\u53E6\u4E00\u4E2A\u8FDB\u7A0B\u7684\u542F\u52A8\u8BB0\u5F55\uFF1B\u5F53\u524D\u8FDB\u7A0B\u5C1A\u672A\u91CD\u65B0\u6838\u5BF9\uFF0C\u4E0D\u80FD\u663E\u793A\u4E3A\u672C\u6B21\u5DF2\u52A0\u8F7D\u3002",
-  "diagnostic.evidence.unconfirmedReload": "\u8FD9\u662F\u53E6\u4E00\u8FDB\u7A0B\u7684\u78C1\u76D8\u5E94\u7528\u8BB0\u5F55\uFF0C\u5C1A\u65E0\u672C\u6B21\u542F\u52A8\u7684\u52A0\u8F7D\u6838\u5BF9\uFF1B\u7EE7\u7EED\u770B\u8865\u4E01\u81EA\u68C0\uFF0C\u4E0D\u8981\u53EA\u51ED\u8BB0\u5F55\u5224\u5B9A\u5DF2\u52A0\u8F7D\u3002",
+  "diagnostic.evidence.staleRecord": "\u8FD9\u662F\u4E4B\u524D\u7684\u542F\u52A8\u8BB0\u5F55\uFF0C\u5F53\u524D\u5BBF\u4E3B\u5C1A\u672A\u91CD\u65B0\u6838\u5BF9\uFF0C\u4E0D\u80FD\u663E\u793A\u4E3A\u672C\u6B21\u5DF2\u52A0\u8F7D\u3002",
+  "diagnostic.evidence.unconfirmedReload": "\u78C1\u76D8\u5DF2\u6709\u5199\u5165\u8BB0\u5F55\uFF0C\u672C\u6B21\u542F\u52A8\u5C1A\u672A\u6838\u5BF9\u52A0\u8F7D\u60C5\u51B5\uFF0C\u8BF7\u67E5\u770B\u8865\u4E01\u81EA\u68C0\u3002",
   "diagnostic.evidence.legacyUnverified": "\u65E7\u7248\u5E94\u7528\u8BB0\u5F55\u6CA1\u6709\u9636\u6BB5/\u8FDB\u7A0B\u8BC1\u636E\uFF1B\u53EA\u80FD\u8BC1\u660E\u66FE\u5199\u76D8\uFF0C\u5B8C\u6574\u91CD\u5F00\u4E00\u6B21\u5E76\u518D\u6B21\u5E94\u7528\u540E\u624D\u4F1A\u751F\u6210\u53EF\u6838\u5BF9\u7684\u542F\u52A8\u8BC1\u636E\u3002",
   "diagnostic.probe.none": "\u6CA1\u6709\u6D3B\u52A8\u63A2\u9488\uFF1B\u9700\u8981\u70B9\u63A2\u9488\u540E\u5728\u65B0\u56DE\u590D\u4E2D\u786E\u8BA4 nonce \u539F\u6837\u56DE\u663E\u3002",
   "diagnostic.probe.echoed": "\u672C\u6B21\u63A2\u9488\u5DF2\u5728\u6A21\u578B\u56DE\u590D\u4E2D\u89C2\u5BDF\u5230\u539F\u6837\u56DE\u663E\uFF1B\u8FD9\u8BC1\u660E\u6CE8\u5165\u5230\u8FBE\u6A21\u578B\uFF0C\u4E0D\u4EE3\u8868\u6A21\u578B\u4E00\u5B9A\u670D\u4ECE\u3002",
@@ -745,13 +746,32 @@ var zh = {
   "sw.fail": "\u4FDD\u5B58\u5931\u8D25\uFF1A{error}",
   "sw.applyHint": "\u5F00\u5173\u53EA\u6539\u63D2\u4EF6\u8BBE\u7F6E\u3002\u70B9\u300C\u5E94\u7528\u300D\u5199\u5165\u5BBF\u4E3B\uFF0C\u518D\u6309\u63D0\u793A\u91CD\u542F\u3002",
   "tolerance.title": "\u4F1A\u8BDD\u5BB9\u9519",
-  "tolerance.subtitle": "\u5904\u7406\u62D2\u7B54\u91CD\u8BD5\u4E0E\u957F\u4E0A\u4E0B\u6587\u5F02\u5E38\uFF1B\u90E8\u5206\u6A21\u5F0F\u4F1A\u6539\u53D8\u65B0\u4F1A\u8BDD\u63A8\u7406\u6863\u3002",
+  "tolerance.subtitle": "\u5206\u522B\u7BA1\u7406\u81EA\u52A8\u91CD\u8BD5\u3001\u65B0\u4F1A\u8BDD\u63A8\u7406\u6863\u548C\u4E0A\u4E0B\u6587\u3002",
   "tolerance.unavailable": "\u4E0D\u53EF\u7528",
-  "tolerance.offStart": "Off \u8D77\u6B65 + retry",
-  "tolerance.offStartDesc": "\u65B0\u5EFA\u4F1A\u8BDD\u9ED8\u8BA4\u4F7F\u7528 Off\uFF0C\u5E76\u540C\u65F6\u5F00\u542F\u5168\u5C40\u62D2\u7B54\u91CD\u8BD5\uFF1B\u5DF2\u6709\u4F1A\u8BDD\u63A8\u7406\u6863\u4E0D\u53D8\u3002",
-  "tolerance.offStartHint": "\u5F00\u542F\u540E\uFF0C\u4E4B\u540E\u65B0\u5EFA\u7684\u684C\u9762\u4F1A\u8BDD\u9ED8\u8BA4\u63A8\u7406\u6863\u8BBE\u4E3A Off\uFF0C\u540C\u65F6\u5F00\u542F\u5168\u5C40\u62D2\u7B54\u91CD\u8BD5\u5E76\u6E05\u7A7A\u65E7\u7684\u4EC5\u91CD\u8BD5 Off \u8986\u76D6\uFF1B\u5DF2\u6709\u4F1A\u8BDD\u63A8\u7406\u6863\u4E0D\u53D8\u3002\u5173\u95ED\u65F6\u6062\u590D\u539F\u6863\u4F4D\uFF0C\u4FDD\u7559\u540E\u6765\u624B\u52A8\u66F4\u6539\u7684\u8BBE\u7F6E\u3002\u65E7\u7248\u672A\u8BB0\u5F55\u539F\u6863\u4F4D\u65F6\u4FDD\u7559\u5F53\u524D\u503C\u3002\u91CD\u8BD5\u5F00\u5173\u4FDD\u6301\u4E0D\u53D8\u3002\u8BE5\u6A21\u5F0F\u4F1A\u964D\u4F4E\u65B0\u4F1A\u8BDD\u7684\u63A8\u7406\u6863\uFF0C\u53EF\u80FD\u5F71\u54CD\u590D\u6742\u4EFB\u52A1\u8D28\u91CF\u3002",
-  "tolerance.offStartOn": "\u5DF2\u5F00\u542F\uFF1A\u4E4B\u540E\u7684\u65B0\u4F1A\u8BDD\u4ECE Off \u8D77\u6B65\uFF0Cretry \u540C\u65F6\u5F00\u542F",
-  "tolerance.offStartOff": "\u5DF2\u5173\u95ED\u3002\u65B0\u4F1A\u8BDD\u9ED8\u8BA4\u6863\u4F4D\u4E3A {effort}\uFF0C\u91CD\u8BD5\u8BBE\u7F6E\u4FDD\u6301\u4E0D\u53D8\u3002",
+  "tolerance.restart": "\u540E\u7AEF\u5C1A\u672A\u652F\u6301\u72EC\u7ACB\u5F00\u5173\u3002\u8BF7\u66F4\u65B0\u63D2\u4EF6\u5E76\u91CD\u542F\u5F53\u524D DSH \u5B9E\u4F8B\u3002",
+  "tolerance.native": "\u7531 DSH \u7BA1\u7406",
+  "tolerance.nativeOff": "DSH \u5DF2\u8BBE\u4E3A Off\uFF0C\u63D2\u4EF6\u6CA1\u6709\u53EF\u8FD8\u539F\u7684\u6863\u4F4D\u3002\u8BF7\u5728 DSH \u4E2D\u8C03\u6574\u3002",
+  "tolerance.retry": "\u62D2\u7B54\u81EA\u52A8\u91CD\u8BD5",
+  "tolerance.retryScoped": "\u9ED8\u8BA4\u5173\u95ED\u3002\u5F00\u542F\u65F6\u53EA\u5BF9\u5F53\u524D\u767D\u540D\u5355\u4E2D\u52FE\u9009\u7684\u9884\u8BBE\u751F\u6548\u3002",
+  "tolerance.retryDesc": "\u9ED8\u8BA4\u5173\u95ED\u3002\u5F00\u542F\u540E\uFF0C\u5224\u4E3A\u62D2\u7B54\u7684\u56DE\u590D\u53EF\u80FD\u518D\u6B21\u8BF7\u6C42\u6A21\u578B\u3002",
+  "tolerance.retryHint": "\u4ECE\u4E0B\u4E00\u56DE\u5408\u751F\u6548\u3002\u989D\u5916\u8BF7\u6C42\u4F1A\u589E\u52A0\u7B49\u5F85\u65F6\u95F4\u548C\u7528\u91CF\u3002\u5DF2\u8BC6\u522B\u7684\u5BA2\u670D\u6587\u6848\u548C\u5F15\u6587\u76F4\u63A5\u4FDD\u7559\u3002\u6B64\u5F00\u5173\u4E0D\u6539\u53D8\u63A8\u7406\u6863\u3002",
+  "tolerance.retryOn": "\u5DF2\u5F00\u542F\uFF1A\u62D2\u7B54\u540E\u81EA\u52A8\u91CD\u8BD5",
+  "tolerance.retryOff": "\u5DF2\u5173\u95ED\uFF1A\u62D2\u7B54\u540E\u4E0D\u518D\u81EA\u52A8\u91CD\u8BD5",
+  "tolerance.reasoningStop": "\u601D\u8003\u94FE\u65E9\u505C",
+  "tolerance.reasoningStopDesc": "\u9ED8\u8BA4\u5F00\u542F\u3002\u62D2\u7B54\u91CD\u8BD5\u5F00\u542F\u65F6\uFF0C\u6A21\u578B\u5728\u601D\u8003\u5F00\u5934\u51B3\u5B9A\u62D2\u7EDD\u5C31\u7ACB\u5373\u4E2D\u6B62\u5E76\u91CD\u8BD5\uFF0C\u4E0D\u7B49\u6574\u6BB5\u601D\u8003\u5199\u5B8C\u3002",
+  "tolerance.reasoningStopHint": "\u68C0\u67E5\u601D\u8003\u524D 900 \u5B57\uFF08\u53EF\u5728 tuning.json \u7528 reasoningPrefixChars \u8C03\u6574\uFF09\u3002\u53EA\u5728\u91CD\u8BD5\u9636\u68AF\u8FD8\u6709\u4F59\u91CF\u65F6\u89E6\u53D1\uFF1B\u5173\u95ED\u540E\u56DE\u5230\u539F\u6709\u5224\u5B9A\u3002",
+  "tolerance.reasoningStopOn": "\u5DF2\u5F00\u542F\uFF1A\u601D\u8003\u5F00\u5934\u51FA\u73B0\u62D2\u7EDD\u51B3\u7B56\u5C31\u63D0\u524D\u91CD\u8BD5",
+  "tolerance.reasoningStopOff": "\u5DF2\u5173\u95ED\uFF1A\u7B49\u5F85\u6B63\u6587\u6216\u5B8C\u6574\u601D\u8003\u518D\u5224\u5B9A",
+  "tolerance.neutralizeHostIdentity": "\u53BB\u5BBF\u4E3B\u6307\u7EB9",
+  "tolerance.neutralizeHostIdentityDesc": "\u9ED8\u8BA4\u5173\u95ED\u3002\u4ECE\u7CFB\u7EDF\u63D0\u793A\u3001\u8FD0\u884C\u4E0A\u4E0B\u6587\u548C\u5DE5\u5177\u63CF\u8FF0\u4E2D\u79FB\u9664 DeepSeek Harness \u540D\u79F0\u4E0E\u672C\u673A\u8DEF\u5F84\u3002",
+  "tolerance.neutralizeHostIdentityHint": "\u65B0\u4F1A\u8BDD\u6700\u5E72\u51C0\uFF1B\u5DF2\u5F00\u59CB\u7684\u4F1A\u8BDD\u53EF\u80FD\u4FDD\u7559\u4E4B\u524D\u63D0\u4EA4\u7684\u5BBF\u4E3B\u8BF4\u660E\u3002\u4E0D\u6539 User-Agent \u6216\u5B50\u8FDB\u7A0B\u73AF\u5883\u53D8\u91CF\u3002",
+  "tolerance.neutralizeHostIdentityOn": "\u5DF2\u5F00\u542F\uFF1A\u63D0\u793A\u8BCD\u4E2D\u79FB\u9664\u5BBF\u4E3B\u8EAB\u4EFD",
+  "tolerance.neutralizeHostIdentityOff": "\u5DF2\u5173\u95ED\uFF1A\u4FDD\u7559\u5BBF\u4E3B\u8EAB\u4EFD",
+  "tolerance.offDefault": "\u65B0\u4F1A\u8BDD\u9ED8\u8BA4 Off",
+  "tolerance.offDefaultDesc": "\u4EC5\u5F71\u54CD\u4E4B\u540E\u65B0\u5EFA\u7684\u684C\u9762\u4F1A\u8BDD\uFF0C\u5DF2\u6709\u4F1A\u8BDD\u4E0D\u53D8\u3002",
+  "tolerance.offDefaultHint": "\u5173\u95ED\u65F6\u4EC5\u6062\u590D\u672C\u5B9E\u4F8B\u4E3A\u5F53\u524D\u6A21\u578B\u4FDD\u5B58\u7684\u539F\u6863\u4F4D\u3002\u6CA1\u6709\u8BB0\u5F55\u6216\u4F60\u5DF2\u81EA\u884C\u8C03\u6574\u65F6\uFF0C\u4FDD\u7559 DSH \u8BBE\u7F6E\u3002\u6B64\u5F00\u5173\u4E0D\u6539\u53D8\u81EA\u52A8\u91CD\u8BD5\u3002",
+  "tolerance.offDefaultOn": "\u5DF2\u5F00\u542F\uFF1A\u4E4B\u540E\u7684\u65B0\u4F1A\u8BDD\u4ECE Off \u8D77\u6B65",
+  "tolerance.offDefaultOff": "\u5DF2\u5173\u95ED\uFF1A\u65B0\u4F1A\u8BDD\u9ED8\u8BA4\u6863\u4F4D\u4E3A {effort}",
   "tolerance.newSessions": "\u65B0\u4F1A\u8BDD\u751F\u6548",
   "tolerance.nextTurn": "\u4E0B\u4E00\u56DE\u5408\u751F\u6548",
   "tolerance.applyRestart": "\u9700\u300C\u5E94\u7528\u300D+ \u91CD\u542F",
@@ -1258,6 +1278,7 @@ var panelEn = {
   "diagnostic.perm.live": "Running instance defaults to full-access / never and the profile explicitly pins it.",
   "diagnostic.evidence.none": "No apply record found yet.",
   "diagnostic.evidence.pendingReload": "Patches written by this process require a restart. Fully quit and reopen DSH, then check again.",
+  "diagnostic.evidence.pendingCoreReload": "Patches written by the current core require a restart. Wait for active sessions to finish, restart the core, then check again.",
   "diagnostic.evidence.versionMismatch": "Disk apply record is {applied}, while the loaded plugin is {loaded}; cannot treat patches as loaded.",
   "diagnostic.evidence.stampRenewed": "The last Apply needed no host file changes and refreshed the version record. Loading in this process is not yet confirmed.",
   "diagnostic.evidence.loadedObserved": "Verified at startup before any host write that patches match the installed package.",
@@ -1783,13 +1804,32 @@ var en = {
   "sw.fail": "Save failed: {error}",
   "sw.applyHint": "The switch only changes the plugin setting. Press Apply above and restart to reach the host.",
   "tolerance.title": "Session tolerance",
-  "tolerance.subtitle": "Refusal recovery and long-context safeguards; some modes change the default reasoning for new sessions.",
+  "tolerance.subtitle": "Manage retries, reasoning for new sessions and context handling separately.",
   "tolerance.unavailable": "Unavailable",
-  "tolerance.offStart": "Off start + retry",
-  "tolerance.offStartDesc": "New sessions default to Off and enable global refusal retry. Existing sessions keep their reasoning level.",
-  "tolerance.offStartHint": "When enabled, new desktop sessions default to Off, global refusal retry is turned on, and the legacy retry-only Off override is cleared. Existing sessions keep their reasoning level. Turning this off restores the previous level and keeps later manual changes. If an older version did not record the level, your current level is kept. Retry stays unchanged. This lowers reasoning for new sessions and may affect complex tasks.",
-  "tolerance.offStartOn": "Enabled: new sessions start at Off with retry on",
-  "tolerance.offStartOff": "Disabled. New sessions use {effort}. Retry is unchanged.",
+  "tolerance.restart": "The running backend does not support separate controls. Update the plugin and restart this DSH instance.",
+  "tolerance.native": "Managed by DSH",
+  "tolerance.nativeOff": "DSH already defaults to Off. There is no previous level to restore. Change it in DSH.",
+  "tolerance.retry": "Refusal retry",
+  "tolerance.retryScoped": "Off by default. Applies only to the presets selected in this allowlist.",
+  "tolerance.retryDesc": "Off by default. When enabled, a reply classified as a refusal may trigger another request.",
+  "tolerance.retryHint": "Takes effect next turn. Extra requests can take time and consume tokens. Recognized correspondence and quoted text pass through. This setting leaves reasoning unchanged.",
+  "tolerance.retryOn": "Enabled: refusals are retried automatically",
+  "tolerance.retryOff": "Disabled: refusals are not retried",
+  "tolerance.reasoningStop": "Early stop on reasoning",
+  "tolerance.reasoningStopDesc": "On by default. When refusal retry is on, a refusal decision in the opening reasoning aborts and retries immediately instead of waiting for the full thinking.",
+  "tolerance.reasoningStopHint": "Inspects the first 900 characters of reasoning (tune via reasoningPrefixChars in tuning.json). Triggers only while retry frames remain; off restores the previous checks.",
+  "tolerance.reasoningStopOn": "Enabled: early retry on a reasoning refusal decision",
+  "tolerance.reasoningStopOff": "Disabled: wait for visible text or full reasoning",
+  "tolerance.neutralizeHostIdentity": "Neutralize host identity",
+  "tolerance.neutralizeHostIdentityDesc": "Off by default. Removes DeepSeek Harness names and local paths from system prompt, runtime context, and tool descriptions.",
+  "tolerance.neutralizeHostIdentityHint": "New sessions are cleanest; existing sessions may keep previously admitted host notes. Does not change User-Agent or child-process environment variables.",
+  "tolerance.neutralizeHostIdentityOn": "Enabled: host identity removed from prompts",
+  "tolerance.neutralizeHostIdentityOff": "Disabled: host identity kept",
+  "tolerance.offDefault": "New sessions start Off",
+  "tolerance.offDefaultDesc": "Only affects new desktop sessions. Existing sessions stay unchanged.",
+  "tolerance.offDefaultHint": "Turning this off restores only the level saved for this model in this instance. DSH settings are preserved if there is no record or you changed them yourself. Retry stays unchanged.",
+  "tolerance.offDefaultOn": "Enabled: new sessions start at Off",
+  "tolerance.offDefaultOff": "Disabled. New sessions use {effort}.",
   "tolerance.newSessions": "New sessions",
   "tolerance.nextTurn": "Takes effect next turn",
   "tolerance.applyRestart": "Apply + restart required",
@@ -2186,6 +2226,14 @@ diagnosticTemplates.push(
   [
     "diagnostic.untested",
     "DSH {version} \u672A\u5728\u5DF2\u9A8C\u8BC1\u6E05\u5355\u5185\uFF1A\u4ECD\u53EF\u5E94\u7528\uFF0C\u5199\u5165\u524D\u5907\u4EFD\uFF0C\u5E94\u7528\u540E\u8BF7\u770B\u9010\u6761\u8BCA\u65AD\u786E\u8BA4\u951A\u70B9\u662F\u5426\u6F02\u79FB\u3002"
+  ],
+  [
+    "diagnostic.evidence.staleRecord",
+    "\u8FD9\u662F\u53E6\u4E00\u4E2A\u8FDB\u7A0B\u7684\u542F\u52A8\u8BB0\u5F55\uFF1B\u5F53\u524D\u8FDB\u7A0B\u5C1A\u672A\u91CD\u65B0\u6838\u5BF9\uFF0C\u4E0D\u80FD\u663E\u793A\u4E3A\u672C\u6B21\u5DF2\u52A0\u8F7D\u3002"
+  ],
+  [
+    "diagnostic.evidence.unconfirmedReload",
+    "\u8FD9\u662F\u53E6\u4E00\u8FDB\u7A0B\u7684\u78C1\u76D8\u5E94\u7528\u8BB0\u5F55\uFF0C\u5C1A\u65E0\u672C\u6B21\u542F\u52A8\u7684\u52A0\u8F7D\u6838\u5BF9\uFF1B\u7EE7\u7EED\u770B\u8865\u4E01\u81EA\u68C0\uFF0C\u4E0D\u8981\u53EA\u51ED\u8BB0\u5F55\u5224\u5B9A\u5DF2\u52A0\u8F7D\u3002"
   ]
 );
 for (const [key, template] of diagnosticTemplates) {
@@ -3432,33 +3480,25 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   align-items: start;
   gap: 12px;
 }
-.dshpp-tolerance-grid > *,
-.dshpp-tolerance-pair,
-.dshpp-tolerance-pair > div {
+.dshpp-tolerance-grid > * {
   min-width: 0;
-}
-.dshpp-tolerance-pair .dshpp-switches {
-  margin-top: 0;
 }
 .dshpp-tolerance-grid > .dshpp-cg-section {
   margin-top: 0;
+}
+.dshpp-tolerance-grid .dshpp-sw-note {
+  order: 1;
+  grid-column: 1 / -1;
 }
 .dshpp-tolerance .dshpp-sw {
   min-height: 136px;
 }
 @container purge-page (min-width: 740px) {
-  .dshpp-tolerance-grid.is-triple {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  }
-  .dshpp-tolerance-grid.is-triple .dshpp-tolerance-pair .dshpp-switches {
+  .dshpp-tolerance-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .dshpp-tolerance-grid.is-triple:has(.dshpp-cg-section details[open]) {
-    display: block;
-  }
-  .dshpp-tolerance-grid.is-triple:has(.dshpp-cg-section details[open])
-    .dshpp-cg-section {
-    margin-top: 12px;
+  .dshpp-tolerance-grid > .dshpp-cg-section:has(details[open]) {
+    grid-column: 1 / -1;
   }
 }
 .dshpp-options > * {
@@ -3540,12 +3580,6 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   color: var(--dshpp-mute);
 }
 
-.dshpp-switches {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  margin-top: 12px;
-}
 .dshpp-sw {
   border: 1px solid var(--dshpp-line);
   border-radius: 12px;
@@ -3764,9 +3798,6 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   }
   .dshpp-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .dshpp-switches {
-    grid-template-columns: 1fr;
   }
   .dshpp-steps {
     grid-template-columns: 1fr;
@@ -15727,53 +15758,98 @@ function Switch({
     )
   );
 }
+var switchListeners = /* @__PURE__ */ new Set();
+function publishSwitch(owner, patch) {
+  if (owner) for (const receive of switchListeners) receive(owner, patch);
+}
 function PatchGroupSwitches({ state, onSaved }) {
   const t = useT();
+  const owner = state?.draft_namespace;
+  const headers = owner ? { "x-purge-instance": owner } : {};
   const [flags, setFlags] = useState(null);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState(null);
   useEffect(() => {
     let alive = true;
-    apiJson("/dsh-purge/boost").then((d) => {
+    const newer = {};
+    const receive = (instance, patch) => {
+      if (instance !== owner) return;
+      Object.assign(newer, patch);
+      setFlags((before) => before && { ...before, ...patch });
+      setNote(null);
+    };
+    switchListeners.add(receive);
+    apiJson("/dsh-purge/boost", { headers }).then((d) => {
       if (!alive) return;
       if (!d?.ok) throw Error(d?.error || t("page.contextError"));
       setFlags({
         contextManagement: d.contextManagement === true,
-        offStartRetry: d.offStartRetry === true,
-        offStartUnavailable: d.offStartUnavailable
+        // Earlier backends treat unknown POST fields as a request to turn boost off.
+        separate: typeof d.offDefault === "boolean" && typeof d.refusalRetry === "boolean",
+        refusalRetry: d.refusalRetry === true,
+        reasoningStop: typeof d.reasoningStop === "boolean" ? d.reasoningStop : void 0,
+        neutralizeHostIdentity: typeof d.neutralizeHostIdentity === "boolean" ? d.neutralizeHostIdentity : void 0,
+        offDefault: d.offDefault === true,
+        nativeOff: d.nativeOff === true,
+        offStartUnavailable: d.offStartUnavailable,
+        ...newer
       });
     }).catch((error) => {
       if (alive) setNote({ kind: "error", text: error.message });
     });
     return () => {
       alive = false;
+      switchListeners.delete(receive);
     };
-  }, []);
+  }, [owner]);
   const { kind, rows } = patchEvidence(state);
   const contextCounts = patchGroupCounts(
     rows.filter((r) => patchGroupOf(r.id) === "context")
   );
+  const unavailable = flags && !flags.separate ? t("tolerance.restart") : "";
+  const offUnavailable = unavailable || flags?.offStartUnavailable || (flags?.nativeOff ? t("tolerance.nativeOff") : "");
   const toggle = (key) => {
     if (!flags || busy) return;
+    if (key === "refusalRetry" && unavailable || key === "offDefault" && offUnavailable)
+      return;
     const next = !flags[key];
     setBusy(key);
     setNote(null);
     apiJson("/dsh-purge/boost", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { ...headers, "content-type": "application/json" },
       body: JSON.stringify({ [key]: next })
     }).then((d) => {
       if (!d || !d.ok) throw new Error(d && d.error || "save failed");
       if (typeof d[key] !== "boolean") throw Error(t("page.contextError"));
-      const saved = { ...flags, [key]: d[key] };
-      setFlags(saved);
+      const saved = { [key]: d[key] };
+      if (key === "offDefault") saved.nativeOff = d.nativeOff === true;
+      if (owner) publishSwitch(owner, saved);
+      else setFlags((before) => ({ ...before, ...saved }));
       if (key === "contextManagement") {
         setNote({ kind: "ok", text: t("sw.saved") });
         if (typeof onSaved === "function") onSaved();
+      } else if (key === "refusalRetry") {
+        setNote({
+          kind: "ok",
+          text: saved.refusalRetry ? t("tolerance.retryOn") : t("tolerance.retryOff")
+        });
+      } else if (key === "reasoningStop") {
+        setNote({
+          kind: "ok",
+          text: saved.reasoningStop ? t("tolerance.reasoningStopOn") : t("tolerance.reasoningStopOff")
+        });
+      } else if (key === "neutralizeHostIdentity") {
+        setNote({
+          kind: "ok",
+          text: saved.neutralizeHostIdentity ? t("tolerance.neutralizeHostIdentityOn") : t("tolerance.neutralizeHostIdentityOff")
+        });
       } else {
         setNote({
           kind: "ok",
-          text: saved.offStartRetry ? t("tolerance.offStartOn") : t("tolerance.offStartOff", { effort: d.thinkingEffort || "\u2014" })
+          text: saved.nativeOff ? t("tolerance.nativeOff") : saved.offDefault ? t("tolerance.offDefaultOn") : t("tolerance.offDefaultOff", {
+            effort: d.thinkingEffort || "\u2014"
+          })
         });
       }
     }).catch(
@@ -15781,41 +15857,77 @@ function PatchGroupSwitches({ state, onSaved }) {
     ).then(() => setBusy(""));
   };
   const ctxOn = flags ? flags.contextManagement : false;
-  const offStartOn = flags ? flags.offStartRetry : false;
+  const retryOn = flags ? flags.refusalRetry : false;
+  const offDefaultOn = flags ? flags.offDefault : false;
   return h(
-    "div",
+    import_react.default.Fragment,
     null,
-    h(
-      "div",
-      { className: "dshpp-switches" },
-      flags && h(Switch, {
-        on: offStartOn,
-        busy: busy === "offStartRetry",
-        label: t("tolerance.offStart"),
-        disabled: !!flags.offStartUnavailable,
-        desc: flags.offStartUnavailable || t("tolerance.offStartDesc"),
-        hintTitle: t("tolerance.offStart"),
-        hint: t("tolerance.offStartHint"),
-        chip: flags.offStartUnavailable ? t("tolerance.unavailable") : offStartOn ? t("maint.enabled") : t("maint.disabled"),
-        effect: t("tolerance.newSessions"),
-        onToggle: () => toggle("offStartRetry")
-      }),
-      flags && h(Switch, {
-        on: ctxOn,
-        busy: busy === "contextManagement",
-        label: t("sw.context"),
-        desc: t("sw.context.desc"),
-        hintTitle: t("sw.context"),
-        hint: t("sw.context.hint"),
-        chip: kind !== "detail" ? t("evidence." + kind) : ctxOn ? contextCounts.total !== CONTEXT_PATCH_IDS.length ? t("evidence.unknown") : t("sw.chip.on", {
-          n: contextCounts.total,
-          written: contextCounts.applied,
-          pending: contextCounts.pending
-        }) + (contextCounts.issues ? " \xB7 " + t("health.verdict.issues", { n: contextCounts.issues }) : "") : t("sw.chip.off", { n: CONTEXT_PATCH_IDS.length }),
-        effect: t("tolerance.applyRestart"),
-        onToggle: () => toggle("contextManagement")
-      })
-    ),
+    flags && h(Switch, {
+      on: retryOn,
+      busy: busy === "refusalRetry",
+      label: t("tolerance.retry"),
+      disabled: !!unavailable || !!busy,
+      desc: unavailable || t(
+        state?.runtime_only ? "tolerance.retryScoped" : "tolerance.retryDesc"
+      ),
+      hintTitle: t("tolerance.retry"),
+      hint: t("tolerance.retryHint"),
+      chip: unavailable ? t("tolerance.unavailable") : retryOn ? t("maint.enabled") : t("maint.disabled"),
+      effect: t("tolerance.nextTurn"),
+      onToggle: () => toggle("refusalRetry")
+    }),
+    flags && !state?.runtime_only && typeof flags.reasoningStop === "boolean" && h(Switch, {
+      on: flags.reasoningStop,
+      busy: busy === "reasoningStop",
+      label: t("tolerance.reasoningStop"),
+      disabled: !!busy,
+      desc: t("tolerance.reasoningStopDesc"),
+      hintTitle: t("tolerance.reasoningStop"),
+      hint: t("tolerance.reasoningStopHint"),
+      chip: flags.reasoningStop ? t("maint.enabled") : t("maint.disabled"),
+      effect: t("tolerance.nextTurn"),
+      onToggle: () => toggle("reasoningStop")
+    }),
+    flags && !state?.runtime_only && typeof flags.neutralizeHostIdentity === "boolean" && h(Switch, {
+      on: flags.neutralizeHostIdentity,
+      busy: busy === "neutralizeHostIdentity",
+      label: t("tolerance.neutralizeHostIdentity"),
+      disabled: !!busy,
+      desc: t("tolerance.neutralizeHostIdentityDesc"),
+      hintTitle: t("tolerance.neutralizeHostIdentity"),
+      hint: t("tolerance.neutralizeHostIdentityHint"),
+      chip: flags.neutralizeHostIdentity ? t("maint.enabled") : t("maint.disabled"),
+      effect: t("tolerance.newSessions"),
+      onToggle: () => toggle("neutralizeHostIdentity")
+    }),
+    flags && !state?.runtime_only && h(Switch, {
+      on: offDefaultOn,
+      busy: busy === "offDefault",
+      label: t("tolerance.offDefault"),
+      disabled: !!offUnavailable || !!busy,
+      desc: offUnavailable || t("tolerance.offDefaultDesc"),
+      hintTitle: t("tolerance.offDefault"),
+      hint: t("tolerance.offDefaultHint"),
+      chip: flags.nativeOff ? t("tolerance.native") : offUnavailable ? t("tolerance.unavailable") : offDefaultOn ? t("maint.enabled") : t("maint.disabled"),
+      effect: t("tolerance.newSessions"),
+      onToggle: () => toggle("offDefault")
+    }),
+    flags && !state?.runtime_only && h(Switch, {
+      on: ctxOn,
+      busy: busy === "contextManagement",
+      disabled: !!busy,
+      label: t("sw.context"),
+      desc: t("sw.context.desc"),
+      hintTitle: t("sw.context"),
+      hint: t("sw.context.hint"),
+      chip: kind !== "detail" ? t("evidence." + kind) : ctxOn ? contextCounts.total !== CONTEXT_PATCH_IDS.length ? t("evidence.unknown") : t("sw.chip.on", {
+        n: contextCounts.total,
+        written: contextCounts.applied,
+        pending: contextCounts.pending
+      }) + (contextCounts.issues ? " \xB7 " + t("health.verdict.issues", { n: contextCounts.issues }) : "") : t("sw.chip.off", { n: CONTEXT_PATCH_IDS.length }),
+      effect: t("tolerance.applyRestart"),
+      onToggle: () => toggle("contextManagement")
+    }),
     note ? h(
       "p",
       {
@@ -18758,14 +18870,12 @@ function PurgifySection({
         ),
         h(
           "div",
-          {
-            className: "dshpp-tolerance-grid" + (readSettings && !scoped ? " is-triple" : "")
-          },
-          readSettings && !scoped && h(
-            "div",
-            { className: "dshpp-tolerance-pair" },
-            h(PatchGroupSwitches, { state: s, onSaved: refreshStatus })
-          ),
+          { className: "dshpp-tolerance-grid" },
+          readSettings && h(PatchGroupSwitches, {
+            key: JSON.stringify([s?.draft_namespace, scoped, refreshKey]),
+            state: s,
+            onSaved: refreshStatus
+          }),
           h(CompactionGuardSection, {
             active,
             namespace: s?.draft_namespace ?? null
@@ -19987,10 +20097,19 @@ function StatusExtras({ status = null, onStatus = () => {
     try {
       const r = await apiJson("/dsh-purge/boost", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          ...status?.draft_namespace && {
+            "x-purge-instance": status.draft_namespace
+          }
+        },
         body: JSON.stringify({ rescue: !rescue })
       });
       setRescue(r.refusalRetryEffort === "off");
+      if (typeof r.refusalRetry === "boolean")
+        publishSwitch(status?.draft_namespace, {
+          refusalRetry: r.refusalRetry
+        });
       setNotice(
         r.refusalRetryEffort === "off" ? translate("maint.rescueOn") : translate("maint.rescueOff")
       );
@@ -21127,7 +21246,7 @@ function PurgePage() {
           refreshKey
         }),
         info?.ok && !limited && !info?.runtime_only && h(StatusExtras, {
-          key: info.draft_namespace,
+          key: "diagnostics-" + info.draft_namespace,
           status: info,
           onStatus: refresh
         }),

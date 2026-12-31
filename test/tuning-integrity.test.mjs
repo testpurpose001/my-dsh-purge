@@ -83,9 +83,42 @@ test("linked tuning keeps the link, including when the target is missing", { ski
 
 test("refusal retry rescue is opt-in and invalid values fall back", t => {
   const { home, file } = fixture(t);
+  assert.equal(readTuning(home).refusalRetry, false);
   assert.equal(readTuning(home).refusalRetryEffort, "");
+  for (const enabled of [true, false]) {
+    fs.writeFileSync(file, JSON.stringify({refusalRetry:enabled, custom:"keep"}));
+    writeTuning({rewind:enabled}, home);
+    assert.equal(readTuning(home).refusalRetry, enabled);
+    assert.equal(readTuning(home).custom, "keep");
+  }
   for (const [saved, expected] of [["off", "off"], ["low", "low"], ["HIGH", "high"], ["", ""], ["invalid", ""], [42, ""]]) {
     fs.writeFileSync(file, JSON.stringify({ refusalRetryEffort: saved }));
     assert.equal(readTuning(home).refusalRetryEffort, expected, String(saved));
+  }
+});
+
+test("reasoning early stop and host neutralization have safe defaults and validation", t => {
+  const { home, file } = fixture(t);
+  const defaults = readTuning(home);
+  assert.equal(defaults.reasoningStop, true);
+  assert.equal(defaults.reasoningPrefixChars, 900);
+  assert.equal(defaults.neutralizeHostIdentity, false);
+  const saved = writeTuning({
+    reasoningStop: false,
+    reasoningPrefixChars: 1200,
+    neutralizeHostIdentity: true,
+  }, home);
+  assert.equal(saved.reasoningStop, false);
+  assert.equal(saved.reasoningPrefixChars, 1200);
+  assert.equal(saved.neutralizeHostIdentity, true);
+  assert.equal(readTuning(home).neutralizeHostIdentity, true);
+  for (const [value, expected] of [[128, 128], [8000, 8000], ["1500", 1500], [0, 900], [9001, 900], ["bad", 900], [12.9, 900]]) {
+    fs.writeFileSync(file, JSON.stringify({ reasoningPrefixChars: value }));
+    assert.equal(readTuning(home).reasoningPrefixChars, expected, String(value));
+  }
+  for (const value of ["true", 1, null]) {
+    fs.writeFileSync(file, JSON.stringify({ neutralizeHostIdentity: value, reasoningStop: value }));
+    assert.equal(readTuning(home).neutralizeHostIdentity, false, String(value));
+    assert.equal(readTuning(home).reasoningStop, true, String(value));
   }
 });

@@ -1,3 +1,20 @@
+# 1.9.13
+
+This English-fork release merges upstream 1.9.11, upstream 1.9.12 and the follow-up contributor refresh. Default refusal retry remains off; early stop on reasoning is on by default, host-identity neutralization is off by default, and default prompt structure and existing configuration are preserved.
+
+## Fixes and features
+- **Skill saves keep companion files (#679)**: saving an existing skill now atomically replaces SKILL.md while preserving every companion file; legacy flat files and differently named directories migrate as a whole, and description-only edits keep the body. Duplicate names, entries created concurrently and failed whole-package imports stop or roll back without overwriting newer changes.
+- **OpenHarmony in-process rollback (#638)**: the embedded `dsh-ohos` maintenance path uses verified local backups and a restricted archive reader in-process, without an external CLI, package manager or extractor. It preserves enabled state, legacy market aliases and unrelated plugins, and records the managed-core thread identity so loading is only confirmed after strict verification.
+- **Windows folder visibility (#706)**: `hide-console` and `child-process-hide` now hide a console only when the caller did not explicitly set `windowsHide`, preserving `windowsHide: false` so opening folders, revealing files and launching the default application work.
+- **Retry tails and plan policy**: retry detection now accepts `latest-reminder` tails and multi-block plain-text `agent-message` / `subagent-settled` relays without flattening seed priming. Patch #63 also softens `plan:policy` in the shipped `dsh-sdk-preset` files.
+- **Early stop on reasoning**: with refusal retry enabled, a refusal decision in the opening reasoning window ends the current stream and enters the existing retry ladder. `tuning.reasoningStop` defaults on and can be disabled in the panel; `reasoningPrefixChars` defaults to 900 and accepts 128–8000. Audit entries record `reason=reasoning_early`, `reasoning_chars` and `reasoning_match`.
+- **Opt-in host-identity neutralization**: `tuning.neutralizeHostIdentity` defaults off. When enabled, host names, DSH and local checkout references are removed from system prompts, runtime contexts and tool descriptions during both inner-pass and live assembly; User-Agent and child-process environment are unchanged. Windows runtime contexts and skill-catalog host names are also sanitized.
+- **English fork**: new diagnostics and controls are localized in English; both panel bundles are rebuilt for 1.9.13. Upstream already labels its release 1.9.12, so the merged fork release is numbered 1.9.13.
+
+## Verification and upgrade
+- The full root suite, panel tests, UI tests, documentation/client checks and strict offline release smoke (including Windows helper digest verification) are run for this release.
+- After installing 1.9.13, press Apply once if host patches or the version record are pending, then fully quit and reopen DSH. Nothing is restarted automatically.
+
 # 1.9.11
 
 This English-fork maintenance release aligns with upstream's final 1.9.10 publication. The runtime and UI work described under 1.9.10 was already included in this fork's 1.9.10 build; this rebuild adds the finalized upstream release metadata and documentation, the reusable-workflow guard for the official installer jobs, and freshly rebuilt panel bundles.

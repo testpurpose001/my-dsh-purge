@@ -37,6 +37,7 @@ let plugin,
 const responses = {
   "/dsh-purge/status": {
     ok: true,
+    draft_namespace: "A",
     paused: false,
     surface: "desktop",
     ai_base: "/fixture",
@@ -63,7 +64,14 @@ const responses = {
   "/dsh-purge/own-servers": { ok: true, content: "example.test" },
   "/dsh-purge/hooks-deny": { ok: true, hooksDenyBypass: false },
   "/dsh-purge/drill-grant": { ok: true, granted: false },
-  "/dsh-purge/boost": { ok: true, enabled: true },
+  "/dsh-purge/boost": {
+    ok: true,
+    enabled: true,
+    refusalRetry: false,
+    reasoningStop: true,
+    neutralizeHostIdentity: false,
+    offDefault: false,
+  },
   "/dsh-purge/selfcheck": {
     ok: true,
     host: "/fixture",
@@ -227,10 +235,52 @@ responses["/dsh-purge/community"] = {
 win.confirm = () => true;
 (async () => {
   let tree;
-  await act(async () => {
-    tree = create(React.createElement(body, { t: ctx.locale.bind() }));
-    await new Promise((r) => setTimeout(r, 15));
-  });
+  const mount = () =>
+    act(async () => {
+      tree = create(React.createElement(body, { t: ctx.locale.bind() }));
+      await new Promise((r) => setTimeout(r, 15));
+    });
+  const settings = responses["/dsh-purge/boost"];
+  for (const state of [
+    { ok: true, enabled: true, refusalRetry: false },
+    { ...settings, offDefault: true, nativeOff: true },
+    { ...settings, offStartUnavailable: "仅限桌面" },
+  ]) {
+    responses["/dsh-purge/boost"] = state;
+    await mount();
+    const control = (label) =>
+      tree.root.findByProps({ role: "switch", "aria-label": label });
+    assert.equal(control("New sessions start Off").props.disabled, true);
+    assert.equal(
+      control("Refusal retry").props.disabled,
+      state.offDefault === undefined,
+    );
+    await act(async () => {
+      control("New sessions start Off").props.onClick();
+      if (state.offDefault === undefined)
+        control("Refusal retry").props.onClick();
+    });
+    assert.equal(
+      writes.length,
+      0,
+      "never send a new setting to an old backend or edit an unmanaged default",
+    );
+    await act(async () => tree.unmount());
+  }
+  responses["/dsh-purge/boost"] = settings;
+  responses["/dsh-purge/status"].runtime_only = true;
+  await mount();
+  assert.deepEqual(
+    tree.root
+      .findByProps({ className: "dshpp-tolerance" })
+      .findAllByProps({ role: "switch" })
+      .map((x) => x.props["aria-label"]),
+    ["Refusal retry", "Automatic local fallback"],
+    "allowlist mode keeps only session controls",
+  );
+  await act(async () => tree.unmount());
+  delete responses["/dsh-purge/status"].runtime_only;
+  await mount();
   const root = tree.root,
     button = (text) =>
       root.findAllByType("button").find((x) => x.children.join("") === text);
@@ -310,16 +360,23 @@ win.confirm = () => true;
     tolerance
       .findAllByProps({ role: "switch" })
       .map((x) => x.props["aria-label"]),
-    ["Off start + retry", "Context management", "Automatic local fallback"],
+    [
+      "Refusal retry",
+      "Early stop on reasoning",
+      "Neutralize host identity",
+      "New sessions start Off",
+      "Context management",
+      "Automatic local fallback",
+    ],
     "session tolerance cards are grouped in the intended order",
   );
   assert.equal(
     root.findAllByProps({
       role: "switch",
-      "aria-label": "Off start + retry",
+      "aria-label": "Refusal retry",
     }).length,
     1,
-    "the off-start switch replaces the legacy rescue control on the first row",
+    "the retry and Off controls are separate switches",
   );
   const allNodes = root.findAll(() => true);
   const toleranceAt = allNodes.indexOf(tolerance);
@@ -339,8 +396,31 @@ win.confirm = () => true;
     renderedTolerance.includes("Legacy: plain text fallback after refusal"),
     "the legacy retry-only rescue stays available in detailed diagnostics",
   );
-  for (const effect of ["New sessions", "Apply + restart required", "Takes effect immediately"])
+  for (const effect of [
+    "New sessions",
+    "Apply + restart required",
+    "Takes effect immediately",
+    "Takes effect next turn",
+  ])
     assert(renderedTolerance.includes(effect), effect);
+  const detail = async (slot, owner) => {
+    const status = responses["/dsh-purge/status"];
+    responses["/dsh-purge/status"] = { ...status, draft_namespace: owner };
+    const page = seats.find((seat) => seat.spec.name === slot).body;
+    let view;
+    await act(async () => {
+      view = create(
+        React.createElement(page, { view: "page", t: ctx.locale.bind() }),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 15));
+    });
+    responses["/dsh-purge/status"] = status;
+    return view;
+  };
+  const same = await detail("plugins.bundle.config", "A");
+  const other = await detail("plugins.row.config", "B");
+  const detailToggle = (view, label) =>
+    view.root.findByProps({ role: "switch", "aria-label": label });
   const boost = responses["/dsh-purge/boost"],
     waitFor = (ms = 15) => new Promise((r) => setTimeout(r, ms)),
     toggleTolerance = async (label) => {
@@ -349,21 +429,55 @@ win.confirm = () => true;
         await waitFor();
       });
     };
+  for (const label of ["Refusal retry", "New sessions start Off"]) {
+    assert.equal(toleranceSwitch(label).props["aria-checked"], "false");
+    assert.equal(toleranceSwitch(label).props.disabled, false);
+  }
   responses["/dsh-purge/boost"] = {
-    ...boost,
-    offStartRetry: true,
-    thinkingEffort: "off",
+    ok: true,
     refusalRetry: true,
     refusalRetryEffort: "",
   };
-  await toggleTolerance("Off start + retry");
+  await toggleTolerance("Refusal retry");
   assert.deepEqual(writes.at(-1), {
     path: "/dsh-purge/boost",
-    body: { offStartRetry: true },
+    body: { refusalRetry: true },
   });
-  assert.equal(
-    toleranceSwitch("Off start + retry").props["aria-checked"],
-    "true",
+  assert.equal(toleranceSwitch("Refusal retry").props["aria-checked"], "true");
+  assert.equal(toleranceSwitch("Early stop on reasoning").props["aria-checked"], "true");
+  assert.equal(toleranceSwitch("Neutralize host identity").props["aria-checked"], "false");
+  responses["/dsh-purge/boost"] = { ok: true, reasoningStop: false };
+  await toggleTolerance("Early stop on reasoning");
+  assert.deepEqual(writes.at(-1), {
+    path: "/dsh-purge/boost",
+    body: { reasoningStop: false },
+  });
+  assert.equal(toleranceSwitch("Early stop on reasoning").props["aria-checked"], "false");
+  responses["/dsh-purge/boost"] = { ok: true, neutralizeHostIdentity: true };
+  await toggleTolerance("Neutralize host identity");
+  assert.deepEqual(writes.at(-1), {
+    path: "/dsh-purge/boost",
+    body: { neutralizeHostIdentity: true },
+  });
+  assert.equal(toleranceSwitch("Neutralize host identity").props["aria-checked"], "true");
+  responses["/dsh-purge/boost"] = {
+    ok: true,
+    offDefault: true,
+    thinkingEffort: "off",
+    refusalRetry: true,
+  };
+  await toggleTolerance("New sessions start Off");
+  assert.deepEqual(writes.at(-1), {
+    path: "/dsh-purge/boost",
+    body: { offDefault: true },
+  });
+  assert.equal(toleranceSwitch("New sessions start Off").props["aria-checked"], "true");
+  for (const label of ["New sessions start Off", "Refusal retry"]) {
+    assert.equal(detailToggle(same, label).props["aria-checked"], "true");
+    assert.equal(detailToggle(other, label).props["aria-checked"], "false");
+  }
+  assert(
+    JSON.stringify(tree.toJSON()).includes("Enabled: new sessions start at Off"),
   );
   responses["/dsh-purge/boost"] = { ok: true, contextManagement: true };
   await toggleTolerance("Context management");
@@ -371,27 +485,33 @@ win.confirm = () => true;
     path: "/dsh-purge/boost",
     body: { contextManagement: true },
   });
-  assert.equal(
-    toleranceSwitch("Off start + retry").props["aria-checked"],
-    "true",
-  );
+  assert.equal(toleranceSwitch("New sessions start Off").props["aria-checked"], "true");
+  assert.equal(toleranceSwitch("Refusal retry").props["aria-checked"], "true");
   responses["/dsh-purge/boost"] = {
     ok: true,
-    offStartRetry: false,
+    offDefault: false,
     thinkingEffort: "low",
-    refusalRetry: true,
-    refusalRetryEffort: "",
   };
-  await toggleTolerance("Off start + retry");
+  await toggleTolerance("New sessions start Off");
   assert.deepEqual(writes.at(-1), {
     path: "/dsh-purge/boost",
-    body: { offStartRetry: false },
+    body: { offDefault: false },
   });
   assert.equal(
-    toleranceSwitch("Off start + retry").props["aria-checked"],
+    toleranceSwitch("New sessions start Off").props["aria-checked"],
     "false",
   );
-  assert(JSON.stringify(tree.toJSON()).includes("Disabled. New sessions use low. Retry is unchanged."));
+  assert(JSON.stringify(tree.toJSON()).includes("Disabled. New sessions use low."));
+  responses["/dsh-purge/boost"] = { ok: true, refusalRetry: false };
+  await act(async () => {
+    detailToggle(same, "Refusal retry").props.onClick();
+    await waitFor();
+  });
+  assert.equal(toleranceSwitch("Refusal retry").props["aria-checked"], "false");
+  await act(async () => {
+    same.unmount();
+    other.unmount();
+  });
   assert.equal(toleranceSwitch("Context management").props["aria-checked"], "true");
   responses["/dsh-purge/boost"] = {
     ...boost,

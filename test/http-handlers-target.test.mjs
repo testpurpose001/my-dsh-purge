@@ -647,6 +647,10 @@ test("allowlist blocks shared writes, distinguishes native matches and preserves
     assert.equal(status.runtime_only,true);
     assert.equal(status.shared_patch_detected,false);
     assert.equal(status.preset_count,1);
+    assert.match((await first.read("boost")).offStartUnavailable,/Whitelist/);
+    for (const offDefault of [true,false])
+      assert.match((await first.read("boost",{method:"POST",body:{offDefault},expected:500})).error,/Whitelist/);
+    assert.equal(fs.readFileSync(patch,"utf8"),data);
     write(file,"// [dsh-purge] fixture");
     assert.equal((await first.read("status")).shared_patch_detected,true);
     assert.match((await first.read("apply",{method:"POST",expected:409})).error,/Allowlist mode/);

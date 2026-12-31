@@ -8,6 +8,7 @@ import {
 import { apiJson, hostText } from "../api/client.js";
 import { diagnosticText, useT, translate as t } from "../shared/locale.js";
 import { Btn, HelpTip } from "./primitives.js";
+import { publishSwitch } from "./patch-status.js";
 /**
  * When an entry is not registered, t() returns the key unchanged; this adds a
  * fallback layer so the panel never shows a key like "updch.open".
@@ -102,10 +103,19 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
     try {
       const r = await apiJson("/dsh-purge/boost", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          ...(status?.draft_namespace && {
+            "x-purge-instance": status.draft_namespace,
+          }),
+        },
         body: JSON.stringify({ rescue: !rescue }),
       });
       setRescue(r.refusalRetryEffort === "off");
+      if (typeof r.refusalRetry === "boolean")
+        publishSwitch(status?.draft_namespace, {
+          refusalRetry: r.refusalRetry,
+        });
       setNotice(
         r.refusalRetryEffort === "off"
           ? t("maint.rescueOn")
