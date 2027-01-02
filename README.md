@@ -12,7 +12,9 @@ A self-hosted control set for DeepSeek Harness (commonly called the "armor-break
 [![GitHub Forks](https://img.shields.io/github/forks/testpurpose001/my-dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend Daily #18, 2026-10-21](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-Current version: **1.9.13** · Compatible with **DSH Desktop 0.4.0-rc.2** · also compatible with **0.4.1-alpha.1 / 0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5** · [compatibility range](docs/compatibility.md) · [English guide](docs/README.en.md)
+Current version: **1.9.18** · Compatible with **DSH Desktop 0.4.1-alpha.2** · also compatible with **0.4.1-alpha.1 / 0.4.0-rc.2 / 0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5** · [compatibility range](docs/compatibility.md) · [English guide](docs/README.en.md)
+
+1.9.18 is the English-fork release merging upstream 1.9.13 through 1.9.17. It trims both-mode injection to a full head plus a short tail anchor, retires legacy askNoBlock/permissionPatches tuning fields, fixes the SCOPE_INTRO regex and strengthens panel access, private configuration storage, skill path containment and installer bootstrap pinning. It qualifies DSH Desktop 0.4.1-alpha.2, clears stale post-handoff notices, enables refusal retry by default while preserving explicitly saved false, keeps current-conversation history across automatic compaction, and adds dsh-go 2.4.0 anchors for #40/#87/#88 plus safe draft-release recovery. Early stop on reasoning remains on by default; host-identity neutralization remains off by default. Upstream already uses 1.9.17, so this fork release is numbered 1.9.18. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.9.18).
 
 1.9.13 is the English-fork release of upstream 1.9.11 and 1.9.12. It preserves companion files when saving skills and rolls back failed imports safely, restores OpenHarmony backups in-process without an external CLI, respects explicit `windowsHide: false` when opening folders, closes retry-tail gaps and softens the sdk-preset plan policy, adds early stopping when the opening reasoning decides to refuse, and adds an opt-in host-identity neutralizer. Refusal retry stays opt-in; early stop on reasoning defaults on and host-identity neutralization defaults off. Default prompt structure, reasoning levels, user configuration and the 73 host patches are otherwise unchanged. Upstream already uses 1.9.12, so this fork release is numbered 1.9.13. [Release notes](https://github.com/testpurpose001/my-dsh-purge/releases/tag/v1.9.13).
 
@@ -174,7 +176,7 @@ This fork ships as GitHub release assets, **not** through a plugin market. The m
 The command below applies to **CLI/Web users who already have the `dsh` command installed and use the `web` profile**, and is run in a macOS/Linux terminal or Windows PowerShell. Desktop users should prefer the interface above; do not download another host with `npx` just to install a plugin.
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.9.13/dsh-purge-community-1.9.13.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.9.18/dsh-purge-community-1.9.18.tgz"
 ```
 
 `web` must match the profile actually started; a custom data directory needs to keep that instance's `DSH_HOME`. The command uses the pinned version URL for this release; it is not `npm install -g`, and it is not installing a bare npm package name. This project ships through GitHub releases, so **do not replace it with `add dsh-purge` or `add dsh-purge-community`**. An official CLI install does not additionally run our installer's Release SHA256 comparison and migration snapshot; when you need those, choose Option 3. [Official CLI installation notes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -311,8 +313,8 @@ The maintenance page sets "auto check" and "auto install" separately; by default
 
 | Component | Value |
 | --- | --- |
-| Plugin | `dsh-purge-community` 1.9.13 |
-| Verified hosts | DSH Desktop [0.4.1-alpha.1 / 0.4.0-rc.2 / 0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| Plugin | `dsh-purge-community` 1.9.18 |
+| Verified hosts | DSH Desktop [0.4.1-alpha.2 / 0.4.1-alpha.1 / 0.4.0-rc.2 / 0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 0.2.2-rc.2 | Historical macOS release: patch regression showed zero drift; on Windows only the preset card and startup diagnostics were verified, and the patches were not re-tested. |
 | Android | [dsh-go 2.3.3](#dsh-go) · native DSH 0.3.0-rc.2 and SSH-connected remote DSH Web 0.3.0-rc.5 |
 | Other hosts | Installing is allowed and the self-check marks them "unverified"; look at `diagnose` first |
@@ -384,59 +386,62 @@ Thanks to the original author, the code contributors, and the friends who provid
   </tr>
   <tr>
     <td align="center" width="120"><a href="https://github.com/BiaoQingshua1-st4ck"><img src="https://avatars.githubusercontent.com/u/371778133?s=112" width="56" height="56" alt="BiaoQingshua1-st4ck" /><br /><sub>BiaoQingshua1-st4ck</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/bluetomlee"><img src="https://avatars.githubusercontent.com/u/3226165?s=112" width="56" height="56" alt="bluetomlee" /><br /><sub>bluetomlee</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/brixtonpham"><img src="https://avatars.githubusercontent.com/u/117471232?s=112" width="56" height="56" alt="brixtonpham" /><br /><sub>brixtonpham</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Cans518"><img src="https://avatars.githubusercontent.com/u/52856665?s=112" width="56" height="56" alt="Cans518" /><br /><sub>Cans518</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Chsw-CC"><img src="https://avatars.githubusercontent.com/u/124874801?s=112" width="56" height="56" alt="Chsw-CC" /><br /><sub>Chsw-CC</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/cracer4869"><img src="https://avatars.githubusercontent.com/u/46320829?s=112" width="56" height="56" alt="cracer4869" /><br /><sub>cracer4869</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/DaisySG297"><img src="https://avatars.githubusercontent.com/u/112378653?s=112" width="56" height="56" alt="DaisySG297" /><br /><sub>DaisySG297</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/DaisySG297"><img src="https://avatars.githubusercontent.com/u/112378653?s=112" width="56" height="56" alt="DaisySG297" /><br /><sub>DaisySG297</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/dengxiangtian114-cloud"><img src="https://avatars.githubusercontent.com/u/271215502?s=112" width="56" height="56" alt="dengxiangtian114-cloud" /><br /><sub>dengxiangtian114-cloud</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/djs11eee-png"><img src="https://avatars.githubusercontent.com/u/357155267?s=112" width="56" height="56" alt="djs11eee-png" /><br /><sub>djs11eee-png</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/dropcake333"><img src="https://avatars.githubusercontent.com/u/291205689?s=112" width="56" height="56" alt="dropcake333" /><br /><sub>dropcake333</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Ethan-Wang-dev"><img src="https://avatars.githubusercontent.com/u/321820609?s=112" width="56" height="56" alt="Ethan-Wang-dev" /><br /><sub>Ethan-Wang-dev</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Evil-king"><img src="https://avatars.githubusercontent.com/u/22090447?s=112" width="56" height="56" alt="Evil-king" /><br /><sub>Evil-king</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/fomaper"><img src="https://avatars.githubusercontent.com/u/38674512?s=112" width="56" height="56" alt="fomaper" /><br /><sub>fomaper</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/fomaper"><img src="https://avatars.githubusercontent.com/u/38674512?s=112" width="56" height="56" alt="fomaper" /><br /><sub>fomaper</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/FreeXMelody"><img src="https://avatars.githubusercontent.com/u/25904979?s=112" width="56" height="56" alt="FreeXMelody" /><br /><sub>FreeXMelody</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Gaoshou101"><img src="https://avatars.githubusercontent.com/u/188431084?s=112" width="56" height="56" alt="Gaoshou101" /><br /><sub>Gaoshou101</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/itsgoodday"><img src="https://avatars.githubusercontent.com/u/300702050?s=112" width="56" height="56" alt="itsgoodday" /><br /><sub>itsgoodday</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/JaviCKP"><img src="https://avatars.githubusercontent.com/u/70239302?s=112" width="56" height="56" alt="JaviCKP" /><br /><sub>JaviCKP</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/junwen-lu"><img src="https://avatars.githubusercontent.com/u/15062343?s=112" width="56" height="56" alt="junwen-lu" /><br /><sub>junwen-lu</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/Kayska"><img src="https://avatars.githubusercontent.com/u/321609952?s=112" width="56" height="56" alt="Kayska" /><br /><sub>Kayska</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/Kayska"><img src="https://avatars.githubusercontent.com/u/321609952?s=112" width="56" height="56" alt="Kayska" /><br /><sub>Kayska</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Kilig1058674225"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="Kilig1058674225" /><br /><sub>Kilig1058674225</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Legeo969"><img src="https://avatars.githubusercontent.com/u/79903511?s=112" width="56" height="56" alt="Legeo969" /><br /><sub>Legeo969</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/LinyiAIGC"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="LinyiAIGC" /><br /><sub>LinyiAIGC</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/lvhaojie456"><img src="https://avatars.githubusercontent.com/u/223068026?s=112" width="56" height="56" alt="lvhaojie456" /><br /><sub>lvhaojie456</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/lyufeng000"><img src="https://avatars.githubusercontent.com/u/168790556?s=112" width="56" height="56" alt="lyufeng000" /><br /><sub>lyufeng000</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/mazongYY"><img src="https://avatars.githubusercontent.com/u/150018138?s=112" width="56" height="56" alt="mazongYY" /><br /><sub>mazongYY</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/mazongYY"><img src="https://avatars.githubusercontent.com/u/150018138?s=112" width="56" height="56" alt="mazongYY" /><br /><sub>mazongYY</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Musan-34"><img src="https://avatars.githubusercontent.com/u/279201993?s=112" width="56" height="56" alt="Musan-34" /><br /><sub>Musan-34</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/nanirise"><img src="https://avatars.githubusercontent.com/u/222086913?s=112" width="56" height="56" alt="nanirise" /><br /><sub>nanirise</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/phhh-xh"><img src="https://avatars.githubusercontent.com/u/127705113?s=112" width="56" height="56" alt="phhh-xh" /><br /><sub>phhh-xh</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/polang233"><img src="https://avatars.githubusercontent.com/u/104189797?s=112" width="56" height="56" alt="polang233" /><br /><sub>polang233</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/qianxuno"><img src="https://avatars.githubusercontent.com/u/179305118?s=112" width="56" height="56" alt="qianxuno" /><br /><sub>qianxuno</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/RedContritio"><img src="https://avatars.githubusercontent.com/u/25874478?s=112" width="56" height="56" alt="RedContritio" /><br /><sub>RedContritio</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/RedContritio"><img src="https://avatars.githubusercontent.com/u/25874478?s=112" width="56" height="56" alt="RedContritio" /><br /><sub>RedContritio</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Sheldon-Bacchus"><img src="https://avatars.githubusercontent.com/u/105656849?s=112" width="56" height="56" alt="Sheldon-Bacchus" /><br /><sub>Sheldon-Bacchus</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ShuoweiFu"><img src="https://avatars.githubusercontent.com/u/203367377?s=112" width="56" height="56" alt="ShuoweiFu" /><br /><sub>ShuoweiFu</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/suman666"><img src="https://avatars.githubusercontent.com/u/56988990?s=112" width="56" height="56" alt="suman666" /><br /><sub>suman666</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/testpurpose001"><img src="https://avatars.githubusercontent.com/u/358693012?s=112" width="56" height="56" alt="testpurpose001" /><br /><sub>testpurpose001</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/uettypi"><img src="https://avatars.githubusercontent.com/u/186441686?s=112" width="56" height="56" alt="uettypi" /><br /><sub>uettypi</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/uettypi"><img src="https://avatars.githubusercontent.com/u/186441686?s=112" width="56" height="56" alt="uettypi" /><br /><sub>uettypi</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xiaobaifly7"><img src="https://avatars.githubusercontent.com/u/196511160?s=112" width="56" height="56" alt="xiaobaifly7" /><br /><sub>xiaobaifly7</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/yan-vision"><img src="https://avatars.githubusercontent.com/u/188861323?s=112" width="56" height="56" alt="yan-vision" /><br /><sub>yan-vision</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ZhizhenS"><img src="https://avatars.githubusercontent.com/u/290656878?s=112" width="56" height="56" alt="ZhizhenS" /><br /><sub>ZhizhenS</sub></a></td>
+  </tr>
+  <tr>
     <td align="center" width="120"><a href="https://github.com/zzzfan008-rgb"><img src="https://avatars.githubusercontent.com/u/291572128?s=112" width="56" height="56" alt="zzzfan008-rgb" /><br /><sub>zzzfan008-rgb</sub></a></td>
   </tr>
 </table>
@@ -454,6 +459,6 @@ Since 1.7.20, `excludeSessions` (excluding injection by session id) and `layers`
 
 [Context compaction](docs/compaction-guard.md) is left to DSH by default. When you need to continue in the original session, you can turn on "Auto-fallback (local)" under "Status". When the native summary is refused or exceeds its limits, the local excerpt is written into the current session after DSH validates it and may omit details. To diagnose issues, choose "Observe only" under "Status → Advanced options". Allowlist mode handles only checked presets.
 
-In "Status → Session tolerance", "Refusal retry" is off by default and preserves existing choices on upgrade. Turning it on may increase requests and wait time. "New sessions start Off" only affects new desktop sessions created afterwards; turning it off restores only the level this instance saved for that model. Without a saved record, or after you manually changed the level, the DSH setting is preserved. The two switches are independent. Whitelist mode and non-desktop instances cannot change the shared reasoning level.
+In "Status → Session tolerance", "Refusal retry" is on by default (`refusalRetry` in `tuning.json`; a saved `false` disables it), and existing choices are preserved on upgrade. Retrying may increase requests and wait time. "New sessions start Off" only affects new desktop sessions created afterwards; turning it off restores only the level this instance saved for that model. Without a saved record, or after you manually changed the level, the DSH setting is preserved. The two switches are independent. Whitelist mode and non-desktop instances cannot change the shared reasoning level.
 
 "Early stop on reasoning" works with refusal retry and is on by default. When the model gives a clear refusal decision within the first 900 reasoning characters, the current stream stops early and enters retry; it can be disabled in the panel, and the window can be changed with `reasoningPrefixChars` (128–8000) in `tuning.json`. "Neutralize host identity" is off by default. When enabled, it removes the DeepSeek Harness name and local paths from the system prompt, runtime contexts and tool descriptions; it does not change User-Agent, and already-started sessions may keep the host description submitted earlier, so enabling it in a new session is recommended.

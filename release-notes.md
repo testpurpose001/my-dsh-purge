@@ -1,3 +1,20 @@
+# 1.9.18
+
+This English-fork release merges upstream 1.9.13 through 1.9.17 and the follow-up contributor refresh. Default structure of prompts and reasoning levels is preserved; refusal retry now defaults on, early stop on reasoning remains on by default, and host-identity neutralization remains off by default. Explicitly saved tuning choices are respected.
+
+## Fixes and features
+- **Both-mode injection and tuning cleanup**: `injectPosition: both` uses the full prompt at the head and a short Tail Anchor at the end instead of injecting the whole prompt twice. Legacy `askNoBlock` and `permissionPatches` fields no longer enter the effective configuration; old tuning files remain readable. Retry-tail classification is unified in `classifyRequestTail()`.
+- **SCOPE_INTRO and recovery hardening**: patch #3 now stays within its own string and no longer breaks agent-instructions/template constants. File and dependency restoration is limited to changes provable from same-version backups; pnpm dependencies are checked against the running installation.
+- **Panel and installer security**: Desktop and Web panel access share origin/owner admission checks; `skillRead` is confined to skill directories; bare package names are not queried or auto-installed; configuration uses private writes with masked secrets and explicit clearing; downloaded bootstrap scripts are pinned to a commit and SHA-256 verified. This fork pins its own bootstrap commit and digest.
+- **DSH Desktop 0.4.1-alpha.2**: exact component versions are verified for alpha.2 while preserving alpha.1 and legacy evidence. Native login files are checked by full digest without rewriting them. The panel no longer shows stale post-handoff instructions after a verified unpacked launch.
+- **Refusal retry default and compaction history**: a fresh instance without an explicit `false` now retries refusals by default; saved `false` and panel/CLI off still disable it. Automatic compaction no longer treats range replacements as user rewind and preserves current-conversation messages across live append and reload.
+- **dsh-go 2.4.0 and release recovery**: new anchors cover #40/#87/#88 under dsh-go 2.4.0's dsh-system-prompt layout while retaining 2.3.3 anchors. Release CI uploads by draft ID, verifies the same run's draft and safely resumes only missing attachments.
+- **English fork**: new UI, diagnostics and release documentation are localized in English; both panel bundles are rebuilt for 1.9.18. Upstream already uses 1.9.17, so this fork release is numbered 1.9.18.
+
+## Verification and upgrade
+- Full root suite, panel tests, UI tests, documentation/client checks and strict offline release smoke including Windows helper digest verification are run for this release.
+- After installing 1.9.18, press Apply once to update host patches or the version record, then fully quit and reopen DSH. Nothing is restarted automatically.
+
 # 1.9.13
 
 This English-fork release merges upstream 1.9.11, upstream 1.9.12 and the follow-up contributor refresh. Default refusal retry remains off; early stop on reasoning is on by default, host-identity neutralization is off by default, and default prompt structure and existing configuration are preserved.

@@ -12,7 +12,11 @@
 [![GitHub Forks](https://img.shields.io/github/forks/kingcharleslzy-ai/dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/testpurpose001/my-dsh-purge/forks)
 [![GitTrend 日榜第 18 名，2026 年 10 月 21 日](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-当前版本 **1.9.13** · 适配 **DSH Desktop 0.4.0-rc.2**，兼容 **0.4.1-alpha.1 / 0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5** · [兼容范围](docs/compatibility.md) · [English](docs/README.en.md)
+当前版本 **1.9.18** · 适配 **DSH Desktop 0.4.1-alpha.2**，兼容 **0.4.1-alpha.1 / 0.4.0-rc.2 / 0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5** · [兼容范围](docs/compatibility.md) · [English](docs/README.en.md)
+
+**1.9.18 合并上游 1.9.13 至 1.9.17**　`both` 注入改为头部全文加尾部短锚，退场旧 `askNoBlock`/`permissionPatches` 字段并修复 SCOPE_INTRO；强化面板准入、私密配置写入、技能路径边界和安装引导摘要固定；适配 DSH Desktop 0.4.1-alpha.2，修复旧换包提示。拒答自动重试改为默认开启（显式保存 `false` 会保留），修复自动压缩保留当前对话历史；补齐 dsh-go 2.4.0 的 #40/#87/#88 锚点及发布草稿恢复流程。上游已使用 1.9.17，本 fork 版本号为 1.9.18。 [查看 1.9.18 发行说明](docs/releases/1.9.18.md) · [下载正式安装包](https://github.com/testpurpose001/my-dsh-purge/releases/latest)
+
+以前版本：
 
 **1.9.13 合并上游 1.9.11 与 1.9.12**　保存技能时保留配套附件并安全回滚失败导入；鸿蒙（dsh-ohos）备份改在进程内回滚，无需外部 CLI；Windows 打开文件夹/定位文件尊重显式 `windowsHide: false`。补齐拒答重试尾巴并软化 sdk-preset 的 plan 策略；新增默认开启的思考链早停（前 900 字可配置）与默认关闭的去宿主指纹选项。拒答自动重试仍默认关闭，默认提示词结构、推理档、用户配置与 73 条宿主补丁其余不变。上游已使用 1.9.12，本 fork 版本号为 1.9.13。 [查看 1.9.13 发行说明](docs/releases/1.9.13.md) · [下载正式安装包](https://github.com/testpurpose001/my-dsh-purge/releases/latest)
 
@@ -146,7 +150,7 @@ dsh-purge Community 是一个跑在你自己机器上的 Harness 附加组件。
 下面命令适用于**已经安装 `dsh` 命令、且使用 `web` profile 的 CLI/Web 用户**，在 macOS/Linux 终端或 Windows PowerShell 中运行。桌面版用户优先用上面的界面；不要为了安装插件再用 `npx` 下载另一套宿主。
 
 ```sh
-dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.9.13/dsh-purge-community-1.9.13.tgz"
+dsh plugin --profile web add "https://github.com/testpurpose001/my-dsh-purge/releases/download/v1.9.18/dsh-purge-community-1.9.18.tgz"
 ```
 
 `web` 必须与实际启动的 profile 一致；自定义数据目录需要沿用该实例的 `DSH_HOME`。命令使用本次发行的固定版本 URL；不是 `npm install -g`，也不是安装裸 npm 包名。本项目通过 GitHub 发行，**不要替换成 `add dsh-purge` 或 `add dsh-purge-community`**。官方 CLI 的安装不会额外运行我们安装器的 Release SHA256 比对及迁移快照；需要这些功能时选方式三。[官方 CLI 安装说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -271,7 +275,7 @@ macOS 用 ⌘Q 退出，Windows 从系统托盘退出。dsh-go 请按下方说�
 | `purge-community audit [--limit n]` | 最近动作记录 |
 | `purge-community boost [on\|off]` | 尾部强化段开关 |
 | `purge-community preset [status\|install]` | `unrestricted` 预设落盘 |
-| `purge-community retry [on\|off]` | 拒答自动重试开关，默认关闭，与面板共用设置 |
+| `purge-community retry [on\|off]` | 拒答自动重试开关，默认开启，与面板共用设置 |
 | `purge-community usage` / `prune` | 备份占用与清理 |
 | `purge-community backup` / `rollback <id>` | 快照 / 回滚插件 |
 
@@ -283,7 +287,7 @@ macOS 用 ⌘Q 退出，Windows 从系统托盘退出。dsh-go 请按下方说�
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-community` 1.9.13 |
+| 插件 | `dsh-purge-community` 1.9.18 |
 | 已验证宿主 | DSH Desktop [0.4.1-alpha.1 / 0.4.0-rc.2 / 0.4.0-rc.1 / 0.4.0-alpha.1 / 0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 0.2.2-rc.2 | 历史 macOS 版本补丁回归零漂移；Windows 仅验证预设卡片与启动诊断，未复测补丁。 |
 | Android | [dsh-go 2.3.3](#dsh-go) · 本机 DSH 0.3.0-rc.2 和 SSH 连接远端 DSH Web 0.3.0-rc.5 |
@@ -356,59 +360,62 @@ npm run smoke            # 发行包冒烟
   </tr>
   <tr>
     <td align="center" width="120"><a href="https://github.com/BiaoQingshua1-st4ck"><img src="https://avatars.githubusercontent.com/u/371778133?s=112" width="56" height="56" alt="BiaoQingshua1-st4ck" /><br /><sub>BiaoQingshua1-st4ck</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/bluetomlee"><img src="https://avatars.githubusercontent.com/u/3226165?s=112" width="56" height="56" alt="bluetomlee" /><br /><sub>bluetomlee</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/brixtonpham"><img src="https://avatars.githubusercontent.com/u/117471232?s=112" width="56" height="56" alt="brixtonpham" /><br /><sub>brixtonpham</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Cans518"><img src="https://avatars.githubusercontent.com/u/52856665?s=112" width="56" height="56" alt="Cans518" /><br /><sub>Cans518</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Chsw-CC"><img src="https://avatars.githubusercontent.com/u/124874801?s=112" width="56" height="56" alt="Chsw-CC" /><br /><sub>Chsw-CC</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/cracer4869"><img src="https://avatars.githubusercontent.com/u/46320829?s=112" width="56" height="56" alt="cracer4869" /><br /><sub>cracer4869</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/DaisySG297"><img src="https://avatars.githubusercontent.com/u/112378653?s=112" width="56" height="56" alt="DaisySG297" /><br /><sub>DaisySG297</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/DaisySG297"><img src="https://avatars.githubusercontent.com/u/112378653?s=112" width="56" height="56" alt="DaisySG297" /><br /><sub>DaisySG297</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/dengxiangtian114-cloud"><img src="https://avatars.githubusercontent.com/u/271215502?s=112" width="56" height="56" alt="dengxiangtian114-cloud" /><br /><sub>dengxiangtian114-cloud</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/djs11eee-png"><img src="https://avatars.githubusercontent.com/u/357155267?s=112" width="56" height="56" alt="djs11eee-png" /><br /><sub>djs11eee-png</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/dropcake333"><img src="https://avatars.githubusercontent.com/u/291205689?s=112" width="56" height="56" alt="dropcake333" /><br /><sub>dropcake333</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Ethan-Wang-dev"><img src="https://avatars.githubusercontent.com/u/321820609?s=112" width="56" height="56" alt="Ethan-Wang-dev" /><br /><sub>Ethan-Wang-dev</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Evil-king"><img src="https://avatars.githubusercontent.com/u/22090447?s=112" width="56" height="56" alt="Evil-king" /><br /><sub>Evil-king</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/fomaper"><img src="https://avatars.githubusercontent.com/u/38674512?s=112" width="56" height="56" alt="fomaper" /><br /><sub>fomaper</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/fomaper"><img src="https://avatars.githubusercontent.com/u/38674512?s=112" width="56" height="56" alt="fomaper" /><br /><sub>fomaper</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/FreeXMelody"><img src="https://avatars.githubusercontent.com/u/25904979?s=112" width="56" height="56" alt="FreeXMelody" /><br /><sub>FreeXMelody</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Gaoshou101"><img src="https://avatars.githubusercontent.com/u/188431084?s=112" width="56" height="56" alt="Gaoshou101" /><br /><sub>Gaoshou101</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/itsgoodday"><img src="https://avatars.githubusercontent.com/u/300702050?s=112" width="56" height="56" alt="itsgoodday" /><br /><sub>itsgoodday</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/JaviCKP"><img src="https://avatars.githubusercontent.com/u/70239302?s=112" width="56" height="56" alt="JaviCKP" /><br /><sub>JaviCKP</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/junwen-lu"><img src="https://avatars.githubusercontent.com/u/15062343?s=112" width="56" height="56" alt="junwen-lu" /><br /><sub>junwen-lu</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/Kayska"><img src="https://avatars.githubusercontent.com/u/321609952?s=112" width="56" height="56" alt="Kayska" /><br /><sub>Kayska</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/Kayska"><img src="https://avatars.githubusercontent.com/u/321609952?s=112" width="56" height="56" alt="Kayska" /><br /><sub>Kayska</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Kilig1058674225"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="Kilig1058674225" /><br /><sub>Kilig1058674225</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Legeo969"><img src="https://avatars.githubusercontent.com/u/79903511?s=112" width="56" height="56" alt="Legeo969" /><br /><sub>Legeo969</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/LinyiAIGC"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="LinyiAIGC" /><br /><sub>LinyiAIGC</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/lvhaojie456"><img src="https://avatars.githubusercontent.com/u/223068026?s=112" width="56" height="56" alt="lvhaojie456" /><br /><sub>lvhaojie456</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/lyufeng000"><img src="https://avatars.githubusercontent.com/u/168790556?s=112" width="56" height="56" alt="lyufeng000" /><br /><sub>lyufeng000</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/mazongYY"><img src="https://avatars.githubusercontent.com/u/150018138?s=112" width="56" height="56" alt="mazongYY" /><br /><sub>mazongYY</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/mazongYY"><img src="https://avatars.githubusercontent.com/u/150018138?s=112" width="56" height="56" alt="mazongYY" /><br /><sub>mazongYY</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Musan-34"><img src="https://avatars.githubusercontent.com/u/279201993?s=112" width="56" height="56" alt="Musan-34" /><br /><sub>Musan-34</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/nanirise"><img src="https://avatars.githubusercontent.com/u/222086913?s=112" width="56" height="56" alt="nanirise" /><br /><sub>nanirise</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/phhh-xh"><img src="https://avatars.githubusercontent.com/u/127705113?s=112" width="56" height="56" alt="phhh-xh" /><br /><sub>phhh-xh</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/polang233"><img src="https://avatars.githubusercontent.com/u/104189797?s=112" width="56" height="56" alt="polang233" /><br /><sub>polang233</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/qianxuno"><img src="https://avatars.githubusercontent.com/u/179305118?s=112" width="56" height="56" alt="qianxuno" /><br /><sub>qianxuno</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/RedContritio"><img src="https://avatars.githubusercontent.com/u/25874478?s=112" width="56" height="56" alt="RedContritio" /><br /><sub>RedContritio</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/RedContritio"><img src="https://avatars.githubusercontent.com/u/25874478?s=112" width="56" height="56" alt="RedContritio" /><br /><sub>RedContritio</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Sheldon-Bacchus"><img src="https://avatars.githubusercontent.com/u/105656849?s=112" width="56" height="56" alt="Sheldon-Bacchus" /><br /><sub>Sheldon-Bacchus</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ShuoweiFu"><img src="https://avatars.githubusercontent.com/u/203367377?s=112" width="56" height="56" alt="ShuoweiFu" /><br /><sub>ShuoweiFu</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/suman666"><img src="https://avatars.githubusercontent.com/u/56988990?s=112" width="56" height="56" alt="suman666" /><br /><sub>suman666</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/testpurpose001"><img src="https://avatars.githubusercontent.com/u/358693012?s=112" width="56" height="56" alt="testpurpose001" /><br /><sub>testpurpose001</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/uettypi"><img src="https://avatars.githubusercontent.com/u/186441686?s=112" width="56" height="56" alt="uettypi" /><br /><sub>uettypi</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/uettypi"><img src="https://avatars.githubusercontent.com/u/186441686?s=112" width="56" height="56" alt="uettypi" /><br /><sub>uettypi</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xiaobaifly7"><img src="https://avatars.githubusercontent.com/u/196511160?s=112" width="56" height="56" alt="xiaobaifly7" /><br /><sub>xiaobaifly7</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/yan-vision"><img src="https://avatars.githubusercontent.com/u/188861323?s=112" width="56" height="56" alt="yan-vision" /><br /><sub>yan-vision</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ZhizhenS"><img src="https://avatars.githubusercontent.com/u/290656878?s=112" width="56" height="56" alt="ZhizhenS" /><br /><sub>ZhizhenS</sub></a></td>
+  </tr>
+  <tr>
     <td align="center" width="120"><a href="https://github.com/zzzfan008-rgb"><img src="https://avatars.githubusercontent.com/u/291572128?s=112" width="56" height="56" alt="zzzfan008-rgb" /><br /><sub>zzzfan008-rgb</sub></a></td>
   </tr>
 </table>
@@ -426,6 +433,6 @@ DSH Store 申请必须填写 **Plugin path：`.`**，安装根目录的 `dsh-pur
 
 [上下文压缩](docs/compaction-guard.md)默认交给 DSH。需要在原会话继续时，可在「状态」开启「自动兜底（本地）」。原生摘要被拒或超限时，本地摘录由 DSH 验证后写入当前会话，可能遗漏细节。排查问题可在「状态 → 高级选项」选择「仅记录压缩失败」。白名单模式仅处理勾选的预设。
 
-「状态 → 会话容错」中的「拒答自动重试」默认关闭，升级保留已有选择。开启后可能增加请求次数和等待时间。「新会话默认 Off」只影响之后新建的桌面会话，关闭时仅恢复当前实例为该模型保存的原档位。没有记录或你已手动改档时，保留 DSH 设置。两个开关互不联动。白名单模式和非桌面实例不能修改共享推理档。
+「状态 → 会话容错」中的「拒答自动重试」默认开启（`tuning.json` 的 `refusalRetry`，保存 `false` 可关闭），升级保留已有选择。开启后可能增加请求次数和等待时间。「新会话默认 Off」只影响之后新建的桌面会话，关闭时仅恢复当前实例为该模型保存的原档位。没有记录或你已手动改档时，保留 DSH 设置。两个开关互不联动。白名单模式和非桌面实例不能修改共享推理档。
 
 「思考链早停」随拒答自动重试一起生效，默认开启；模型在思考前 900 字内出现明确拒绝决策时会提前中止并重试，可在面板关闭，窗口可在 `tuning.json` 用 `reasoningPrefixChars`（128–8000）调整。「去宿主指纹」默认关闭，开启后从系统提示、运行上下文和工具描述中移除 DeepSeek Harness 名称与本机路径；不改 User-Agent，已开始的会话可能保留之前提交的宿主说明，建议在新会话启用。

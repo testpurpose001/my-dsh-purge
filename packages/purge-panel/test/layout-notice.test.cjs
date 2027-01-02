@@ -41,6 +41,10 @@ test("layout notice never equates a disk archive or absent archive with loaded c
   assert.doesNotMatch(legacy, /still loads/);
   const unpacked = render({
     asar_still_sealed: false,
+    asar_handoff: {
+      phase: "complete",
+      detail: "Archive preserved. Open DSH manually to load disk patches.",
+    },
     host_layout: {
       state: "unpacked_entry",
       process: { matches_target: true },
@@ -48,10 +52,10 @@ test("layout notice never equates a disk archive or absent archive with loaded c
       disk: { archive_exists: false },
     },
   });
-  // When a package swap is normal the explanation folds into details but its content remains; an assertion like "loaded" must never appear
+  // When a package swap is normal the explanation folds into details but its content remains; never claim loaded from an archive.
   assert.match(unpacked, /cannot prove/);
   assert.match(unpacked, /Started from the unpacked directory/);
-  assert.doesNotMatch(unpacked, /loaded app\.asar/);
+  assert.doesNotMatch(unpacked, /loaded app\.asar|Open DSH manually/);
   const different = render({
     asar_still_sealed: true,
     host_layout: {

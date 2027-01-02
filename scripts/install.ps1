@@ -52,14 +52,19 @@ try {
     $bootstrap = Join-Path $temporary 'bootstrap-install.mjs'
     # A checkout carries the reviewed bootstrap next to this script: use that copy, so an
     # offline machine never has to fetch the installer itself (same rule as install.sh).
-    # Only a script that was downloaded on its own falls back to the fork's GitHub mirror.
+    # Only a script that was downloaded on its own falls back to the fork's pinned bootstrap and verifies its SHA-256.
     $siblingBootstrap = Join-Path $PSScriptRoot 'bootstrap-install.mjs'
     if (Test-Path -LiteralPath $siblingBootstrap -PathType Leaf) {
         Copy-Item -LiteralPath $siblingBootstrap -Destination $bootstrap -Force
         Write-Output "Using the reviewed bootstrap next to this script: $siblingBootstrap"
     } else {
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri 'https://raw.githubusercontent.com/testpurpose001/my-dsh-purge/master/scripts/bootstrap-install.mjs' -OutFile $bootstrap
+        $bootstrapRef = '7535e334c159f90495b4ec5f984385a712a55983'
+        $bootstrapSha256 = '1af58cdc80bdd15ea77e93b4ae49fa78c6483abd9f6cc0b75dbf87b0172a12c7'
+        Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri "https://raw.githubusercontent.com/testpurpose001/my-dsh-purge/$bootstrapRef/scripts/bootstrap-install.mjs" -OutFile $bootstrap
+        if ((Get-FileHash -LiteralPath $bootstrap -Algorithm SHA256).Hash.ToLowerInvariant() -ne $bootstrapSha256) {
+            throw 'bootstrap-install.mjs SHA256 mismatch'
+        }
     }
     $arguments = @($bootstrap)
     if ($Archive -or $Sha256) {

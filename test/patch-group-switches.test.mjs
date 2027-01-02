@@ -1,9 +1,9 @@
 // 1.7.18: permission patches and context management moved from per-patch opt-in to two group switches.
 //
-// Change on this branch: the permission / sandbox / approval patches (#6 #7 #8 #9 #10 #13 #14 #15 #16 #35 #51 #59 #60 #62)
-// were removed entirely — their effect is fully achieved by DSH's native danger-full-access + approval policy: never,
-// with no need to rewrite host source. So this file keeps only the **context management** switch assertions;
-// the `permissionPatches` field still exists in tuning as a compatibility field but no longer affects any patch.
+// Change on this branch: permission / sandbox / approval patches (#6 #7 #8 #9 #10 #13 #14 #15 #16 #35 #51 #59 #60 #62)
+// were removed entirely; DSH native danger-full-access + approval policy: never fully covers their effect,
+// so no host source rewrite is needed. This file keeps only the context management switch assertions.
+// Legacy permissionPatches / askNoBlock in old tuning.json are readable but ignored and cleared from effective config.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -38,17 +38,13 @@ test("default: context management off", () => {
   assert.equal(patchEnabled(patch(19), { contextManagement: false }), false);
 });
 
-test("the context management switch works independently of permissionPatches", () => {
-  const permOff = { permissionPatches: false, contextManagement: false };
-  assert.equal(patchEnabled(patch(17), permOff), true, "a non-permission patch is not affected by the permission switch");
-  assert.equal(patchEnabled(patch(18), permOff), false);
-
-  const permOnCtxOff = { permissionPatches: true, contextManagement: false };
-  assert.equal(patchEnabled(patch(18), permOnCtxOff), false);
-
-  const both = { permissionPatches: true, contextManagement: true };
-  assert.equal(patchEnabled(patch(18), both), true);
-  assert.equal(patchEnabled(patch(19), both), true);
+test("the context management switch works independently", () => {
+  assert.equal(patchEnabled(patch(17), { contextManagement: false }), true);
+  assert.equal(patchEnabled(patch(18), { contextManagement: false }), false);
+  assert.equal(patchEnabled(patch(18), { contextManagement: true }), true);
+  assert.equal(patchEnabled(patch(19), { contextManagement: true }), true);
+  // Old callers that still pass permissionPatches do not affect the result.
+  assert.equal(patchEnabled(patch(18), { permissionPatches: false, contextManagement: true }), true);
 });
 
 test("the old form (an array list) keeps its meaning; the CLI and older tests still work", () => {
@@ -71,19 +67,23 @@ test("readTuning migrates the old extraPatches #18/#19 to contextManagement=true
   }
 });
 
-test("permissionPatches is readable and writable as a compatibility field but no longer affects patch verdicts", () => {
+test("legacy permissionPatches / askNoBlock are readable but ignored and cleared from effective config", () => {
   const h = home();
   try {
-    writeTuning({ permissionPatches: false, contextManagement: true }, h.root);
+    fs.writeFileSync(
+      path.join(h.root, "dsh-purge", "tuning.json"),
+      JSON.stringify({ permissionPatches: false, askNoBlock: false, contextManagement: true }),
+    );
     const tuning = readTuning(h.root);
-    assert.equal(tuning.permissionPatches, false);
     assert.equal(tuning.contextManagement, true);
     assert.equal(tuning.boost, true);
-
-    writeTuning({ permissionPatches: true }, h.root);
-    const back = readTuning(h.root);
-    assert.equal(back.permissionPatches, true);
-    assert.equal(back.contextManagement, true, "a field that was not submitted keeps its original value");
+    assert.equal("permissionPatches" in tuning, false);
+    assert.equal("askNoBlock" in tuning, false);
+    assert.equal("permissionPatches" in TUNING_DEFAULTS, false);
+    assert.equal("askNoBlock" in TUNING_DEFAULTS, false);
+    const saved = writeTuning({ contextManagement: false }, h.root);
+    assert.equal(saved.contextManagement, false);
+    assert.equal("permissionPatches" in saved, false);
   } finally {
     h.close();
   }

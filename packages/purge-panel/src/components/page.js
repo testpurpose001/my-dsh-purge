@@ -262,14 +262,19 @@ export function LayoutNotice({ info }) {
       detail,
     );
   }
-  // When the swap is normal, only one confirmation line remains and the explanation is
-  // folded into details: it says "entry does not mean reloaded", which is a permanent
-  // explanation and should not take a line of attention every time.
+  // 助手的完成记录会跨重启保留。当前实例已从解包目录启动，旧的打开指引已失效。
+  const settled =
+    !failure && (phase === "complete" || phase === "already_unsealed");
   return h(
     "details",
     { className: "dshpp-layout-details" },
     h("summary", null, t("page.unpacked")),
-    h("p", { className: "dshpp-note" }, note, diskNote, handoff, detail),
+    h(
+      "p",
+      { className: "dshpp-note" },
+      note,
+      settled ? null : [handoff, detail],
+    ),
   );
 }
 

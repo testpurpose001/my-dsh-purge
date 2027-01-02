@@ -6897,6 +6897,7 @@ export const __dshPurgeDrill = (() => {
           .filter(Boolean),
         tools: draft.tools,
         env: draft.env,
+        clearEnv: draft.clearEnv,
         notes: draft.notes,
         envAdaptConfigured: true,
         envAdaptSkip: false,
@@ -6965,12 +6966,14 @@ export const __dshPurgeDrill = (() => {
             })
           : d,
       );
-    const setEnv = (key, value) =>
+    const setEnv = (key, value, clear = false) =>
       setDraft((d) =>
         d
-          ? Object.assign({}, d, {
-              env: Object.assign({}, d.env, { [key]: value }),
-            })
+          ? {
+              ...d,
+              env: { ...d.env, [key]: value },
+              clearEnv: { ...d.clearEnv, [key]: clear },
+            }
           : d,
       );
 
@@ -7272,16 +7275,31 @@ export const __dshPurgeDrill = (() => {
                           width: "100%",
                           marginTop: 4,
                         },
-                        type: k === "FOFA_KEY" ? "password" : "text",
-                        placeholder:
-                          k === "REDTEAM_VPS_KEY"
-                            ? "leave blank; fill in the absolute private key path when needed"
+                        type: k === "REDTEAM_VPS_HOST" ? "text" : "password",
+                        autoComplete: "off",
+                        placeholder: draft.clearEnv?.[k]
+                          ? "保存后清除"
+                          : data?.envConfigured?.[k]
+                            ? "已设置，留空保留"
                             : k === "REDTEAM_VPS_HOST"
-                              ? "leave blank; fill in user@host when needed"
-                              : "leave blank; fill it in when mapping",
+                              ? "user@host"
+                              : "（可选）",
                         value: (draft.env && draft.env[k]) || "",
                         onChange: (e) => setEnv(k, e.target.value),
                       }),
+                      data?.envConfigured?.[k]
+                        ? h(
+                            "button",
+                            {
+                              type: "button",
+                              className: "rt-btn",
+                              disabled: busy,
+                              onClick: () =>
+                                setEnv(k, "", !draft.clearEnv?.[k]),
+                            },
+                            draft.clearEnv?.[k] ? "取消清除" : "保存时清除",
+                          )
+                        : null,
                     ),
                   ),
                 ),
@@ -9531,46 +9549,20 @@ export const __dshPurgeDrill = (() => {
     );
   }
 
-  /**
-   * Version display + auto-update button.
-   *
-   * Behaviour: on mount it silently checks the latest version (npm registry); if there is a newer one the button lights up as
-   * "new version vX"; clicking opens a confirmation dialog (current version / latest version / install location / blockers),
-   * and after confirmation the host installs -> restarts dsh web (the page disconnects; refresh once it is back).
-   */
   function VersionBar(props) {
     const [info, setInfo] = React.useState(null);
     const [err, setErr] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
     const [open, setOpen] = React.useState(false);
-    const [msg, setMsg] = React.useState(null);
-    const [countdown, setCountdown] = React.useState(0);
-    const countdownRef = React.useRef(null);
-    const clearCountdown = React.useCallback(() => {
-      if (countdownRef.current) {
-        try {
-          clearInterval(countdownRef.current);
-        } catch {
-          /* ignore */
-        }
-      }
-      countdownRef.current = null;
-    }, []);
-    React.useEffect(() => () => clearCountdown(), [clearCountdown]);
-    const closeModal = React.useCallback(() => {
-      clearCountdown();
-      setCountdown(0);
-      setOpen(false);
-    }, [clearCountdown]);
-
+    const closeModal = () => setOpen(false);
     const check = (silent) => {
       if (!silent) setBusy(true);
       api({ op: "updateCheck" }).then(
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            /* dev mode or registry unreachable: show the current version only, without an error that bothers the user */
-            if (!silent) setErr((r && r.error) || "Update check failed");
+            /* 开发态或查不到正式版：只显示当前版本，不报错打扰用户 */
+            if (!silent) setErr((r && r.error) || "检查更新失败");
             api({ op: "version" }).then(
               (v) => {
                 if (v && v.ok !== false) setInfo(v);
@@ -9597,46 +9589,6 @@ export const __dshPurgeDrill = (() => {
     React.useEffect(() => {
       check(true);
     }, []);
-
-    const apply = () => {
-      setBusy(true);
-      setMsg(null);
-      api({
-        op: "updateApply",
-        target: (info && info.latest) || undefined,
-      }).then(
-        (r) => {
-          setBusy(false);
-          if (!r || r.ok === false) {
-            setMsg({ err: (r && r.error) || "Update failed" });
-            return;
-          }
-          setMsg({
-            ok:
-              "Installed " +
-              (r.installed || "") +
-              ", restarting the current host…",
-          });
-          /* The restart will disconnect this page, so a countdown tells the user to refresh later */
-          setCountdown(6);
-          clearCountdown();
-          countdownRef.current = setInterval(() => {
-            setCountdown((n) => {
-              if (n <= 1) {
-                clearCountdown();
-                window.location.reload();
-                return 0;
-              }
-              return n - 1;
-            });
-          }, 1000);
-        },
-        (e) => {
-          setBusy(false);
-          setMsg({ err: String((e && e.message) || e) });
-        },
-      );
-    };
 
     const current =
       info && info.current
@@ -9680,12 +9632,8 @@ export const __dshPurgeDrill = (() => {
               disabled: busy,
               onClick: () => {
                 setOpen(true);
-                setMsg(null);
               },
-              title:
-                "New version " +
-                latest +
-                " available: click to review and update in one step (restarts the current host)",
+              title: "发现新版本 " + latest + "，点击查看详情",
             },
             busy ? "Checking…" : "New version v" + latest,
           )
@@ -9695,7 +9643,7 @@ export const __dshPurgeDrill = (() => {
               className: "rt-btn",
               disabled: busy,
               onClick: () => check(false),
-              title: "Recheck the latest version on npm",
+              title: "重新检查正式发行版",
             },
             busy ? "Checking…" : "Check for updates",
           ),
@@ -9781,56 +9729,9 @@ export const __dshPurgeDrill = (() => {
                     margin: "8px 0",
                   },
                 },
-                "Update process: install the new version -> automatically restart the current host (official exe / community build / dsh web; this page disconnects and auto-refreshes after about 5–10 seconds). " +
-                  "Before restarting it checks whether any agent is running and stops if so.",
+                "请到 Purge 维护页更新",
               ),
-              msg
-                ? h(
-                    "div",
-                    { className: msg.err ? "rt-err" : "rt-foot" },
-                    msg.err || msg.ok,
-                  )
-                : null,
-              countdown > 0
-                ? h(
-                    "div",
-                    { className: "rt-foot" },
-                    "The host is restarting; the page will refresh automatically in " +
-                      countdown +
-                      " seconds…",
-                  )
-                : null,
-              h(
-                "div",
-                {
-                  style: {
-                    display: "flex",
-                    gap: 8,
-                    justifyContent: "flex-end",
-                    marginTop: 10,
-                  },
-                },
-                h(
-                  "button",
-                  { className: "rt-btn", onClick: closeModal },
-                  "Close",
-                ),
-                h(
-                  "button",
-                  {
-                    className: "rt-btn rt-btn-primary",
-                    disabled: busy || blockers.length > 0 || mode === "dev",
-                    title:
-                      mode === "dev"
-                        ? "For a dev install, upgrade through the repository process"
-                        : blockers.length
-                          ? "Resolve the blockers above first"
-                          : "Install and restart",
-                    onClick: apply,
-                  },
-                  busy ? "Updating…" : "Update and restart",
-                ),
-              ),
+              h("button", { className: "rt-btn", onClick: closeModal }, "关闭"),
             ),
           )
         : null,
